@@ -36,6 +36,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visi
 .lockcard{width:min(380px,100%);padding:30px 26px;border-radius:30px;background:rgba(32,18,26,.78);border:1px solid var(--line);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);box-shadow:0 30px 80px rgba(20,5,12,.45);text-align:center;display:flex;flex-direction:column;gap:12px}
 .lockcard h2{margin:6px 0 0;font:700 24px "Plus Jakarta Sans",Inter,sans-serif}.lockcard p{margin:0;color:var(--muted);font-size:14px}
 .lockcard input[type=password]{height:50px;border-radius:16px;border:1px solid var(--line);background:rgba(0,0,0,.3);padding:0 16px;font-size:17px;color:#fff;text-align:center}
+.pw{position:relative;display:flex}.pw input{flex:1;padding-right:70px!important}.pw button{position:absolute;right:6px;top:6px;height:38px;padding:0 12px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:13px;font-weight:600}
 .keep{display:flex;gap:8px;justify-content:center;align-items:center;font-size:13.5px;color:var(--muted);min-height:36px}
 .unlock{height:50px;border-radius:16px;border:0;background:var(--accent);color:#fff;font-weight:700;font-size:16px;box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 45%,transparent)}
 #lockErr{min-height:20px;font-size:13.5px;color:#ffb3ad}.skip{background:none;border:0;color:var(--faint);font-size:13px;min-height:40px;text-decoration:underline}
@@ -98,7 +99,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visi
 <div class="iname" id="introName">Jarvis</div><div class="isub" id="introSub"></div>
 </div>
 
-<div id="lock" class="gone"><form class="lockcard" id="lockForm"><div class="logo" style="margin:0 auto">J</div><h2>Unlock Jarvis</h2><p>Type your Jarvis password. This device can remember it.</p><input id="lockIn" type="password" autocomplete="current-password" aria-label="Jarvis password" placeholder="Password"><label class="keep"><input type="checkbox" id="lockKeep" checked> Remember on this device</label><button class="unlock" type="submit">Unlock</button><div id="lockErr" role="status"></div><button type="button" id="lockSkip" class="skip">Just look at the sample</button></form></div>
+<div id="lock" class="gone"><form class="lockcard" id="lockForm"><div class="logo" style="margin:0 auto">J</div><h2>Unlock Jarvis</h2><p>Type your Jarvis password. This device can remember it.</p><div class="pw"><input id="lockIn" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Jarvis password" placeholder="Password"><button type="button" id="lockEye" aria-label="Show password">Show</button></div><label class="keep"><input type="checkbox" id="lockKeep" checked> Remember on this device</label><button class="unlock" type="submit">Unlock</button><div id="lockErr" role="status"></div><button type="button" id="lockSkip" class="skip">Just look at the sample</button></form></div>
 
 <div class="shell">
 <aside class="rail" aria-label="Sections"><button class="burger" id="railBtn" aria-label="Show section names" aria-expanded="false"></button><a class="logo" href="#now" id="logo" aria-label="Home">J</a><div class="grp" id="nav"></div><button class="rb" id="setBtn" data-tip="Settings" aria-label="Settings"></button></aside>
@@ -321,8 +322,9 @@ const boot=async()=>{let f;try{f=await fetchEnc()}catch(e){return}
  if(saved){try{KEY=await crypto.subtle.importKey('raw',b64(saved),{name:'AES-GCM'},true,['decrypt']);useData(await openData(f,KEY));render(true);startRefresh();return}catch(e){KEY=null}}
  lockShow(true)};
 const refresh=async()=>{if(!KEY)return;try{useData(await openData(await fetchEnc(),KEY));render(false)}catch(e){}};
-$('lockForm').addEventListener('submit',async e=>{e.preventDefault();$('lockErr').textContent='Unlocking…';try{const key=await deriveKey($('lockIn').value);const d=await openData(await fetchEnc(),key);KEY=key;const raw=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw',key))));try{($('lockKeep').checked?localStorage:sessionStorage).setItem('jv-key',raw)}catch(x){}useData(d);lockShow(false);$('lockIn').value='';render(true);startRefresh()}catch(err){$('lockErr').textContent='That password didn’t work. Try again.'}});
+$('lockForm').addEventListener('submit',async e=>{e.preventDefault();$('lockErr').textContent='Unlocking…';try{let f;try{f=await fetchEnc()}catch(x){$('lockErr').textContent='Can’t reach your data right now. Check your internet and try again.';return}const key=await deriveKey($('lockIn').value.trim());const d=await openData(f,key);KEY=key;const raw=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw',key))));try{($('lockKeep').checked?localStorage:sessionStorage).setItem('jv-key',raw)}catch(x){}useData(d);lockShow(false);$('lockIn').value='';render(true);startRefresh()}catch(err){$('lockErr').textContent='That password doesn’t match the one saved in GitHub. Tap Show to check it (capitals count).'}});
 $('lockSkip').addEventListener('click',()=>lockShow(false));
+$('lockEye').addEventListener('click',()=>{const i=$('lockIn'),on=i.type==='password';i.type=on?'text':'password';$('lockEye').textContent=on?'Hide':'Show'});
 /* intro */
 const playIntro=force=>{const today=new Date().toDateString(),el=$('intro');const should=force||S.intro==='always'||(S.intro==='daily'&&LS.get('jv-intro','')!==today);
  if(!should||matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('gone');return}

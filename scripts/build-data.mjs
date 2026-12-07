@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 
 const TZ = 'America/New_York';
-const PASS = process.env.JARVIS_PASS;
+const PASS = (process.env.JARVIS_PASS || '').trim();
 const ICAL = (process.env.SCHOOLOGY_ICAL || '').trim().replace(/^webcal:\/\//i, 'https://');
 const OUT = process.env.OUT_FILE || 'data.enc.json';
 const errors = [];
