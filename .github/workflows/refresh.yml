@@ -1,0 +1,32 @@
+name: Refresh Jarvis data
+on:
+  schedule:
+    - cron: '*/15 * * * *'   # every 15 minutes (GitHub may run a few minutes late)
+  workflow_dispatch: {}       # lets you run it by hand from the Actions tab
+permissions:
+  contents: write
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build encrypted data
+        env:
+          JARVIS_PASS: ${{ secrets.JARVIS_PASS }}
+          SCHOOLOGY_ICAL: ${{ secrets.SCHOOLOGY_ICAL }}
+        run: node scripts/build-data.mjs
+      - name: Save it
+        run: |
+          git config user.name "jarvis-bot"
+          git config user.email "jarvis-bot@users.noreply.github.com"
+          git add data.enc.json
+          git commit -m "data refresh" || exit 0
+          git pull --rebase -q || true
+          git push
