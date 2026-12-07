@@ -59,7 +59,7 @@ function icsDate(f) {
   const off = (new Date(guess.toLocaleString('en-US', { timeZone: 'UTC' })) - new Date(guess.toLocaleString('en-US', { timeZone: TZ }))) ;
   return { date: new Date(guess.getTime() + off), allDay: false };
 }
-const estimate = t => /exam|test|final|midterm/i.test(t) ? 60 : /project|paper|essay|lab report/i.test(t) ? 45 : /quiz/i.test(t) ? 25 : 30;
+const estimate = t => /progress check|mcq/i.test(t) ? 30 : /reading check|vocab quiz/i.test(t) ? 20 : /exam|test|final|midterm/i.test(t) ? 60 : /project|paper|essay|lab report/i.test(t) ? 45 : /quiz/i.test(t) ? 25 : 30;
 async function school() {
   if (!ICAL) { errors.push('school: no SCHOOLOGY_ICAL secret yet'); return null; }
   const r = await fetch(ICAL, { headers: { 'user-agent': 'jarvis-dashboard' } });
@@ -72,7 +72,7 @@ async function school() {
     const title = (e.SUMMARY?.v || 'Untitled').trim();
     const desc = (e.DESCRIPTION?.v || '');
     const cls = (e.LOCATION?.v || (desc.match(/Course:\s*(.+)/i) || [])[1] || e.CATEGORIES?.v || '').trim() || '';
-    return { id: 's' + crypto.createHash('sha1').update(e.UID?.v || title + d.date.toISOString()).digest('hex').slice(0, 10), t: title, cls, at: d.date.toISOString(), allDay: d.allDay, est: estimate(title), url: (e.URL?.v || '').replace(/^http:/, 'https:'), note: desc.replace(/-\s*Link:\s*\S+/gi, '').replace(/\s+/g, ' ').trim().slice(0, 160) };
+    return { id: 's' + crypto.createHash('sha1').update(e.UID?.v || title + d.date.toISOString()).digest('hex').slice(0, 10), t: title, cls, at: d.date.toISOString(), allDay: d.allDay, est: estimate(title), url: (e.URL?.v || '').replace(/^http:/, 'https:'), kind: /\/event\//.test(e.URL?.v || '') && !/\bdue\b/i.test(title) ? 'event' : 'task', note: desc.replace(/-\s*Link:\s*\S+/gi, '').replace(/\s+/g, ' ').trim().slice(0, 160) };
   }).filter(x => x && new Date(x.at) >= from && new Date(x.at) <= to).sort((a, b) => a.at.localeCompare(b.at));
   school.peek = evs.slice(0, 4).map(e => Object.fromEntries(Object.entries(e).map(([k, v]) => [k + (v.p ? ';' + v.p : ''), String(v.v).slice(0, 140)])));
   live.push('school');
@@ -160,7 +160,9 @@ async function weather() {
 
 /* ---------- assemble ---------- */
 const safe = async (name, fn) => { try { return await fn(); } catch (e) { errors.push(`${name}: ${e.message}`); return null; } };
-const [S, SP, W] = await Promise.all([safe('school', school), safe('sports', sports), safe('weather', weather)]);
+const [S0, SP, W] = await Promise.all([safe('school', school), safe('sports', sports), safe('weather', weather)]);
+const S = S0 ? S0.filter(x => x.kind !== 'event') : null;
+const EV = S0 ? S0.filter(x => x.kind === 'event') : [];
 
 const out = { generatedAt: now.toISOString(), live, errors };
 if (W) out.weather = W;
@@ -185,11 +187,12 @@ if (S) {
 const week = [];
 for (let i = 0; i < 7; i++) {
   const d = addDays(now, i), k = dayKey(d), ev = [];
-  (S || []).filter(x => dayKey(new Date(x.at)) === k).forEach(x => ev.push(['school', x.t, x.allDay ? x.cls : time(new Date(x.at))]));
+  (S || []).filter(x => dayKey(new Date(x.at)) === k).forEach(x => ev.push(['school', x.t, x.allDay ? 'due' : time(new Date(x.at))]));
+  EV.filter(x => dayKey(new Date(x.at)) === k).forEach(x => ev.push(['life', x.t, x.allDay ? 'school event' : time(new Date(x.at))]));
   (SP?.week || []).filter(g => g.k === k).forEach(g => ev.push(['game', g.t, g.s]));
   week.push({ d: i === 0 ? 'Today' : wkday(d), ev });
 }
-if (S || SP) { out.week = week; out.today = week[0].ev.map(e => [/\d:\d\d/.test(e[2]) ? e[2].split(' \u00b7 ')[0] : 'Due', e[1], e[0] === 'game' ? (e[2].split(' \u00b7 ')[1] || 'game') : e[2]]); }
+if (S || SP) { out.week = week; out.today = week[0].ev.map(e => [/\d:\d\d/.test(e[2]) ? e[2].split(' \u00b7 ')[0] : (e[0] === 'life' ? 'All day' : 'Due'), e[1], e[0] === 'game' ? (e[2].split(' \u00b7 ')[1] || 'game') : e[2]]); }
 
 /* ---------- encrypt ---------- */
 const salt = Buffer.from(fs.readFileSync('salt.txt', 'utf8').trim(), 'base64');
