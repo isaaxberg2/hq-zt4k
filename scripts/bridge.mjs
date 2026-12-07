@@ -1,6 +1,6 @@
 // Bridge: lets the Claude "brain" run hand data to the GitHub robot without knowing the Jarvis password.
 // Encrypt with the public key in this repo; only the GitHub secret BRIDGE_PRIVATE_KEY can open it.
-// Usage (brain run):  node scripts/bridge.mjs encrypt <summary.json>   -> writes bridge.enc.json
+// Usage (brain run):  node scripts/bridge.mjs encrypt <summary.json> [bridge-scout.enc.json]   -> default bridge.enc.json
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
@@ -20,6 +20,8 @@ export function decryptBridge(f, privatePem) {
 }
 if (process.argv[2] === 'encrypt') {
   const obj = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-  fs.writeFileSync('bridge.enc.json', JSON.stringify(encryptBridge(obj, fs.readFileSync('bridge-public.pem', 'utf8'))));
-  console.log('Wrote bridge.enc.json');
+  const outFile = process.argv[4] || 'bridge.enc.json';
+  if (!/^bridge[a-z-]*\.enc\.json$/.test(outFile)) throw new Error('output must be bridge*.enc.json');
+  fs.writeFileSync(outFile, JSON.stringify(encryptBridge(obj, fs.readFileSync('bridge-public.pem', 'utf8'))));
+  console.log('Wrote ' + outFile);
 }

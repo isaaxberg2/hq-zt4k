@@ -5,7 +5,7 @@ on:
   workflow_dispatch: {}       # lets you run it by hand from the Actions tab
   push:
     branches: [main]
-    paths: ['bridge.enc.json']   # brain run just pushed new gym data
+    paths: ['bridge*.enc.json']   # brain run just pushed new gym data
 permissions:
   contents: write
 concurrency:

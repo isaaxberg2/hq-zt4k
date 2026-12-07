@@ -202,15 +202,22 @@ if (ML && ML.status.some(a => a.ok)) {
   out.money = Object.assign({ goal: 10000, owed: [], paper: null }, ML.money);
   live.push('inbox', 'money');
 } else if (ML) errors.push('mail: no account could sign in');
-/* ---------- bridge from the Claude brain run (Bergman Built) ---------- */
-let BR = null;
-try {
-  if (process.env.BRIDGE_PRIVATE_KEY && fs.existsSync('bridge.enc.json')) {
-    BR = decryptBridge(JSON.parse(fs.readFileSync('bridge.enc.json', 'utf8')), process.env.BRIDGE_PRIVATE_KEY.replace(/\\n/g, '\n'));
-    if (BR.gym) { out.gym = BR.gym; live.push('gym'); }
-    console.log(`Bridge: ${Object.keys(BR).join(', ')} from ${BR.at || 'unknown time'}`);
-  } else errors.push('bridge: not set up yet');
-} catch (e) { errors.push('bridge: ' + e.message); }
+/* ---------- bridges from the Claude brain runs (gym 3x/day, game scout 2x/week) ---------- */
+const BR = {};
+if (!process.env.BRIDGE_PRIVATE_KEY) errors.push('bridge: not set up yet');
+else for (const f of fs.readdirSync('.').filter(f => /^bridge.*\.enc\.json$/.test(f))) {
+  try {
+    const b = decryptBridge(JSON.parse(fs.readFileSync(f, 'utf8')), process.env.BRIDGE_PRIVATE_KEY.replace(/\\n/g, '\n'));
+    for (const k of Object.keys(b)) if (k !== 'at') BR[k] = b[k];
+    console.log(`Bridge ${f}: ${Object.keys(b).filter(k => k !== 'at').join(', ')} from ${b.at || 'unknown time'}`);
+  } catch (e) { errors.push(`bridge ${f}: ${e.message}`); }
+}
+if (BR.gym) { out.gym = BR.gym; live.push('gym'); }
+if (BR.scout && Array.isArray(BR.scout.games)) {
+  const g = BR.scout.games.filter(x => !x.date || x.date >= todayKey.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3'));
+  out.threads = { games: g.slice(0, 9).map(x => [x.when, x.title, [x.why, x.where].filter(Boolean).join(' · '), x.tag || 'Good', x.sport || '', x.link || '', x.date || '']), scoutAt: BR.scout.at || null, note: BR.scout.note || '' };
+  live.push('threads');
+}
 if (W) out.weather = W;
 if (SP) out.sports = { live: SP.live, tonight: SP.tonight };
 if (S) {
@@ -269,6 +276,7 @@ for (let i = 0; i < 7; i++) {
   EV.filter(x => dayKey(new Date(x.at)) === k).forEach(x => ev.push(['life', x.t, x.allDay ? 'school event' : time(new Date(x.at))]));
   (SP?.week || []).filter(g => g.k === k).forEach(g => ev.push(['game', g.t, g.s]));
   APPT.filter(a => dayKey(a.at) === k).forEach(a => ev.push(['life', a.t, a.tm]));
+  { const iso = k.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3'); (out.threads?.games || []).filter(x => x[6] === iso && /top|must|good/i.test(x[3])).slice(0, 2).forEach(x => ev.push(['shoot', x[1], (x[0].match(/\d{1,2}(:\d\d)? ?[AP]M/i) || [''])[0]])); }
   week.push({ d: i === 0 ? 'Today' : wkday(d), ev });
 }
 if (S || SP) { out.week = week; out.today = week[0].ev.map(e => [/\d:\d\d/.test(e[2]) ? e[2].split(' \u00b7 ')[0] : (e[0] === 'life' ? 'All day' : 'Due'), e[1], e[0] === 'game' ? (e[2].split(' \u00b7 ')[1] || 'game') : e[2]]); }
