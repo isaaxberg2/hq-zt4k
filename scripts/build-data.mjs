@@ -74,6 +74,7 @@ async function school() {
     const cls = (e.LOCATION?.v || (desc.match(/Course:\s*(.+)/i) || [])[1] || e.CATEGORIES?.v || '').trim() || 'Schoology';
     return { id: 's' + crypto.createHash('sha1').update(e.UID?.v || title + d.date.toISOString()).digest('hex').slice(0, 10), t: title, cls, at: d.date.toISOString(), allDay: d.allDay, est: estimate(title), url: e.URL?.v || '' };
   }).filter(x => x && new Date(x.at) >= from && new Date(x.at) <= to).sort((a, b) => a.at.localeCompare(b.at));
+  school.peek = evs.slice(0, 4).map(e => Object.fromEntries(Object.entries(e).map(([k, v]) => [k + (v.p ? ';' + v.p : ''), String(v.v).slice(0, 140)])));
   live.push('school');
   const fields=[...new Set(evs.flatMap(e=>Object.keys(e)))].join(',');
   console.log(`Schoology: ${evs.length} events in feed, ${items.length} in the next 3 weeks. Fields: ${fields}`);
@@ -165,8 +166,9 @@ const out = { generatedAt: now.toISOString(), live, errors };
 if (W) out.weather = W;
 if (SP) out.sports = { live: SP.live, tonight: SP.tonight };
 if (S) {
-  const dueTxt = x => { const d = new Date(x.at), n = daysBetween(now, d); return (n <= 0 ? 'Today' : n === 1 ? 'Tomorrow' : wkday(d)) + (x.allDay ? '' : ' ' + time(d)); };
-  out.school = S.map(x => ({ id: x.id, cls: x.cls, t: x.t, due: dueTxt(x), est: x.est, st: 'To do', url: x.url }));
+  const dueTxt = x => { const d = new Date(x.at), n = daysBetween(now, d); return (n < 0 ? 'Overdue' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n <= 6 ? wkday(d) : fmt(d, { weekday: 'short', month: 'short', day: 'numeric' })) + (x.allDay ? '' : ' ' + time(d)); };
+  out.school = S.map(x => ({ id: x.id, cls: x.cls, t: x.t, due: dueTxt(x), days: daysBetween(now, new Date(x.at)), at: x.at, est: x.est, st: 'To do', url: x.url }));
+  out.feedPeek = school.peek || [];
   const upcoming = S.filter(x => daysBetween(now, new Date(x.at)) >= 0);
   const big = upcoming.find(x => /exam|test|final|midterm|project|paper|essay/i.test(x.t)) || upcoming[0];
   if (big) {
@@ -177,7 +179,7 @@ if (S) {
       days: n, done: Math.max(0, 7 - Math.min(7, n)), of: 7,
       stats: [[String(thisWeek.length), 'due in the next 7 days'], [String(upcoming.filter(x => /exam|test|quiz/i.test(x.t)).length), 'tests + quizzes in 3 weeks'], [String(upcoming.filter(x => daysBetween(now, new Date(x.at)) <= 1).length), 'due today or tomorrow']] };
   }
-  out.top = upcoming.slice(0, 5).map(x => ({ id: x.id, t: x.t, d: `${x.cls} · due ${dueTxt(x)} · ~${x.est} min`, cat: 'school' }));
+  out.top = upcoming.slice(0, 6).map(x => ({ id: x.id, t: x.t, d: `${x.cls} · ~${x.est} min`, due: dueTxt(x), days: daysBetween(now, new Date(x.at)), cat: 'school' }));
 }
 // 7-day board and today list from school + your teams' games
 const week = [];
