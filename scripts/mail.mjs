@@ -44,15 +44,25 @@ const payWho = (src, subject) => {
 };
 
 /* ---------- inbox sorting ---------- */
-const ROBOT = /no-?reply|do-?not-?reply|notifications?@|alerts?@|mailer|news(letter)?@|info@|support@|hello@|team@|updates?@|marketing|bounce/i;
-const SCHOOL = /watterson|schoology|collegeboard|commonapp|naviance|\.edu\b|ncaa|act\.org/i;
-export function sortMail(m, acct, promoIds) {
-  if (payKind(m.fromAddr, m.subject) && payKind(m.fromAddr, m.subject) !== 'skip') return 'money';
-  if (PAY.some(p => p.from.test(m.fromAddr))) return 'money';
-  const robot = ROBOT.test(m.fromAddr) || m.unsub;
-  if (promoIds.has(m.uid) || (robot && !SCHOOL.test(m.fromAddr))) return acct.label === 'Active Threads' && !promoIds.has(m.uid) ? 'threads' : 'promos';
-  if (SCHOOL.test(m.fromAddr) && robot) return 'school';
-  if (!robot) return m.answered ? (SCHOOL.test(m.fromAddr) ? 'school' : acct.label === 'Active Threads' ? 'threads' : 'other') : 'reply';
+const ROBOT = /no-?reply|do-?not-?reply|notification|alert|mailer|news(letter)?@|info@|support@|hello@|team@|updates?@|marketing|bounce|reply@|account|security|service|desk|admission|verify|automated|system|digest|offers?@|deals?@|shop|store|^mail@|^email@|^news/i;
+const FREEMAIL = /@(gmail|googlemail|yahoo|icloud|me|mac|hotmail|outlook|live|msn|aol|protonmail|proton)\.(com|me)$/i;
+const SCHOOLPEOPLE = /watterson/i;
+const TRANSACTIONAL = /password|reset|verif|code\b|security|sign-?in|log-?in|new device|account|receipt|order|shipped|delivered|deliver|confirm|invoice|statement|subscription|notice|alert|unsubscribe|welcome to|your .* (is|has)|reminder|% off|sale|deal|free /i;
+const SCHOOL = /watterson|schoology|collegeboard|commonapp|naviance|\.edu\b|admission|university|college|ncaa|act\.org|osu\.edu|ohio-state/i;
+const ALERTS = /google\.com|accounts\.|github|apple\.com|microsoft|amazon|paypal|bank|chase|venmo|security|verify|alerts?@|weather/i;
+const ALERTSUBJ = /security alert|verification|verify|code|password|sign-?in|new device|shared some .* data|receipt|order|shipped|delivered|weather alert/i;
+const SOCIAL = /tiktok|instagram|facebook|linkedin|reddit|nextdoor|citizen|x\.com|twitter|snapchat|youtube|discord|pinterest|academia|threads\.net|strava|hudl/i;
+export const automated = m => ROBOT.test(m.fromAddr) || m.unsub || m.auto;
+export const replyCandidate = (m, primary) => primary.has(m.uid) && !m.answered && !automated(m) && !TRANSACTIONAL.test(m.subject || '');
+export function sortMail(m, acct, promoIds, socialIds) {
+  const k = payKind(m.fromAddr, m.subject);
+  if ((k && k !== 'skip') || PAY.some(p => p.from.test(m.fromAddr))) return 'money';
+  if (m.reply) return 'reply';
+  if (SCHOOL.test(m.fromAddr) || SCHOOL.test(m.fromName || '')) return 'school';
+  if (ALERTSUBJ.test(m.subject || '') || (ALERTS.test(m.fromAddr) && !promoIds.has(m.uid))) return 'alerts';
+  if (SOCIAL.test(m.fromAddr) || socialIds.has(m.uid)) return 'social';
+  if (promoIds.has(m.uid) || m.unsub) return acct.label === 'Active Threads' && !promoIds.has(m.uid) ? 'threads' : 'promos';
+  if (acct.label === 'Active Threads') return 'threads';
   return 'other';
 }
 
@@ -67,11 +77,13 @@ async function readAccount(acct, sinceMoney) {
     let lock = await client.getMailboxLock('INBOX', { readOnly: true });
     try {
       const recent = (await client.search({ gmraw: 'newer_than:3d' }, { uid: true })) || [];
-      const promo = new Set((await client.search({ gmraw: 'newer_than:3d (category:promotions OR category:social OR category:forums)' }, { uid: true })) || []);
-      out.unread = ((await client.search({ seen: false }, { uid: true })) || []).length;
+      const promo = new Set((await client.search({ gmraw: 'newer_than:3d (category:promotions OR category:forums)' }, { uid: true })) || []);
+      const social = new Set((await client.search({ gmraw: 'newer_than:3d category:social' }, { uid: true })) || []);
+      const primary = new Set((await client.search({ gmraw: 'newer_than:3d category:primary' }, { uid: true })) || []);
+      out.unread = ((await client.search({ seen: false, gmraw: 'newer_than:3d category:primary' }, { uid: true })) || []).length;
       const uids = recent.slice(-60);
       if (uids.length) {
-        for await (const msg of client.fetch(uids, { uid: true, envelope: true, flags: true, internalDate: true, headers: ['list-unsubscribe'] }, { uid: true })) {
+        for await (const msg of client.fetch(uids, { uid: true, envelope: true, flags: true, internalDate: true, headers: ['list-unsubscribe', 'auto-submitted', 'precedence', 'x-auto-response-suppress'] }, { uid: true })) {
           const f = msg.envelope?.from?.[0] || {};
           const fromAddr = (f.address || '').toLowerCase();
           if (fromAddr === acct.email) continue;
@@ -79,26 +91,38 @@ async function readAccount(acct, sinceMoney) {
             uid: msg.uid, fromAddr, fromName: f.name || fromAddr, subject: msg.envelope?.subject || '(no subject)',
             at: (msg.internalDate || msg.envelope?.date || new Date()).toISOString(),
             unread: !msg.flags?.has('\\Seen'), answered: !!msg.flags?.has('\\Answered'),
-            unsub: !!(msg.headers && /list-unsubscribe/i.test(msg.headers.toString())), msgId: msg.envelope?.messageId || '',
+            unsub: !!(msg.headers && /list-unsubscribe/i.test(msg.headers.toString())), auto: !!(msg.headers && /auto-submitted:\s*auto|precedence:\s*(bulk|list|junk)|x-auto-response-suppress/i.test(msg.headers.toString())), msgId: msg.envelope?.messageId || '',
           };
-          m.group = sortMail(m, acct, promo);
+          m.cand = replyCandidate(m, primary); m._promo = promo; m._social = social;
           out.mail.push(m);
         }
-        // short preview text for messages that might need a reply (bodies are never logged)
+      }
+    } finally { lock.release(); }
+
+    // ---- who is a real person? someone you've emailed before, a personal address, or a Watterson teacher ----
+    const boxes = await client.list();
+    const all = boxes.find(b => b.specialUse === '\\All')?.path || 'INBOX';
+    lock = await client.getMailboxLock(all, { readOnly: true });
+    try {
+      const addrs = [...new Set(out.mail.filter(m => m.cand).map(m => m.fromAddr))].slice(0, 20);
+      const known = new Set();
+      for (const a of addrs) { try { if (((await client.search({ gmraw: `in:sent to:${a}` }, { uid: true })) || []).length) known.add(a); } catch {} }
+      for (const m of out.mail) { m.reply = m.cand && (known.has(m.fromAddr) || FREEMAIL.test(m.fromAddr) || SCHOOLPEOPLE.test(m.fromAddr)); m.group = sortMail(m, acct, m._promo, m._social); delete m._promo; delete m._social; delete m.cand; }
+    } finally { lock.release(); }
+    lock = await client.getMailboxLock('INBOX', { readOnly: true });
+    try {
+      // short preview text for messages that might need a reply (bodies are never logged)
         const want = out.mail.filter(m => m.group === 'reply' || m.group === 'threads').slice(-15);
         for (const m of want) {
           try {
             const r = await client.fetchOne(m.uid, { source: { maxLength: 60000 } }, { uid: true });
             const p = await simpleParser(r.source);
-            m.snip = (p.text || '').replace(/\r/g, '').split(/\n(?:>|On .{5,80}wrote:)/)[0].replace(/\s+/g, ' ').trim().slice(0, 600);
+            m.snip = (p.text || '').replace(/\r/g, '').split(/\n(?:>|On .{5,80}wrote:)/)[0].replace(/https?:\/\/\S+/g, '').replace(/<[^>]*>|\[[^\]]*\]|\([^)]*https?[^)]*\)/g, '').replace(/\s+/g, ' ').trim().slice(0, 500);
           } catch { m.snip = ''; }
         }
-      }
     } finally { lock.release(); }
 
     // ---- money (this month + last 7 days), searched in All Mail so archived receipts still count ----
-    const boxes = await client.list();
-    const all = boxes.find(b => b.specialUse === '\\All')?.path || 'INBOX';
     lock = await client.getMailboxLock(all, { readOnly: true });
     try {
       const q = `from:(venmo.com OR square.com OR cash.app OR etsy.com OR gumroad.com) after:${gdate(sinceMoney)}`;
@@ -148,7 +172,7 @@ export async function mail(raw, now = new Date()) {
   const items = mailAll.filter(m => { const k = m.msgId || m.email + m.uid; if (seen.has(k)) return false; seen.add(k); return true; })
     .sort((a, b) => b.at.localeCompare(a.at))
     .map(m => ({ id: 'e' + Buffer.from(m.msgId || m.email + m.uid).toString('base64url').slice(-16), from: m.fromName, addr: m.fromAddr, s: m.subject, at: m.at, acct: m.acct, unread: m.unread, group: m.group, snip: m.snip || '', link: gmailLink(m.email, m.msgId) }));
-  const groups = {}; for (const g of ['reply', 'money', 'school', 'threads', 'promos', 'other']) groups[g] = items.filter(i => i.group === g);
+  const groups = {}; for (const g of ['reply', 'money', 'school', 'alerts', 'social', 'threads', 'promos', 'other']) groups[g] = items.filter(i => i.group === g);
   // money
   const pseen = new Set();
   const pays = payAll.filter(p => !pseen.has(p.id) && pseen.add(p.id)).sort((a, b) => a.at.localeCompare(b.at));
