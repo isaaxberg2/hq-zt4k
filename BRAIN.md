@@ -24,7 +24,7 @@ with the BRIDGE_PRIVATE_KEY secret and folds it into Jarvis on its next refresh.
 
 # Game scout run (Active Threads)
 
-Runs Sunday and Wednesday at 7:40 PM Eastern. Finds the best games for Isaac to shoot over the next 8 days
+Runs Sundays at 7:40 PM Eastern. Finds the best games for Isaac to shoot over the next 8 days
 and pushes them locked in `bridge-scout.enc.json`. Same Rules as above. Research with WebSearch/WebFetch only
 (MaxPreps, OHSAA, news sites, school athletics pages). Never sign into anything.
 
