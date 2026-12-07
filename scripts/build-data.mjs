@@ -159,15 +159,43 @@ async function weather() {
   };
 }
 
+/* ---------- War Rooms (public Command Center board) ---------- */
+async function war() {
+  const H = await getJSON('https://isaaxberg2.github.io/board-q7m4x2/hub.json');
+  const iso = d => dayKey(d).replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3');
+  const yday = iso(addDays(now, -1)), today = iso(now);
+  const real = b => b.mode !== 'test';
+  const yb = (H.recent_bets || []).filter(b => b.graded === yday && real(b));
+  const cnt = r => yb.filter(b => b.result === r).length;
+  const hist = H.history || [];
+  const dayPL = k => Math.round(hist.filter(h => h.date === k).reduce((a, h) => a + (h.profit_usd || 0), 0) * 100) / 100;
+  const trend = [6, 5, 4, 3, 2, 1, 0].map(i => dayPL(iso(addDays(now, -i))));
+  const open = (H.open_bets || []).filter(real);
+  const todayBets = open.filter(b => (b.starts || '').startsWith(today)).sort((a, b) => (b.ev_pct || 0) - (a.ev_pct || 0));
+  const rooms = (H.rooms || []).map(r => ({ sport: r.sport, status: r.status, pl: Math.round((r.bankroll - r.start_bankroll) * 100) / 100, bankroll: r.bankroll, rec: `${r.wins}-${r.losses}${r.pushes ? '-' + r.pushes : ''}`, open: r.open_bets, updated: r.updated, gate: r.gate }));
+  live.push('war');
+  console.log(`War Rooms: ${rooms.length} rooms, ${open.length} open bets`);
+  return {
+    open: open.length, openToday: todayBets.length,
+    yday: `${cnt('W')}–${cnt('L')}${cnt('P') ? '–' + cnt('P') : ''}`, ydayPL: dayPL(yday), todayPL: dayPL(today), trend,
+    season: rooms.map(r => [r.sport, r.pl]).sort((a, b) => b[1] - a[1]), rooms,
+    total: Math.round(rooms.reduce((a, r) => a + r.pl, 0) * 100) / 100,
+    best: todayBets.slice(0, 6).map(b => ({ sport: b.sport, game: b.game, pick: b.pick, price: b.price, stake: b.stake_usd, ev: b.ev_pct, starts: (b.starts || '').slice(11), mode: b.mode })),
+    fantasy: (H.fantasy || []).map(f => ({ sport: f.sport, league: f.league, record: f.record, standing: f.standing })),
+    asOf: H.generated,
+  };
+}
+
 /* ---------- assemble ---------- */
 const safe = async (name, fn) => { try { return await fn(); } catch (e) { errors.push(`${name}: ${e.message}`); return null; } };
 const MAIL = (process.env.MAIL_ACCOUNTS || '').trim();
 const readMail = async () => { if (!MAIL) { errors.push('mail: no MAIL_ACCOUNTS secret yet'); return null; } const { mail } = await import('./mail.mjs'); return mail(MAIL, now); };
-const [S0, SP, W, ML] = await Promise.all([safe('school', school), safe('sports', sports), safe('weather', weather), safe('mail', readMail)]);
+const [S0, SP, W, ML, WR] = await Promise.all([safe('school', school), safe('sports', sports), safe('weather', weather), safe('mail', readMail), safe('war', war)]);
 const S = S0 ? S0.filter(x => x.kind !== 'event') : null;
 const EV = S0 ? S0.filter(x => x.kind === 'event') : [];
 
 const out = { generatedAt: now.toISOString(), live, errors };
+if (WR) out.war = WR;
 if (ML && ML.status.some(a => a.ok)) {
   out.mail = { status: ML.status.map(a => ({ label: a.label, ok: a.ok, unread: a.unread ?? null, why: a.why || '' })), groups: ML.groups };
   out.inbox = ML.groups.reply.map(m => ({ id: m.id, from: `${m.from} \u00b7 ${m.acct}`, s: m.s, draft: '', snip: m.snip, link: m.link, at: m.at, unread: m.unread }));
@@ -213,6 +241,7 @@ if (out.gym && out.gym.planToday) {
   if (out.sports && out.sports.live && out.sports.live.state === 'pre' && /^Today|^\w{3} /.test(out.sports.live.clock)) sg.push([`${out.sports.live.team} vs ${out.sports.live.opp}: ${out.sports.live.clock}${out.sports.live.tv ? ' on ' + out.sports.live.tv : ''}.`, 'OS']);
   if (out.inbox && out.inbox.length) sg.push([`${out.inbox.length} email${out.inbox.length > 1 ? 's' : ''} waiting on a reply. Tap Draft and Claude writes it; you send.`, '@']);
   if (out.money) sg.push([out.money.week ? `You made $${out.money.week.toFixed(2)} this week (${out.money.count} payment${out.money.count === 1 ? '' : 's'} this month).` : `No sales yet this week. A new listing or post could change that.`, '$']);
+  if (out.war) sg.push([`War Rooms ${out.war.ydayPL >= 0 ? 'up' : 'down'} $${Math.abs(out.war.ydayPL).toFixed(2)} yesterday (${out.war.yday}). ${out.war.openToday} bets ride today${out.war.best[0] ? ', best edge: ' + out.war.best[0].pick : ''}.`, 'W']);
   if (sg.length) out.sugg = sg;
 }
 // appointments found in email (haircut, doctor, reservations) go on the board
