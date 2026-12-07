@@ -161,11 +161,19 @@ async function weather() {
 
 /* ---------- assemble ---------- */
 const safe = async (name, fn) => { try { return await fn(); } catch (e) { errors.push(`${name}: ${e.message}`); return null; } };
-const [S0, SP, W] = await Promise.all([safe('school', school), safe('sports', sports), safe('weather', weather)]);
+const MAIL = (process.env.MAIL_ACCOUNTS || '').trim();
+const readMail = async () => { if (!MAIL) { errors.push('mail: no MAIL_ACCOUNTS secret yet'); return null; } const { mail } = await import('./mail.mjs'); return mail(MAIL, now); };
+const [S0, SP, W, ML] = await Promise.all([safe('school', school), safe('sports', sports), safe('weather', weather), safe('mail', readMail)]);
 const S = S0 ? S0.filter(x => x.kind !== 'event') : null;
 const EV = S0 ? S0.filter(x => x.kind === 'event') : [];
 
 const out = { generatedAt: now.toISOString(), live, errors };
+if (ML && ML.status.some(a => a.ok)) {
+  out.mail = { status: ML.status.map(a => ({ label: a.label, ok: a.ok, unread: a.unread ?? null, why: a.why || '' })), groups: ML.groups };
+  out.inbox = ML.groups.reply.map(m => ({ id: m.id, from: `${m.from} \u00b7 ${m.acct}`, s: m.s, draft: '', snip: m.snip, link: m.link, at: m.at, unread: m.unread }));
+  out.money = Object.assign({ goal: 10000, owed: [], paper: null }, ML.money);
+  live.push('inbox', 'money');
+} else if (ML) errors.push('mail: no account could sign in');
 /* ---------- bridge from the Claude brain run (Bergman Built) ---------- */
 let BR = null;
 try {
@@ -203,6 +211,8 @@ if (out.gym && out.gym.planToday) {
   if (tm) sg.push([`${tm} thing${tm > 1 ? 's' : ''} due tomorrow. Knock out the quickest one first.`, '!']);
   if (out.gym) sg.push([out.gym.planToday ? `Training day. Lift right after school and you’re done before dinner.` : out.gym.done >= out.gym.goal ? `You hit ${out.gym.done}/${out.gym.goal} lifts this week. Recover well.` : `Rest day. ${out.gym.next ? 'Next lift ' + out.gym.next + '.' : ''}`, 'G']);
   if (out.sports && out.sports.live && out.sports.live.state === 'pre' && /^Today|^\w{3} /.test(out.sports.live.clock)) sg.push([`${out.sports.live.team} vs ${out.sports.live.opp}: ${out.sports.live.clock}${out.sports.live.tv ? ' on ' + out.sports.live.tv : ''}.`, 'OS']);
+  if (out.inbox && out.inbox.length) sg.push([`${out.inbox.length} email${out.inbox.length > 1 ? 's' : ''} waiting on a reply. Tap Draft and Claude writes it; you send.`, '@']);
+  if (out.money) sg.push([out.money.week ? `You made $${out.money.week.toFixed(2)} this week (${out.money.count} payment${out.money.count === 1 ? '' : 's'} this month).` : `No sales yet this week. A new listing or post could change that.`, '$']);
   if (sg.length) out.sugg = sg;
 }
 // 7-day board and today list from school + your teams' games

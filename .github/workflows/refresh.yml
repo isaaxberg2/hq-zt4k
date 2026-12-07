@@ -20,11 +20,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install mail reader
+        run: npm install --no-save --no-audit --no-fund --silent imapflow@1 mailparser@3
       - name: Build encrypted data
         env:
           JARVIS_PASS: ${{ secrets.JARVIS_PASS }}
           SCHOOLOGY_ICAL: ${{ secrets.SCHOOLOGY_ICAL }}
           BRIDGE_PRIVATE_KEY: ${{ secrets.BRIDGE_PRIVATE_KEY }}
+          MAIL_ACCOUNTS: ${{ secrets.MAIL_ACCOUNTS }}
         run: node scripts/build-data.mjs
       - name: Save it
         run: |
