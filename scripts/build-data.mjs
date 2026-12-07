@@ -65,7 +65,7 @@ async function school() {
   const r = await fetch(ICAL, { headers: { 'user-agent': 'jarvis-dashboard' } });
   if (!r.ok) throw new Error('schoology ' + r.status);
   const evs = parseICS(await r.text());
-  const from = addDays(now, -1), to = addDays(now, 21);
+  const to = addDays(now, 21);
   const items = evs.map(e => {
     const d = icsDate(e.DTSTART) || icsDate(e.DUE);
     if (!d) return null;
@@ -73,7 +73,7 @@ async function school() {
     const desc = (e.DESCRIPTION?.v || '');
     const cls = (e.LOCATION?.v || (desc.match(/Course:\s*(.+)/i) || [])[1] || e.CATEGORIES?.v || '').trim() || '';
     return { id: 's' + crypto.createHash('sha1').update(e.UID?.v || title + d.date.toISOString()).digest('hex').slice(0, 10), t: title, cls, at: d.date.toISOString(), allDay: d.allDay, est: estimate(title), url: (e.URL?.v || '').replace(/^http:/, 'https:'), kind: /\/event\//.test(e.URL?.v || '') && !/\bdue\b/i.test(title) ? 'event' : 'task', note: desc.replace(/-\s*Link:\s*\S+/gi, '').replace(/\s+/g, ' ').trim().slice(0, 160) };
-  }).filter(x => x && new Date(x.at) >= from && new Date(x.at) <= to).sort((a, b) => a.at.localeCompare(b.at));
+  }).filter(x => x && dayKey(new Date(x.at)) >= todayKey && new Date(x.at) <= to).sort((a, b) => a.at.localeCompare(b.at));
   school.peek = evs.slice(0, 4).map(e => Object.fromEntries(Object.entries(e).map(([k, v]) => [k + (v.p ? ';' + v.p : ''), String(v.v).slice(0, 140)])));
   live.push('school');
   const fields=[...new Set(evs.flatMap(e=>Object.keys(e)))].join(',');
