@@ -4,6 +4,7 @@
 // Only the encrypted file (data.enc.json) is ever committed.
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import { decryptBridge } from './bridge.mjs';
 
 const TZ = 'America/New_York';
 const PASS = (process.env.JARVIS_PASS || '').trim();
@@ -165,6 +166,15 @@ const S = S0 ? S0.filter(x => x.kind !== 'event') : null;
 const EV = S0 ? S0.filter(x => x.kind === 'event') : [];
 
 const out = { generatedAt: now.toISOString(), live, errors };
+/* ---------- bridge from the Claude brain run (Bergman Built) ---------- */
+let BR = null;
+try {
+  if (process.env.BRIDGE_PRIVATE_KEY && fs.existsSync('bridge.enc.json')) {
+    BR = decryptBridge(JSON.parse(fs.readFileSync('bridge.enc.json', 'utf8')), process.env.BRIDGE_PRIVATE_KEY.replace(/\\n/g, '\n'));
+    if (BR.gym) { out.gym = BR.gym; live.push('gym'); }
+    console.log(`Bridge: ${Object.keys(BR).join(', ')} from ${BR.at || 'unknown time'}`);
+  } else errors.push('bridge: not set up yet');
+} catch (e) { errors.push('bridge: ' + e.message); }
 if (W) out.weather = W;
 if (SP) out.sports = { live: SP.live, tonight: SP.tonight };
 if (S) {
@@ -182,6 +192,18 @@ if (S) {
       stats: [[String(thisWeek.length), 'due in the next 7 days'], [String(upcoming.filter(x => /exam|test|quiz/i.test(x.t)).length), 'tests + quizzes in 3 weeks'], [String(upcoming.filter(x => daysBetween(now, new Date(x.at)) <= 1).length), 'due today or tomorrow']] };
   }
   out.top = upcoming.slice(0, 6).map(x => ({ id: x.id, t: x.t, d: `~${x.est} min`, due: dueTxt(x), days: daysBetween(now, new Date(x.at)), cat: 'school' }));
+}
+if (out.gym && out.gym.planToday) {
+  out.top = [{ id: 'gym-' + todayKey, t: 'Gym today', d: `${out.gym.done}/${out.gym.goal} lifts this week · last one ${out.gym.last}`, due: 'Today', days: 0, cat: 'gym' }].concat(out.top || []);
+}
+{ // rule-based suggestions until the AI brain writes its own
+  const sg = [];
+  if (out.hero) sg.push([out.hero.days <= 1 ? `${out.hero.title} is ${out.hero.days === 0 ? 'today' : 'tomorrow'}. Review tonight before anything else.` : `${out.hero.title} is in ${out.hero.days} days. Do a short review tonight so it isn’t a cram.`, 'S']);
+  const tm = (out.school || []).filter(x => x.days === 1).length;
+  if (tm) sg.push([`${tm} thing${tm > 1 ? 's' : ''} due tomorrow. Knock out the quickest one first.`, '!']);
+  if (out.gym) sg.push([out.gym.planToday ? `Training day. Lift right after school and you’re done before dinner.` : out.gym.done >= out.gym.goal ? `You hit ${out.gym.done}/${out.gym.goal} lifts this week. Recover well.` : `Rest day. ${out.gym.next ? 'Next lift ' + out.gym.next + '.' : ''}`, 'G']);
+  if (out.sports && out.sports.live && out.sports.live.state === 'pre' && /^Today|^\w{3} /.test(out.sports.live.clock)) sg.push([`${out.sports.live.team} vs ${out.sports.live.opp}: ${out.sports.live.clock}${out.sports.live.tv ? ' on ' + out.sports.live.tv : ''}.`, 'OS']);
+  if (sg.length) out.sugg = sg;
 }
 // 7-day board and today list from school + your teams' games
 const week = [];

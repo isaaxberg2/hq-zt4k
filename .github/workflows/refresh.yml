@@ -3,6 +3,9 @@ on:
   schedule:
     - cron: '*/15 * * * *'   # every 15 minutes (GitHub may run a few minutes late)
   workflow_dispatch: {}       # lets you run it by hand from the Actions tab
+  push:
+    branches: [main]
+    paths: ['bridge.enc.json']   # brain run just pushed new gym data
 permissions:
   contents: write
 concurrency:
@@ -21,6 +24,7 @@ jobs:
         env:
           JARVIS_PASS: ${{ secrets.JARVIS_PASS }}
           SCHOOLOGY_ICAL: ${{ secrets.SCHOOLOGY_ICAL }}
+          BRIDGE_PRIVATE_KEY: ${{ secrets.BRIDGE_PRIVATE_KEY }}
         run: node scripts/build-data.mjs
       - name: Save it
         run: |
