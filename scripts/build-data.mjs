@@ -215,6 +215,23 @@ if (out.gym && out.gym.planToday) {
   if (out.money) sg.push([out.money.week ? `You made $${out.money.week.toFixed(2)} this week (${out.money.count} payment${out.money.count === 1 ? '' : 's'} this month).` : `No sales yet this week. A new listing or post could change that.`, '$']);
   if (sg.length) out.sugg = sg;
 }
+// appointments found in email (haircut, doctor, reservations) go on the board
+const APPT = [];
+if (ML) {
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  const seenA = new Set();
+  for (const m of Object.values(ML.groups).flat()) {
+    if (!/appointment|reservation|booking|booked|scheduled|confirm|reminder|see you/i.test(m.s) || /sale|% off|deal/i.test(m.s)) continue;
+    const x = m.s.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?(?:,? (?:at|@))? (\d{1,2}(?::\d\d)? ?[ap]\.?m\.?)/i);
+    if (!x) continue;
+    const yr = x[3] ? +x[3] : now.getFullYear(), mo = MON[x[1].toLowerCase()], dd = +x[2];
+    const at = new Date(`${yr}-${String(mo).padStart(2, '0')}-${String(dd).padStart(2, '0')}T12:00:00-05:00`);
+    const who = (m.from || '').replace(/ on .*$/, '').trim() || 'Appointment', key = who + at.toISOString().slice(0, 10);
+    if (seenA.has(key)) continue; seenA.add(key);
+    APPT.push({ t: who, at, tm: x[4].toUpperCase().replace(/\./g, '').replace(/(\d)(AM|PM)/, '$1 $2') });
+  }
+  if (APPT.length) console.log(`Appointments from email: ${APPT.length}`);
+}
 // 7-day board and today list from school + your teams' games
 const week = [];
 for (let i = 0; i < 7; i++) {
@@ -222,6 +239,7 @@ for (let i = 0; i < 7; i++) {
   (S || []).filter(x => dayKey(new Date(x.at)) === k).forEach(x => ev.push(['school', x.t, x.allDay ? 'due' : time(new Date(x.at))]));
   EV.filter(x => dayKey(new Date(x.at)) === k).forEach(x => ev.push(['life', x.t, x.allDay ? 'school event' : time(new Date(x.at))]));
   (SP?.week || []).filter(g => g.k === k).forEach(g => ev.push(['game', g.t, g.s]));
+  APPT.filter(a => dayKey(a.at) === k).forEach(a => ev.push(['life', a.t, a.tm]));
   week.push({ d: i === 0 ? 'Today' : wkday(d), ev });
 }
 if (S || SP) { out.week = week; out.today = week[0].ev.map(e => [/\d:\d\d/.test(e[2]) ? e[2].split(' \u00b7 ')[0] : (e[0] === 'life' ? 'All day' : 'Due'), e[1], e[0] === 'game' ? (e[2].split(' \u00b7 ')[1] || 'game') : e[2]]); }

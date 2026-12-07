@@ -52,12 +52,15 @@ const SCHOOL = /watterson|schoology|collegeboard|commonapp|naviance|\.edu\b|admi
 const ALERTS = /google\.com|accounts\.|github|apple\.com|microsoft|amazon|paypal|bank|chase|venmo|security|verify|alerts?@|weather/i;
 const ALERTSUBJ = /security alert|verification|verify|code|password|sign-?in|new device|shared some .* data|receipt|order|shipped|delivered|weather alert/i;
 const SOCIAL = /tiktok|instagram|facebook|linkedin|reddit|nextdoor|citizen|x\.com|twitter|snapchat|youtube|discord|pinterest|academia|threads\.net|strava|hudl/i;
+const DM = /sent you a message|messaged you|new message|replied to your (?:message|story)|wants to send you a message|message request/i;
 export const automated = m => ROBOT.test(m.fromAddr) || m.unsub || m.auto;
 export const replyCandidate = (m, primary) => primary.has(m.uid) && !m.answered && !automated(m) && !TRANSACTIONAL.test(m.subject || '');
 export function sortMail(m, acct, promoIds, socialIds) {
   const k = payKind(m.fromAddr, m.subject);
-  if ((k && k !== 'skip') || PAY.some(p => p.from.test(m.fromAddr))) return 'money';
+  if (k && k !== 'skip') return 'money';
   if (m.reply) return 'reply';
+  if (SOCIAL.test(m.fromAddr) && DM.test(m.subject || '')) return 'reply';
+  if (k === 'skip') return ALERTSUBJ.test(m.subject || '') || /paid|sent|request|deposit|transfer/i.test(m.subject || '') ? 'alerts' : 'promos';
   if (SCHOOL.test(m.fromAddr) || SCHOOL.test(m.fromName || '')) return 'school';
   if (ALERTSUBJ.test(m.subject || '') || (ALERTS.test(m.fromAddr) && !promoIds.has(m.uid))) return 'alerts';
   if (SOCIAL.test(m.fromAddr) || socialIds.has(m.uid)) return 'social';
