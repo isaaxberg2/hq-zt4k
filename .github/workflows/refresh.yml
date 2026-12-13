@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 20
       - name: Install mail reader
-        run: npm install --no-save --no-audit --no-fund --silent imapflow@1 mailparser@3
+        run: npm install --no-save --no-audit --no-fund --silent imapflow@1 mailparser@3 nodemailer@6
       - name: Build encrypted data
         env:
           JARVIS_PASS: ${{ secrets.JARVIS_PASS }}
@@ -29,11 +29,17 @@ jobs:
           BRIDGE_PRIVATE_KEY: ${{ secrets.BRIDGE_PRIVATE_KEY }}
           MAIL_ACCOUNTS: ${{ secrets.MAIL_ACCOUNTS }}
         run: node scripts/build-data.mjs
+      - name: Email the Mayor's brief (to Isaac's own Gmail only)
+        env:
+          BRIDGE_PRIVATE_KEY: ${{ secrets.BRIDGE_PRIVATE_KEY }}
+          MAIL_ACCOUNTS: ${{ secrets.MAIL_ACCOUNTS }}
+        run: node scripts/mayor-mail.mjs || echo "Mayor mail step failed (refresh continues)"
       - name: Save it
         run: |
           git config user.name "jarvis-bot"
           git config user.email "jarvis-bot@users.noreply.github.com"
           git add data.enc.json
+          if [ -f mayor-mailed.txt ]; then git add mayor-mailed.txt; fi
           git commit -m "data refresh" || exit 0
           git pull --rebase -q || true
           git push

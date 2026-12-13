@@ -213,6 +213,7 @@ else for (const f of fs.readdirSync('.').filter(f => /^bridge.*\.enc\.json$/.tes
   } catch (e) { errors.push(`bridge ${f}: ${e.message}`); }
 }
 if (BR.gym) { out.gym = BR.gym; live.push('gym'); }
+if (BR.mayor && BR.mayor.text) { out.mayor = { at: BR.mayor.at, date: BR.mayor.date || '', text: BR.mayor.text }; live.push('mayor'); }
 if (BR.scout && Array.isArray(BR.scout.games)) {
   const g = BR.scout.games.filter(x => !x.date || x.date >= todayKey.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3'));
   out.threads = { games: g.slice(0, 9).map(x => [x.when, x.title, [x.why, x.where].filter(Boolean).join(' · '), x.tag || 'Good', x.sport || '', x.link || '', x.date || '']), scoutAt: BR.scout.at || null, note: BR.scout.note || '' };
