@@ -84,7 +84,7 @@ input.search{width:100%;background:var(--card2);border:1px solid var(--line);bor
 <section id="home">
   <div class="grid">
     <button class="mode" data-mode="quick"><span class="em">⚡</span><b>Quick 15</b><span>15 random questions from every chapter</span></button>
-    <button class="mode" data-mode="full"><span class="em">🏁</span><b>Full Run</b><span>Every T/F + multiple choice question, shuffled</span></button>
+    <button class="mode" data-mode="full"><span class="em">🏁</span><b>Full Run</b><span>All 100: every T/F, multiple choice + vocab question, shuffled</span></button>
     <button class="mode" data-mode="match"><span class="em">🧩</span><b>Matching</b><span>Tap a term, then tap its definition</span></button>
     <button class="mode" data-mode="tf"><span class="em">✅</span><b>True / False</b><span id="tfTxt">Statements in your notes' wording</span></button>
     <button class="mode" data-mode="missed" id="missedBtn"><span class="em">🎯</span><b>Drill My Misses</b><span id="missedTxt">Questions you got wrong (saved)</span></button>
@@ -199,7 +199,18 @@ const TF=[
 let uid=0;
 const QMC=MC.map(r=>({id:'m'+(uid++),c:r[0],q:r[1],a:r[2],w:r[3],e:r[4]}));
 const QTF=TF.map(r=>({id:'t'+(uid++),c:r[0],q:r[1],a:r[2]?'True':'False',w:[r[2]?'False':'True'],e:r[3],tf:true}));
-const ALL=[...QMC,...QTF];
+// Vocab as multiple choice: definition → pick the term (distractors from the same chapter first)
+const VCH=(()=>{let c='c1';const starts={'Good':'c2','Right':'c3','Reason':'c4','Objective Truth':'c5'};return MATCH.map(m=>(c=starts[m[0]]||c))})();
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const QV=MATCH.map((m,i)=>{
+  const cg=t=>/Common Good/.test(t);
+  const ok=j=>j!==i&&MATCH[j][0]!==m[0]&&!(cg(m[0])&&cg(MATCH[j][0]));
+  const same=mix(MATCH.map((_,j)=>j).filter(j=>ok(j)&&VCH[j]===VCH[i]));
+  const other=mix(MATCH.map((_,j)=>j).filter(j=>ok(j)&&VCH[j]!==VCH[i]));
+  const w=[...same,...other].slice(0,3).map(j=>MATCH[j][0]);
+  return {id:'v'+i,c:VCH[i],q:'Which term matches: “'+m[1]+'”?',a:m[0],w,e:m[0]+' = '+m[1]};
+});
+const ALL=[...QMC,...QTF,...QV];
 const byId=Object.fromEntries(ALL.map(q=>[q.id,q]));
 
 // ---------- storage ----------
@@ -219,7 +230,7 @@ function renderHome(){
   $('missedTxt').textContent=missed.size?`${missed.size} saved question${missed.size>1?'s':''} you got wrong`:'Nothing missed yet. Play a round first.';
   $('tfTxt').textContent=`${QTF.length} statements in your notes' wording`;
   const best=store.get('th_best',null);
-  $('homeStats').innerHTML=`<span>${QMC.length} multiple choice · ${QTF.length} true/false · ${MATCH.length} matching terms</span>${best!=null?`<span>· Best Full Run: ${best}%</span>`:''}`;
+  $('homeStats').innerHTML=`<span>${ALL.length} questions: ${QTF.length} true/false · ${QMC.length+QV.length} multiple choice (${QV.length} vocab) · ${MATCH.length} matching terms</span>${best!=null?`<span>· Best Full Run: ${best}%</span>`:''}`;
   show('home');
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>start(b.dataset.mode));
@@ -234,8 +245,8 @@ function start(mode,topic){
   if(mode==='match')return startMatch();
   if(mode==='key')return renderKey();
   let pool;
-  if(mode==='quick')pool=shuffle([...QMC,...QTF]).slice(0,15);
-  else if(mode==='full')pool=shuffle([...QMC,...QTF]);
+  if(mode==='quick')pool=shuffle(ALL).slice(0,15);
+  else if(mode==='full')pool=shuffle(ALL);
   else if(mode==='tf')pool=shuffle(QTF);
   else if(mode==='topic')pool=shuffle(ALL.filter(q=>q.c===topic));
   else if(mode==='missed'){pool=shuffle([...missed].map(id=>byId[id]));if(!pool.length){alert('Nothing missed yet. Play a round first!');return}}
