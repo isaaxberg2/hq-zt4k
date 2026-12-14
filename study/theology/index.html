@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Theology Final Review</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#0d1017;--card:#161b26;--card2:#1d2433;--line:#2a3347;--ink:#eef2f8;--muted:#9aa6bd;--good:#3ddc84;--bad:#ff6b6b;--gold:#ffcc4d;--accent:#ff8a3d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:820px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+header h1{font-size:22px;margin:0;letter-spacing:.2px}
+header .sub{color:var(--muted);font-size:13px}
+.home-btn{margin-left:auto;white-space:nowrap;flex:none;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.mode{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;transition:transform .08s,border-color .15s}
+.mode:hover{border-color:var(--accent);transform:translateY(-1px)}
+.mode b{display:block;font-size:17px;margin-bottom:4px}
+.mode span{color:var(--muted);font-size:13.5px}
+.mode .em{font-size:22px;display:block;margin-bottom:6px}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:26px 0 10px}
+.topics{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px}
+.chip:hover{border-color:var(--accent)}
+.stat-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;color:var(--muted);font-size:13.5px}
+/* quiz */
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px;color:var(--muted)}
+.bar{flex:1;height:8px;background:var(--card2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));width:0;transition:width .25s}
+.streak{color:var(--gold);font-weight:700;min-width:54px;text-align:right}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:999px;margin-bottom:10px}
+.q{font-size:19px;font-weight:650;margin:0 0 14px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;font-size:16px}
+.opt:hover:not(:disabled){border-color:#55648a}
+.opt .k{flex:none;width:24px;height:24px;border-radius:7px;background:#2b3448;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--muted)}
+.opt.right{border-color:var(--good);background:rgba(61,220,132,.12)}
+.opt.wrong{border-color:var(--bad);background:rgba(255,107,107,.12)}
+.opt.gone{opacity:.25}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;padding:13px 15px;border-radius:12px;background:var(--card2);border-left:4px solid var(--good);display:none}
+.fb.bad{border-left-color:var(--bad)}
+.fb b{display:block;margin-bottom:3px}
+.row{display:flex;gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--accent);color:#1a0f05;border:0;border-radius:12px;padding:12px 20px;font-weight:750;font-size:16px}
+.btn.ghost{background:var(--card2);color:var(--ink);border:1px solid var(--line);font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+.keys{color:var(--muted);font-size:12.5px;margin-left:auto}
+/* results */
+.big{font-size:52px;font-weight:800;line-height:1;margin:4px 0}
+.cat{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.cat .m{height:9px;background:var(--card2);border-radius:99px;overflow:hidden}
+.cat .m i{display:block;height:100%}
+.weak{color:var(--bad);font-weight:700}
+/* matching */
+.mgrid{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.mcol{display:grid;gap:8px;align-content:start}
+.mi{text-align:left;background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14.5px;min-height:46px}
+.mi.sel{border-color:var(--gold);background:rgba(255,204,77,.1)}
+.mi.done{border-color:var(--good);background:rgba(61,220,132,.1);opacity:.55;cursor:default}
+.mi.no{border-color:var(--bad);animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+/* key */
+input.search{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);font-size:16px;margin-bottom:12px}
+.kq{padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.kq .a{color:var(--good);font-weight:650}
+.kq .e{color:var(--muted);font-size:13px}
+.hide{display:none!important}
+@media (max-width:560px){header h1{font-size:19px}header .sub{font-size:12px}.q{font-size:17.5px}.cat{grid-template-columns:105px 1fr 52px}.keys{display:none}.mgrid{grid-template-columns:1fr 1.4fr}.mi{font-size:13.5px;padding:9px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>✝️ Theology Final Review</h1><div class="sub">Semester 1 · built from your notes + study guide</div></div>
+  <button class="home-btn" id="homeBtn">⌂ Menu</button>
+</header>
+
+<!-- HOME -->
+<section id="home">
+  <div class="grid">
+    <button class="mode" data-mode="quick"><span class="em">⚡</span><b>Quick 15</b><span>15 random questions from every chapter</span></button>
+    <button class="mode" data-mode="full"><span class="em">🏁</span><b>Full Run</b><span>Every multiple choice question, shuffled</span></button>
+    <button class="mode" data-mode="match"><span class="em">🧩</span><b>Matching</b><span>Tap a term, then tap its definition</span></button>
+    <button class="mode" data-mode="tf"><span class="em">✅</span><b>True / False</b><span id="tfTxt">Statements in your notes' wording</span></button>
+    <button class="mode" data-mode="missed" id="missedBtn"><span class="em">🎯</span><b>Drill My Misses</b><span id="missedTxt">Questions you got wrong (saved)</span></button>
+    <button class="mode" data-mode="key"><span class="em">📖</span><b>Answer Key</b><span>Search every question + answer</span></button>
+  </div>
+  <h2>Pick a topic</h2>
+  <div class="topics" id="topics"></div>
+  <div class="stat-row" id="homeStats"></div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz" class="hide">
+  <div class="top"><span id="qNum">1/15</span><div class="bar"><i id="qBar"></i></div><span class="streak" id="streak"></span></div>
+  <div class="card">
+    <span class="tag" id="qTag"></span>
+    <p class="q" id="qText"></p>
+    <div class="opts" id="qOpts"></div>
+    <div class="fb" id="fb"></div>
+    <div class="row">
+      <button class="btn ghost" id="hintBtn">💡 50/50</button>
+      <button class="btn" id="nextBtn" disabled>Next →</button>
+      <span class="keys">1–4 answer · T/F · Enter next · H 50/50</span>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section id="results" class="hide">
+  <div class="card">
+    <div class="sub" id="rMode"></div>
+    <div class="big" id="rScore"></div>
+    <div id="rLine" style="color:var(--muted)"></div>
+    <h2>By topic</h2>
+    <div id="rCats"></div>
+    <div class="row">
+      <button class="btn" id="rDrill">🎯 Drill the ones I missed</button>
+      <button class="btn ghost" id="rAgain">↻ Same mode again</button>
+      <button class="btn ghost" id="rHome">⌂ Menu</button>
+    </div>
+  </div>
+</section>
+
+<!-- MATCHING -->
+<section id="match" class="hide">
+  <div class="top"><span id="mRound">Round 1</span><div class="bar"><i id="mBar"></i></div><span class="streak" id="mScore"></span></div>
+  <div class="card">
+    <p class="q" style="font-size:16px">Tap a term, then tap the definition that goes with it.</p>
+    <div class="mgrid"><div class="mcol" id="mTerms"></div><div class="mcol" id="mDefs"></div></div>
+    <div class="row"><button class="btn hide" id="mNext">Next round →</button><span id="mMsg" style="color:var(--muted)"></span></div>
+  </div>
+</section>
+
+<!-- KEY -->
+<section id="key" class="hide">
+  <input class="search" id="kSearch" placeholder="Search (e.g. commutative, CCC 2245, Isaiah)" autocomplete="off">
+  <div class="card" id="kList"></div>
+</section>
+</div>
+
+<script>
+const CATS={
+ c1:{n:'1. God\'s Plan (Ch 1)',c:'#4ea8ff'},
+ c2:{n:'2. Happiness (Ch 2)',c:'#3ddc84'},
+ c3:{n:'3. Types of Justice (Ch 3)',c:'#ffcc4d'},
+ c4:{n:'4. Charity + Justice (Ch 4)',c:'#ff9f43'},
+ c5:{n:'5. Principles of CST (Ch 5)',c:'#b388ff'}
+};
+// [cat, question, correct, [wrong x3], explanation]
+const MC=[
+['c1','What are the 3 parts of the Kerygma, in order?','United → Lost → Restored',['Lost → United → Restored','Created → Judged → Saved','Preached → Taught → Baptized'],'God wants to be profoundly united w/ us → we lost it through Original Sin → Jesus brought us back. 🧠 U-L-R.'],
+['c1','According to the Kerygma, how did we lose union with God?','Through the disaster of Original Sin',['Through materialism','Through envy alone','Through atomistic individualism'],'Kerygma #2: we lost that union through the disaster of Original Sin.'],
+['c1','Kerygma #3: Jesus brought us back to union with God through…','His Passion, Death and Resurrection',['His Sermon on the Mount','His Ascension only','The Old Testament prophets'],'The great mercy wrought through His Passion, Death and Resurrection.'],
+['c1','The Paschal Mystery adds which event to the Kerygma\'s list (Passion, Death, Resurrection)?','Ascension',['Original Sin','The Last Judgment','The Beatitudes'],'Paschal Mystery = Passion, Death, Resurrection + Ascension.'],
+['c1','The ministry of the Church is…','Not political but evangelistic',['Political, not evangelistic','Both political and evangelistic','Only for God\'s Chosen People'],'🟥 T/F favorite. Church influences society WITHOUT political power.'],
+['c1','In Scripture, "nations" refers to…','Peoples',['Geographic locations','Governments','God\'s Chosen People only'],'🧠 Nations = names, not maps.'],
+['c1','The Church must fulfill its mission of salvation by…','Preaching the Gospel + teaching discipleship to all peoples',['Gaining political power','Writing civil laws for each nation','Building a commonwealth'],'🧠 PREACH + TEACH.'],
+['c1','What is the right relationship between Church and civil government?','Distinct, but they must coexist + cooperate',['They are the same authority','Completely separate and never cooperate','The state controls the Church'],'So justice + charity prevail in social RELATIONS. 🧠 Distinct, not divorced.'],
+['c1','CCC 2245 says the Church is…','NOT to be confused with the political community',['Part of the political community','The same as civil government','Only concerned with economic life'],'She is the SIGN + SAFEGUARD of the TRANSCENDENT CHARACTER of the person.'],
+['c1','CCC 1888: the PRIORITY of inner conversion…','Does NOT eliminate the duty to fix institutions that lead to sin',['Removes the duty to fix institutions','Replaces the rule of law','Applies only to clergy'],'Conversion of heart comes first, but you still must fix sinful institutions.'],
+['c1','CCC 2420: the Church makes moral judgments on economic and social matters when…','Fundamental rights or the salvation of souls require it',['It wants political power','A government asks it to','Never; it stays out of social matters'],'Her mission is DISTINCT from political authorities, ordered to the SOVEREIGN GOOD.'],
+['c1','When did the prophet Isaiah live?','8th century BC',['1st century AD','5th century BC','The time of Jesus'],'🧠 Isaiah SAW God\'s throne in the 8th c. BC (8 = throne + footstool).'],
+
+['c2','Happiness is ONLY fully satisfied…','When we enter Heaven and live in union with God forever',['When we obtain the material goods we want','In this life through friendship','When society becomes homogenous'],'🟥 "Only" here is TRUE, not a trap.'],
+['c2','Individualism puts…','The perceived good of the individual before the good of society',['The perceived good of society before the good of individuals','The good of God before society','The good of the family before the Church'],'🧠 Individualism = I before We.'],
+['c2','Collectivism (or totalitarianism) puts…','The perceived good of society before the good of individuals',['The perceived good of the individual before the good of society','The good of the Church before the state','The individual\'s choice above all'],'🧠 Collectivism = We before I.'],
+['c2','In the Trinity, the Holy Spirit is…','The procession of love between the Father and the Son',['The procession of the eternal Word of God','The one from whom all things originate','A creation of the Son'],'🧠 Father = START · Son = SPEAK (Word) · Spirit = LOVE.'],
+['c2','In the Trinity, the Son is…','The procession of the eternal Word of God',['The procession of love between the Father and the Son','The one from whom all things originate','Another name for the Church'],'🧠 Start → Speak → Love.'],
+['c2','Which is ONE OF the greatest evils humans commit against God\'s plan for our unity?','Envy',['Charity','Friendship','Generosity'],'Envy = capital sin of sadness at another\'s goods.'],
+['c2','God does NOT desire human society to be…','Homogenous',['Diverse','United in charity','One family under God'],'Each person + community is unique so we can SHARE what we have.'],
+['c2','What is "love," according to Ch 2 notes?','The free choice to will the good of another',['A capital sin of sadness','Supreme blessedness','The sum total of social conditions'],'Love = basis of Christian credibility.'],
+['c2','God has placed the Church at the ___ of society.','Center',['Edge','Bottom','Outside'],'As a community called to model the communion of persons.'],
+['c2','The Church is a ___ in the world to help the human family work toward true and lasting peace.','Leaven',['Commonwealth','Covenant','Contract'],'Leaven = yeast that helps the whole loaf rise.'],
+['c2','St. Teresa of Calcutta was an ___ teacher with the Sisters of Loretto in India.','Albanian',['Indian','Italian','American'],'🧠 Albanian → Loretto → Calcutta → not private.'],
+
+['c3','Which type of justice is what a community owes its individual members?','Distributive justice',['Legal justice','Commutative justice','Social justice'],'🧠 D = Downward (community → you).'],
+['c3','Which type of justice is what each person owes in fairness to the community?','Legal justice',['Distributive justice','Commutative justice','Economic justice'],'🧠 L = Loyalty up (you → community).'],
+['c3','Which type of justice is the regulation of exchange between persons and institutions with strict respect for their rights?','Commutative justice',['Distributive justice','Legal justice','Social justice'],'🧠 C = Contract/trade. Often lending + borrowing.'],
+['c3','Which type of justice is each member\'s responsibility to respect the dignity of every human being?','Social justice',['Legal justice','Distributive justice','Commutative justice'],'🧠 S = See everyone\'s dignity.'],
+['c3','Which type of justice is the most basic form of social relations?','Distributive justice',['Social justice','Legal justice','Commutative justice'],'It covers needs, rewards + punishments.'],
+['c3','Legal justice pertains to those who are…','Subject to a higher authority',['Of equal standing in an exchange','Lending and borrowing','Owners of the means of production'],'Obey JUST LAWS + respect legitimate authority.'],
+['c3','Commutative justice involves…','Two parties of equal standing with certain shared obligations',['A community giving to its members','Obeying a higher authority','Respecting the dignity of every human only'],'Honoring contracts + fairness.'],
+['c3','Justice must be tempered with…','Love and mercy',['Law and order','Power and obedience','Reason and revelation'],'Ch 3 goal.'],
+['c3','Why is all justice "by definition social"?','It necessarily involves more than one person',['It is always run by the government','It only applies to the poor','It comes from Marxism'],'Social justice needs gov\'ts + businesses + institutions working together.'],
+['c3','Marxism holds that all history is the history of…','Class struggle',['Covenants with God','Distributive justice','The common good'],'Karl Marx\'s political, economic + social theory.'],
+['c3','"The Truth Is" (Ch 3): true Christian social justice begins with…','Conversion to Christ at the individual and family level',['Handing care of the poor to the government','Socialism','Civil disobedience'],'Handing care of others TO gov\'t = a "dodge."'],
+['c3','St. Martin de Porres became a professed member of…','The Third Order of St. Dominic after 8 years',['The Dominicans right away','The Sisters of Loretto','The USCCB'],'Mixed race meant he could NOT become a professed Dominican.'],
+
+['c4','Justice requires us to give to others…','What belongs to them by right',['From what is ours','Only what we choose','Whatever the government decides'],'🧠 Justice = pay your bill. Charity = leave a tip.'],
+['c4','Charity obliges us to give…','From what is ours in service to others',['What belongs to them by right','Only what the law requires','Back what we borrowed'],'🧠 Bill vs tip.'],
+['c4','God\'s law ___ human freedom.','Increases',['Destroys','Limits','Has nothing to do with'],'God\'s law = His instruction manual for a good life.'],
+['c4','God\'s blessings and curses on Israel were…','Not arbitrary or punitive; human choices have intrinsic consequences',['Arbitrary punishments','Random rewards','Only for other nations'],'🟥 Intrinsic ↔ punitive is a T/F swap.'],
+['c4','What was the first official social document of the Church?','Rerum Novarum, by Pope Leo XIII',['A USCCB pastoral letter','The Sermon on the Mount','Rerum Novarum, by St. Bernard'],'"On the Condition of Labour." 🧠 Leo + Labour.'],
+['c4','Jesus begins the Sermon on the Mount with…','The Beatitudes',['The Ten Commandments','The Golden Rule','The Kerygma'],'Sermon on the Mount = definitive teaching on the just ordering of love.'],
+['c4','When our loves are disordered…','So are our actions toward God, self, and neighbor',['Our freedom increases','We reach beatitude','Society becomes just'],'Right ordering of affections = hierarchy of goods.'],
+['c4','A pastoral letter written by the pope and sent to the whole Church and the world is…','An encyclical',['A pastoral letter from a bishop','A covenant','A contract'],'🧠 en-CYCLE circles the whole world.'],
+['c4','The message of the Last Judgment calls men to…','Conversion while God still gives them time',['Political power','Collectivism','Wait until the end of time'],'"The acceptable time… the day of salvation."'],
+['c4','How did the earliest Christians live?','A communal life together, caring for each other\'s needs',['Each family on its own','Under a totalitarian ruler','Without worship'],'Justice + charity were at the forefront.'],
+
+['c5','We can never treat a person as…','A good of utility',['An honest good','Made in the image of God','Worthy of love'],'🟥 People are loved for their own sake.'],
+['c5','What is the foundation upon which the Church bases every other principle of social life?','Belief in human dignity',['The rule of law','Civil authority','Private goods'],'🟥 Dignity = FOUNDATION.'],
+['c5','When a society eliminates the relationship between God and civil authority, it always leads to…','Tyranny of a dictator or of the majority',['Perfect freedom','A stronger common good','Distributive justice'],'🧠 1 boss vs the crowd.'],
+['c5','A ruler\'s entire purpose in governing is to…','Protect and defend human dignity',['Gain power over others','Grow the economy','Control the Church'],'Civil authority itself = a moral good.'],
+['c5','Civil authority in itself is…','A moral good necessary to human flourishing',['Always evil','Only from the people, not God','Unnecessary'],'It can be abused, but authority itself is good.'],
+['c5','After which war did the US bishops begin a program of social reconstruction?','World War I',['World War II','The Civil War','The Revolutionary War'],'USCCB teachings come out as pastoral letters.'],
+['c5','The moral good falls in the category of…','Objective truth',['Personal preference','Goods of utility','Personal opinion'],'"Good" is NOT personal opinion.'],
+['c5','For a well-ordered community, those in authority must…','Defend private goods, grant access to public goods, ensure full participation in the common good',['Own all private goods','Leave each person on their own','Remove God from civil authority'],'🧠 Defend → Access → Participate.'],
+['c5','St. Bernard of Clairvaux teaches that we are called to be…','Stewards of God\'s creation',['Owners of creation','Rulers of nations','Members of the Third Order'],'Deeper union w/ God by contemplating nature.'],
+['c5','Honest goods deserve our love…','For their own sake',['For some other purpose','Only when useful','Because the law says so'],'🧠 Utility = tool · Honest = friend.']
+];
+
+// [cat, statement, true/false, explanation]
+const TF=[
+['c1','The ministry of the Church is political rather than evangelistic.',false,'False: NOT political but evangelistic.'],
+['c1','Nations in Scripture refers to peoples, not geographic locations.',true,'True: nations = peoples.'],
+['c1','The Church should influence society without possessing political power.',true,'True: Ch 1 goal.'],
+['c1','Religion is a purely private matter.',false,'False: religion is NOT a purely private matter.'],
+['c1','Church and civil government should remain distinct from each other but must coexist and cooperate.',true,'True: so justice + charity prevail in social relations.'],
+['c1','The priority of conversion of heart eliminates the obligation to fix institutions that lead to sin.',false,'False: CCC 1888 says it does NOT eliminate that duty.'],
+['c1','The Church is the sign and safeguard of the transcendent character of the human person.',true,'True: CCC 2245.'],
+['c1','Materialism strengthens human society.',false,'False: materialism takes away from human society.'],
+['c1','Isaiah foretold the virgin birth and the Suffering Servant.',true,'True: the Servant would die as an expiation for sins.'],
+['c2','Happiness is only fully satisfied when we enter Heaven and live in union with God forever.',true,'True: "only" is NOT a trap here.'],
+['c2','God desires human society to be homogenous.',false,'False: God does NOT desire it to be homogenous.'],
+['c2','Envy is one of the greatest evils humans commit against God\'s plan for our unity.',true,'True: Ch 2 notes.'],
+['c2','The Church promoted the equal dignity of every person only after it became popular.',false,'False: LONG BEFORE it was popular.'],
+['c2','God has placed the Church at the edge of society.',false,'False: at the CENTER of society.'],
+['c2','Among Christians, there is absolutely no room for prejudice or hatred toward others.',true,'True: Ch 2 notes.'],
+['c2','St. Teresa of Calcutta was an Indian teacher with the Sisters of Loretto in Albania.',false,'False: ALBANIAN teacher, Sisters of Loretto in INDIA.'],
+['c2','Prayer is powerful, even when you feel helpless.',true,'True: Ch 2 "Truth Is."'],
+['c3','Economic justice pertains exclusively to the moral obligations of individuals, business, and governments concerning economic life.',true,'True: "exclusively" is NOT a trap here.'],
+['c3','Legal justice pertains to those who are subject to a higher authority.',true,'True: Ch 3 notes.'],
+['c3','Distributive justice is what each person owes in fairness to the community.',false,'False: that\'s LEGAL justice. Distributive = what the community owes its members.'],
+['c3','Commutative justice often pertains to lending and borrowing.',true,'True: two parties of equal standing.'],
+['c3','Justice must be tempered with love and mercy.',true,'True: Ch 3 goal.'],
+['c3','St. Martin de Porres became a professed member of the Dominicans right away.',false,'False: he could NOT; he joined the Third Order of St. Dominic after 8 years.'],
+['c3','All justice is by definition social, because it necessarily involves more than one person.',true,'True: Ch 3 notes.'],
+['c3','Civil disobedience is a violent refusal to obey civil laws.',false,'False: it\'s a NON-violent protest, accepting the punishment.'],
+['c4','Charity obliges us to give others what belongs to them by right.',false,'False: that\'s JUSTICE. Charity = give from what is ours.'],
+['c4','God\'s law is an attempt to destroy human freedom.',false,'False: it INCREASES freedom.'],
+['c4','Love is not merely a feeling.',true,'True: "merely" is NOT a trap here.'],
+['c4','God\'s blessings and curses were arbitrary and punitive.',false,'False: NOT arbitrary or punitive; choices have intrinsic consequences.'],
+['c4','The first official social document of the Church is Rerum Novarum, by Pope Leo XIII.',true,'True: "On the Condition of Labour."'],
+['c4','The Gospels oblige us to love one another only according to the minimum standard of justice.',false,'False: with generosity and mercy, NOT merely the minimum.'],
+['c4','God has written the natural law in our hearts to guide us to the true good found in Him alone.',true,'True: "alone" is NOT a trap here.'],
+['c4','Obedience to God\'s law leads to greater freedom and joy.',true,'True: His law directs our steps through a complicated world.'],
+['c5','When the Church speaks of "the good," she is speaking about matters of personal opinion.',false,'False: it\'s objective truth, NOT personal opinion.'],
+['c5','We can never treat a person as a good of utility.',true,'True: Ch 5 notes.'],
+['c5','Civil authority in itself is a moral good necessary to human flourishing.',true,'True: even though a ruler can abuse it.'],
+['c5','Legitimate human authority comes from the people, not from God.',false,'False: all legitimate human authority is from God (even when people choose the arrangement).'],
+['c5','After World War II, the U.S. bishops began a program of social reconstruction.',false,'False: after World War I.'],
+['c5','The belief in human dignity is the foundation of every other principle of social life.',true,'True: Ch 5 notes.']
+];
+
+const MATCH=[
+['Society','Persons bound together by a principle of unity beyond each one'],['Social Life','Totality of activities in the public sphere or society'],['Kingdom of God','God\'s reign, or rule, over all things'],['Paschal Mystery','Redemption by Passion, Death, Resurrection + Ascension'],['Gospel','From the Greek for "Good News"'],['Catholic Social Teaching','Subdiscipline of moral theology; revelation + reason'],['Evangelization','The act of sharing the Good News; Church\'s mission'],['Christian Discipleship','Process of growing in relationship with Jesus as His follower'],['Rule of Law','Gov\'t by duly-established processes, not the whim of leaders'],['Peace','Security and stability of a just order'],['Civil Government','Institution of authority for people in a region'],['Dignity','Inherent worth; God loves the person for his own sake'],['Justice','Cardinal virtue: firm will to give God + neighbor their due'],
+['Good','That which directs something toward its final purpose'],['Fulfillment','Achievement of a person\'s, object\'s or action\'s end'],['Happiness','State of joy from obtaining the good we seek'],['Beatitude','Supreme blessedness or happiness'],['Family','Man + woman united in marriage, with their children'],['Friendship','Common bonds of mutual good-will holding persons together'],['Envy','Capital sin of sadness at the sight of another\'s goods'],['Charity','Theological virtue: love God above all + neighbor as self'],['Atomistic Individualism','Primacy of individual choice, excluding the common good'],['Collectivism','Individual\'s rights + freedom subordinate to the group'],['Totalitarianism','Gov\'t with complete, dictatorial control over peoples\' lives'],['The Common Good','Sum total of social conditions that help people reach fulfillment'],['Commonwealth','A nation or state directed toward its members\' common good'],['Mystical Body of Christ','Another name for the Church'],['Ecumenical Dialogue','Interactions between the Catholic Church + other Christian churches'],['Redemption','Reclaiming someone in exchange for payment of a debt'],
+['Right','That to which someone has a just claim'],['Golden Rule','"Do unto others as you would have done unto you"'],['Distributive Justice','What society owes its members by contributions + needs'],['Law','Ordinance of reason promulgated by a proper authority'],['Authority','Exercising power over others + expecting obedience'],['Legal Justice','What each person owes in fairness to the community'],['Property','Things we legitimately own, incl. fruits of our labor'],['Civil Law','Rule of conduct by legitimate human authority'],['Anarchy','State of lawlessness; no authority or governance'],['Moral Law','Rule of conduct by competent authority for the common good'],['Civil Disobedience','Refusing civil laws + accepting punishment; non-violent protest'],['Commutative Justice','Regulation of exchange with strict respect for rights'],['Contract','Legally-binding agreement between two or more parties'],['Economic Justice','Moral obligations concerning economic life (exclusively)'],['Covenant','Sacred binding agreement between God and people'],['Social Justice','Each member\'s responsibility to respect every human\'s dignity'],['Socialism','Centralized gov\'t owns production, distribution + exchange'],['Marxism','Karl Marx\'s theory: all history is class struggle'],['Temporal Welfare','The good of this earth, not Heaven or eternity'],['Generosity','Free, cheerful, sacrificial sharing of material + immaterial resources'],
+['Reason','Powers of the mind to know + understand through logic'],['Practical Reason','Deliberative reflection to discern which actions are good'],['Hierarchy of Goods','The order of things according to their value'],['Sin','A deliberate offense against God'],['General Judgment','Last Day: the light of Christ illuminates everything'],['Encyclical','Pastoral letter by the pope to the whole Church + world'],['Social Responsibility','Obligation of justice + charity owed to society\'s members'],['Divine Revelation','God\'s communication of Himself and His divine plan'],['Freedom','Power, rooted in reason + will, to perform deliberate actions'],['Natural Law','Written on every human heart; right vs wrong known by reason'],
+['Objective Truth','Exists regardless of one\'s thoughts, feelings or preferences'],['Goods of Utility','Things that lead us toward some other purpose'],['Honest Goods','Things that deserve our love for their own sake'],['Tyranny','Oppressive gov\'t or ruler with absolute power'],['Private Good','A thing that belongs to an individual by right'],['Public Good','Something a commonwealth shares responsibility for'],['A Common Good','An end to which authorities should direct society\'s members'],['Prudence','Cardinal virtue: discern the good + choose the correct means'],['Pastoral Letter','Official document from a bishop to his diocese'],['USCCB','U.S. bishops\' program after WWI applying Church social teaching']
+];
+
+// ---------- build question objects ----------
+let uid=0;
+const QMC=MC.map(r=>({id:'m'+(uid++),c:r[0],q:r[1],a:r[2],w:r[3],e:r[4]}));
+const QTF=TF.map(r=>({id:'t'+(uid++),c:r[0],q:r[1],a:r[2]?'True':'False',w:[r[2]?'False':'True'],e:r[3],tf:true}));
+const ALL=[...QMC,...QTF];
+const byId=Object.fromEntries(ALL.map(q=>[q.id,q]));
+
+// ---------- storage ----------
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let missed=new Set(store.get('th_missed',[]).filter(id=>byId[id]));
+const saveMissed=()=>store.set('th_missed',[...missed]);
+
+// ---------- helpers ----------
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const show=id=>{['home','quiz','results','match','key'].forEach(s=>$(s).classList.toggle('hide',s!==id));$('homeBtn').style.display=id==='home'?'none':'block';window.scrollTo(0,0)};
+
+// ---------- home ----------
+function renderHome(){
+  $('topics').innerHTML=Object.entries(CATS).map(([k,v])=>{const n=ALL.filter(q=>q.c===k).length;return `<button class="chip" data-topic="${k}"><span style="color:${v.c}">●</span> ${v.n} <span style="color:var(--muted)">${n}</span></button>`}).join('');
+  $('missedTxt').textContent=missed.size?`${missed.size} saved question${missed.size>1?'s':''} you got wrong`:'Nothing missed yet. Play a round first.';
+  $('tfTxt').textContent=`${QTF.length} statements in your notes' wording`;
+  const best=store.get('th_best',null);
+  $('homeStats').innerHTML=`<span>${QMC.length} multiple choice · ${QTF.length} true/false · ${MATCH.length} matching terms</span>${best!=null?`<span>· Best Full Run: ${best}%</span>`:''}`;
+  show('home');
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>start(b.dataset.mode));
+$('topics').onclick=e=>{const b=e.target.closest('[data-topic]');if(b)start('topic',b.dataset.topic)};
+$('homeBtn').onclick=renderHome;
+
+// ---------- quiz engine ----------
+let Q=[],qi=0,answered=false,score=0,streak=0,bestStreak=0,results={},curMode='',curTopic=null,roundMissed=[];
+const MODE_NAMES={quick:'Quick 15',full:'Full Run',tf:'True / False',missed:'Drill My Misses',topic:'Topic',drill:'Drill: this round’s misses'};
+function start(mode,topic){
+  curMode=mode;curTopic=topic||null;
+  if(mode==='match')return startMatch();
+  if(mode==='key')return renderKey();
+  let pool;
+  if(mode==='quick')pool=shuffle([...QMC,...QTF]).slice(0,15);
+  else if(mode==='full')pool=shuffle(QMC);
+  else if(mode==='tf')pool=shuffle(QTF);
+  else if(mode==='topic')pool=shuffle(ALL.filter(q=>q.c===topic));
+  else if(mode==='missed'){pool=shuffle([...missed].map(id=>byId[id]));if(!pool.length){alert('Nothing missed yet. Play a round first!');return}}
+  else if(mode==='drill')pool=shuffle(roundMissed.map(id=>byId[id]));
+  Q=pool;qi=0;score=0;streak=0;bestStreak=0;results={};roundMissed=[];
+  show('quiz');renderQ();
+}
+function renderQ(){
+  const q=Q[qi];answered=false;
+  $('qNum').textContent=`${qi+1}/${Q.length}`;
+  $('qBar').style.width=`${qi/Q.length*100}%`;
+  $('streak').textContent=streak>=2?`🔥 ${streak}`:'';
+  const cat=CATS[q.c];$('qTag').textContent=cat.n;$('qTag').style.cssText=`background:${cat.c}22;color:${cat.c}`;
+  $('qText').textContent=q.q;
+  const opts=q.tf?['True','False']:shuffle([q.a,...q.w]);
+  $('qOpts').innerHTML=opts.map((o,i)=>`<button class="opt" data-v="${esc(o)}"><span class="k">${i+1}</span><span>${esc(o)}</span></button>`).join('');
+  $('fb').style.display='none';$('nextBtn').disabled=true;$('nextBtn').textContent=qi===Q.length-1?'See results →':'Next →';
+  $('hintBtn').disabled=q.tf;$('hintBtn').style.visibility=q.tf?'hidden':'visible';
+}
+$('qOpts').onclick=e=>{const b=e.target.closest('.opt');if(b&&!b.disabled)choose(b)};
+function choose(btn){
+  if(answered)return;answered=true;const q=Q[qi];const ok=btn.dataset.v===q.a;
+  document.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if(o.dataset.v===q.a)o.classList.add('right')});
+  if(!ok)btn.classList.add('wrong');
+  const r=results[q.c]||(results[q.c]={ok:0,n:0});r.n++;
+  if(ok){score++;streak++;bestStreak=Math.max(bestStreak,streak);r.ok++;if(curMode==='missed'||curMode==='drill'){missed.delete(q.id);saveMissed()}}
+  else{streak=0;roundMissed.push(q.id);missed.add(q.id);saveMissed()}
+  $('streak').textContent=streak>=2?`🔥 ${streak}`:'';
+  const fb=$('fb');fb.className='fb'+(ok?'':' bad');fb.innerHTML=`<b>${ok?pick(['✅ Nailed it.','✅ Correct.','✅ Locked in.','✅ Yep.']):'❌ Answer: '+esc(q.a)}</b>${esc(q.e)}`;fb.style.display='block';
+  $('nextBtn').disabled=false;$('hintBtn').disabled=true;
+}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+$('hintBtn').onclick=()=>{if(answered)return;const q=Q[qi];const wrong=[...document.querySelectorAll('.opt')].filter(o=>o.dataset.v!==q.a&&!o.classList.contains('gone'));shuffle(wrong).slice(0,2).forEach(o=>{o.classList.add('gone');o.disabled=true});$('hintBtn').disabled=true};
+$('nextBtn').onclick=next;
+function next(){if(!answered)return;if(qi<Q.length-1){qi++;renderQ()}else finish()}
+function finish(){
+  const pct=Math.round(score/Q.length*100);
+  if(curMode==='full'){const b=store.get('th_best',null);if(b==null||pct>b)store.set('th_best',pct)}
+  $('rMode').textContent=(MODE_NAMES[curMode]||'')+(curTopic?': '+CATS[curTopic].n:'');
+  $('rScore').textContent=pct+'%';$('rScore').style.color=pct>=90?'var(--good)':pct>=70?'var(--gold)':'var(--bad)';
+  $('rLine').textContent=`${score}/${Q.length} correct · best streak ${bestStreak}${pct>=90?' · test-ready 🔥':pct>=70?' · close, drill your misses':' · keep going, drill your misses'}`;
+  const rows=Object.entries(results).map(([k,r])=>({k,...r,p:r.ok/r.n})).sort((a,b)=>a.p-b.p);
+  $('rCats').innerHTML=rows.map(r=>`<div class="cat"><span class="${r.p<.7?'weak':''}">${r.p<.7?'⚠️ ':''}${CATS[r.k].n}</span><div class="m"><i style="width:${r.p*100}%;background:${r.p>=.9?'var(--good)':r.p>=.7?'var(--gold)':'var(--bad)'}"></i></div><span>${r.ok}/${r.n}</span></div>`).join('');
+  $('rDrill').classList.toggle('hide',!roundMissed.length);
+  $('qBar').style.width='100%';show('results');
+}
+$('rDrill').onclick=()=>start('drill');
+$('rAgain').onclick=()=>start(curMode==='drill'?'missed':curMode,curTopic);
+$('rHome').onclick=renderHome;
+
+// ---------- matching ----------
+let mPool=[],mRound=0,mSel=null,mOk=0,mTries=0,mLeft=0;const PER=6;
+function startMatch(){mPool=shuffle(MATCH);mRound=0;mOk=0;mTries=0;show('match');matchRound()}
+function matchRound(){
+  const set=mPool.slice(mRound*PER,mRound*PER+PER);if(set.length<2){mPool=shuffle(MATCH);mRound=0;return matchRound()}
+  mLeft=set.length;mSel=null;
+  $('mRound').textContent=`Round ${mRound+1} of ${Math.ceil(mPool.length/PER)}`;$('mBar').style.width=`${mRound/Math.ceil(mPool.length/PER)*100}%`;
+  $('mTerms').innerHTML=shuffle(set).map(p=>`<button class="mi" data-t="${esc(p[0])}">${esc(p[0])}</button>`).join('');
+  $('mDefs').innerHTML=shuffle(set).map(p=>`<button class="mi" data-d="${esc(p[0])}">${esc(p[1])}</button>`).join('');
+  $('mNext').classList.add('hide');$('mMsg').textContent='';updM();
+}
+const updM=()=>{$('mScore').textContent=mTries?`${Math.round(mOk/mTries*100)}%`:''};
+$('mTerms').onclick=e=>{const b=e.target.closest('.mi');if(!b||b.classList.contains('done'))return;document.querySelectorAll('#mTerms .mi').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');mSel=b};
+$('mDefs').onclick=e=>{const b=e.target.closest('.mi');if(!b||b.classList.contains('done'))return;if(!mSel){$('mMsg').textContent='Tap a term first.';return}
+  mTries++;if(b.dataset.d===mSel.dataset.t){mOk++;b.classList.add('done');mSel.classList.remove('sel');mSel.classList.add('done');mSel=null;mLeft--;$('mMsg').textContent='';
+    if(!mLeft){const last=(mRound+1)*PER>=mPool.length;$('mMsg').textContent=last?`Done! ${Math.round(mOk/mTries*100)}% first-try accuracy.`:'Round done ✅';$('mNext').textContent=last?'↻ Play again':'Next round →';$('mNext').classList.remove('hide')}}
+  else{b.classList.add('no');setTimeout(()=>b.classList.remove('no'),350)}updM()};
+$('mNext').onclick=()=>{if((mRound+1)*PER>=mPool.length)return startMatch();mRound++;matchRound()};
+
+// ---------- answer key ----------
+function renderKey(){show('key');$('kSearch').value='';drawKey('');}
+function drawKey(f){f=f.toLowerCase();let h='';
+  Object.entries(CATS).forEach(([k,v])=>{const list=ALL.filter(q=>q.c===k&&(!f||(q.q+' '+q.a+' '+q.e).toLowerCase().includes(f)));    if(!list.length)return;h+=`<h2 style="color:${v.c};margin-top:${h?'22px':'0'}">${v.n}</h2>`+list.map(q=>`<div class="kq">${q.tf?'T/F: ':''}${esc(q.q)}<br><span class="a">→ ${esc(q.a)}</span> <span class="e">${esc(q.e)}</span></div>`).join('')});
+  const mt=MATCH.filter(p=>!f||(p[0]+' '+p[1]).toLowerCase().includes(f));
+  if(mt.length)h+=`<h2 style="margin-top:22px">Matching terms</h2>`+mt.map(p=>`<div class="kq"><span class="a">${esc(p[0])}</span> = ${esc(p[1])}</div>`).join('');
+  $('kList').innerHTML=h||'<p style="color:var(--muted)">No matches.</p>'}
+$('kSearch').oninput=e=>drawKey(e.target.value);
+
+// ---------- keyboard ----------
+document.addEventListener('keydown',e=>{if($('quiz').classList.contains('hide'))return;if(e.target.tagName==='INPUT')return;
+  const n=parseInt(e.key,10);if(n>=1&&n<=4){const b=document.querySelectorAll('.opt')[n-1];if(b&&!b.disabled)choose(b)}
+  else if(e.key==='Enter'){e.preventDefault();next()}
+  else if(e.key==='h'||e.key==='H')$('hintBtn').click();
+  else if(!answered&&Q[qi]&&Q[qi].tf&&(e.key==='t'||e.key==='f'||e.key==='T'||e.key==='F')){const b=document.querySelector(`.opt[data-v="${/t/i.test(e.key)?'True':'False'}"]`);if(b)choose(b)}});
+
+renderHome();
+</script>
+</body>
+</html>
