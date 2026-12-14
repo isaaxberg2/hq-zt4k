@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Forensics Final Review</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#0d1017;--card:#161b26;--card2:#1d2433;--line:#2a3347;--ink:#eef2f8;--muted:#9aa6bd;--good:#3ddc84;--bad:#ff6b6b;--gold:#ffcc4d;--accent:#ff8a3d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:820px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+header h1{font-size:22px;margin:0;letter-spacing:.2px}
+header .sub{color:var(--muted);font-size:13px}
+.home-btn{margin-left:auto;white-space:nowrap;flex:none;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.mode{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;transition:transform .08s,border-color .15s}
+.mode:hover{border-color:var(--accent);transform:translateY(-1px)}
+.mode b{display:block;font-size:17px;margin-bottom:4px}
+.mode span{color:var(--muted);font-size:13.5px}
+.mode .em{font-size:22px;display:block;margin-bottom:6px}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:26px 0 10px}
+.topics{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px}
+.chip:hover{border-color:var(--accent)}
+.stat-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;color:var(--muted);font-size:13.5px}
+/* quiz */
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px;color:var(--muted)}
+.bar{flex:1;height:8px;background:var(--card2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));width:0;transition:width .25s}
+.streak{color:var(--gold);font-weight:700;min-width:54px;text-align:right}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:999px;margin-bottom:10px}
+.q{font-size:19px;font-weight:650;margin:0 0 14px}
+.pic{display:flex;justify-content:center;margin:0 0 14px}
+.pic svg{width:220px;height:220px;background:#f6f3ea;border-radius:14px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;font-size:16px}
+.opt:hover:not(:disabled){border-color:#55648a}
+.opt .k{flex:none;width:24px;height:24px;border-radius:7px;background:#2b3448;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--muted)}
+.opt.right{border-color:var(--good);background:rgba(61,220,132,.12)}
+.opt.wrong{border-color:var(--bad);background:rgba(255,107,107,.12)}
+.opt.gone{opacity:.25}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;padding:13px 15px;border-radius:12px;background:var(--card2);border-left:4px solid var(--good);display:none}
+.fb.bad{border-left-color:var(--bad)}
+.fb b{display:block;margin-bottom:3px}
+.row{display:flex;gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--accent);color:#1a0f05;border:0;border-radius:12px;padding:12px 20px;font-weight:750;font-size:16px}
+.btn.ghost{background:var(--card2);color:var(--ink);border:1px solid var(--line);font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+.keys{color:var(--muted);font-size:12.5px;margin-left:auto}
+/* results */
+.big{font-size:52px;font-weight:800;line-height:1;margin:4px 0}
+.cat{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.cat .m{height:9px;background:var(--card2);border-radius:99px;overflow:hidden}
+.cat .m i{display:block;height:100%}
+.weak{color:var(--bad);font-weight:700}
+/* matching */
+.mgrid{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.mcol{display:grid;gap:8px;align-content:start}
+.mi{text-align:left;background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14.5px;min-height:46px}
+.mi.sel{border-color:var(--gold);background:rgba(255,204,77,.1)}
+.mi.done{border-color:var(--good);background:rgba(61,220,132,.1);opacity:.55;cursor:default}
+.mi.no{border-color:var(--bad);animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+/* key */
+input.search{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);font-size:16px;margin-bottom:12px}
+.kq{padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.kq .a{color:var(--good);font-weight:650}
+.kq .e{color:var(--muted);font-size:13px}
+.hide{display:none!important}
+@media (max-width:560px){header h1{font-size:19px}header .sub{font-size:12px}.q{font-size:17.5px}.cat{grid-template-columns:105px 1fr 52px}.keys{display:none}.mgrid{grid-template-columns:1fr 1.4fr}.mi{font-size:13.5px;padding:9px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>🔬 Forensics Final Review</h1><div class="sub">Semester 1 · built from your slides + exam study questions</div></div>
+  <button class="home-btn" id="homeBtn">⌂ Menu</button>
+</header>
+
+<!-- HOME -->
+<section id="home">
+  <div class="grid">
+    <button class="mode" data-mode="quick"><span class="em">⚡</span><b>Quick 15</b><span>15 random questions from every unit</span></button>
+    <button class="mode" data-mode="full"><span class="em">🏁</span><b>Full Run</b><span>Every multiple choice question, shuffled</span></button>
+    <button class="mode" data-mode="pics"><span class="em">🖼️</span><b>Picture ID</b><span>Fingerprints, weaves, bacteria, Gram colors</span></button>
+    <button class="mode" data-mode="match"><span class="em">🧩</span><b>Matching</b><span>Tap a term, then tap its definition</span></button>
+    <button class="mode" data-mode="tf"><span class="em">✅</span><b>True / False</b><span>12 quick statements</span></button>
+    <button class="mode" data-mode="missed" id="missedBtn"><span class="em">🎯</span><b>Drill My Misses</b><span id="missedTxt">Questions you got wrong (saved)</span></button>
+    <button class="mode" data-mode="key"><span class="em">📖</span><b>Answer Key</b><span>Search every question + answer</span></button>
+  </div>
+  <h2>Pick a topic</h2>
+  <div class="topics" id="topics"></div>
+  <div class="stat-row" id="homeStats"></div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz" class="hide">
+  <div class="top"><span id="qNum">1/15</span><div class="bar"><i id="qBar"></i></div><span class="streak" id="streak"></span></div>
+  <div class="card">
+    <span class="tag" id="qTag"></span>
+    <p class="q" id="qText"></p>
+    <div class="pic hide" id="qPic"></div>
+    <div class="opts" id="qOpts"></div>
+    <div class="fb" id="fb"></div>
+    <div class="row">
+      <button class="btn ghost" id="hintBtn">💡 50/50</button>
+      <button class="btn" id="nextBtn" disabled>Next →</button>
+      <span class="keys">1–4 answer · Enter next · H 50/50</span>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section id="results" class="hide">
+  <div class="card">
+    <div class="sub" id="rMode"></div>
+    <div class="big" id="rScore"></div>
+    <div id="rLine" style="color:var(--muted)"></div>
+    <h2>By topic</h2>
+    <div id="rCats"></div>
+    <div class="row">
+      <button class="btn" id="rDrill">🎯 Drill the ones I missed</button>
+      <button class="btn ghost" id="rAgain">↻ Same mode again</button>
+      <button class="btn ghost" id="rHome">⌂ Menu</button>
+    </div>
+  </div>
+</section>
+
+<!-- MATCHING -->
+<section id="match" class="hide">
+  <div class="top"><span id="mRound">Round 1</span><div class="bar"><i id="mBar"></i></div><span class="streak" id="mScore"></span></div>
+  <div class="card">
+    <p class="q" style="font-size:16px">Tap a term, then tap the definition that goes with it.</p>
+    <div class="mgrid"><div class="mcol" id="mTerms"></div><div class="mcol" id="mDefs"></div></div>
+    <div class="row"><button class="btn hide" id="mNext">Next round →</button><span id="mMsg" style="color:var(--muted)"></span></div>
+  </div>
+</section>
+
+<!-- KEY -->
+<section id="key" class="hide">
+  <input class="search" id="kSearch" placeholder="Search (e.g. delta, gram, chain of custody)" autocomplete="off">
+  <div class="card" id="kList"></div>
+</section>
+</div>
+
+<script>
+const CATS={
+ lab:{n:'Lab + Microscope',c:'#4ea8ff'},
+ obs:{n:'Observation + Eyewitness',c:'#3ddc84'},
+ ip:{n:'Innocence Project',c:'#b388ff'},
+ csi:{n:'Crime Scene (CSI)',c:'#ffcc4d'},
+ ev:{n:'Types of Evidence',c:'#ff9f43'},
+ mic:{n:'Microbes + Gram',c:'#ff6b6b'},
+ hair:{n:'Hair',c:'#c8a27a'},
+ fib:{n:'Fibers',c:'#4ea8ff'},
+ fp:{n:'Fingerprints + Footprints',c:'#3ddc84'},
+ dna:{n:'DNA',c:'#b388ff'}
+};
+// [cat, question, correct, [wrong x3], explanation]
+const MC=[
+['lab','What is the proper way to carry a microscope?','By the arm and the base',['By the arm only','By the eyepiece and the stage','By the base with one hand'],'Always one hand on the arm, one under the base. 🧠 Carry it like a baby.'],
+['lab','Which objective lens should you NEVER use with the coarse adjustment knob?','High power (40X)',['Low power (4X)','Medium power (10X)','The eyepiece (10X)'],'The 40X lens sits closest to the slide, so the coarse knob could crack the slide. Coarse = low + med only.'],
+['lab','The eyepiece is 10X and the objective is 10X. What is the total magnification?','100X',['20X','10X','1,000X'],'Total = objective × eyepiece → 10 × 10 = 100X.'],
+['lab','What is the total magnification on high power (40X objective, 10X eyepiece)?','400X',['50X','40X','4,000X'],'40 × 10 = 400X. The three totals are 40X / 100X / 400X.'],
+['lab','Which knob can be used with ALL objective lenses?','Fine adjustment knob',['Coarse adjustment knob','Diaphragm','Revolving nosepiece'],'Fine knob = all lenses. Coarse knob = low + medium only.'],
+['lab','When you look at a specimen under a compound microscope, how does it appear?','Upside down and backwards',['Exactly as it was placed, just bigger','Right side up but backwards','Upside down but not backwards'],'The lenses flip the image both ways, so moving the slide left makes the image move right. (extra)'],
+['lab','How should you smell a chemical in the lab?','Waft the smell toward you',['Sniff it directly','Hold it right under your nose','Never smell it under any condition'],'Never smell chemicals directly. WAFT.'],
+['lab','Which piece of equipment transfers small amounts of liquid?','Pipette',['Graduated cylinder','Beaker','Forceps'],'Pipette = small amounts of liquid. Graduated cylinder = measures liquids.'],
+
+['obs','Forensic investigators must rely on their ability to ____, ____, and ____ observations clearly.','Observe, interpret, report',['Guess, assume, report','Photograph, sketch, arrest','Interview, record, convict'],'Straight from the slide: observe, interpret, and report.'],
+['obs','What is the difference between an observation and a perception?','A perception is a belief made FROM an observation',['A perception is information taken in by the 5 senses','An observation is always wrong','They mean the same thing'],'Observation = what your senses take in. Perception = what you conclude from it (and it can be wrong).'],
+['obs','In the brain graphic organizer, which stage holds information for only a few seconds?','Sensory input',['Long-term memory','Short-term memory','Perceptions'],'Sensory input → info only lasts seconds unless you pay attention to it.'],
+['obs','What keeps information in short-term memory so it can move to long-term memory?','Rehearsal',['Perception','Sensory input','Forgetting'],'The rehearsal loop on short-term memory keeps it from being lost.'],
+['obs','Which lobe of the brain handles vision?','Occipital',['Temporal','Frontal','Parietal'],'🧠 Occipital = Optic (back of the head).'],
+['obs','Which lobe handles reasoning, planning, emotions and problem solving?','Frontal',['Occipital','Parietal','Temporal'],'Frontal = reasoning, planning, speech, emotions, problem solving.'],
+['obs','What is deductive reasoning?','Deriving conclusions from facts using a series of logical steps',['Guessing based on a hunch','Jumping to a conclusion from one clue','Memorizing every piece of evidence'],'Premise + premise + premise → conclusion (bloody knife example).'],
+['obs','Which of these is NOT one of the 5 traits of a good observer?','Jump to a conclusion quickly',['Use all 5 senses','Observe everything slowly','Photograph and take notes'],'Good observers DON\'T jump to conclusions. The other 2: connect to prior knowledge.'],
+['obs','What is an eyewitness?','A person who saw someone or something related to a crime and can communicate it',['A person who testifies in court','A detective who interviews suspects','An artist who draws the suspect'],'Eyewitness = saw it + can explain it. Testimony = when they speak in court.'],
+['obs','What is eyewitness testimony?','When an eyewitness testifies in court about a crime',['Any phone call to 911','A CSI\'s written report','A sketch artist\'s drawing'],'Testimony = said IN COURT.'],
+['obs','What is the single greatest cause of wrongful convictions?','Eyewitness misidentification',['Bad DNA testing','Fingerprint errors','Lost evidence'],'Memory is unreliable and easy to influence.'],
+['obs','What does a forensic sketch artist do?','Interviews witnesses and draws the suspect',['Sketches the layout of the crime scene','Photographs the evidence','Matches fingerprints in AFIS'],'Trap: the CSI sketches the SCENE. The sketch artist draws the PERSON from a description.'],
+
+['ip','Who founded the Innocence Project?','Barry Scheck and Peter Neufeld',['Edmond Locard and Francis Galton','Watson and Crick','Alec Jeffreys and Colin Pitchfork'],'Scheck + Neufeld, 1992. 🧠 "Scheck the DNA."'],
+['ip','What piece of evidence does the Innocence Project use to free innocent people?','DNA',['Eyewitness accounts','Fingerprints','Hair microscopy'],'DNA gives conclusive proof of guilt or innocence.'],
+['ip','Of the cases the Innocence Project re-evaluated, what percentage were wrongful convictions?','87%',['35%','50%','100%'],'360+ cases → 87% wrongful.'],
+['ip','What is the purpose of the Innocence Project?','To re-examine cases and exonerate people who were wrongly convicted',['To help prosecutors convict criminals','To train new crime scene investigators','To run the national fingerprint database'],'Re-examine post-conviction cases → exonerate the wrongly convicted.'],
+
+['csi','What is the name of the document that shows who entered and exited the crime scene?','Crime scene log',['Chain of custody log','Search warrant','Evidence label'],'Trap: the chain of custody log tracks who handled the EVIDENCE. The crime scene log tracks who entered the SCENE.'],
+['csi','What is the FIRST step of crime scene investigation?','Securing the scene',['Separating witnesses','Scanning the scene','Searching the scene'],'7 S\'s: Secure → Separate → Scan → See → Sketch → Search → Secure & Collect.'],
+['csi','What is the 3rd step of crime scene investigation?','Scanning the scene',['Seeing the scene','Sketching the scene','Separating witnesses'],'🧠 Lock it → Split \'em → LOOK.'],
+['csi','During which TWO steps of CSI are evidence markers used?','Scanning and searching',['Seeing and sketching','Securing and separating','Sketching and collecting'],'Quick scan → markers. Detailed search → new evidence gets markers too.'],
+['csi','Why should eyewitnesses be separated before they are interviewed?','So they can\'t work together or influence each other',['So the interviews go faster','So the suspect can\'t find them','So the photographer has room to work'],'Investigators compare separate accounts.'],
+['csi','What happens when a first responder "secures a crime scene"?','After getting medical help and arresting the suspect, they keep everyone unauthorized out',['They collect all the evidence','They interview every witness together','They sketch the scene to scale'],'Medical help + arrest come first, then ropes/barricades/guards and the crime scene log.'],
+['csi','Why is the chain of custody important to follow?','Without it, the evidence can be thrown out of court',['It makes the evidence easier to photograph','It lets anyone handle the evidence','It replaces the crime scene sketch'],'It proves the evidence wasn\'t changed from the scene to the courtroom.'],
+['csi','You receive bagged evidence with a signed label. How do you open it?','Open it somewhere else without breaking the signed seal, then reseal it and sign',['Cut straight through the signed seal','Peel back the evidence tape and re-stick it','Have anyone nearby open it for you'],'Never break the seal. New package, new seal, your signature, and add yourself to the log.'],
+['csi','How is small, dry evidence collected?','In a bindle (druggist\'s fold)',['Sealed in a wet plastic bag','In a petri dish','In a test tube with water'],'A bindle is folded paper so tiny evidence isn\'t lost.'],
+['csi','How is wet evidence collected?','Air-dry it, then package it in a paper bag',['Seal it wet in a plastic bag','Freeze it in plastic wrap','Leave it at the scene'],'Plastic traps moisture → mold ruins it. (extra)'],
+['csi','Which search pattern works best for large, open outdoor areas?','Line/strip',['Zone/quadrant','Spiral','None, outdoor scenes aren\'t searched'],'Line/strip = big outdoor areas. Zone = indoors.'],
+['csi','What is the minimum number of photos for each piece of evidence?','9',['3','6','12'],'3 angles × 3 distances (close, mid, long) = 9. Include an item of scale.'],
+['csi','Which crime scene sketch shows the walls "folded out flat"?','Cross-projection',['Overview','Elevation','Rough sketch'],'Overview = bird\'s-eye. Elevation = one wall. Cross-projection = both combined, walls laid flat.'],
+['csi','What is triangulation in a crime scene sketch?','Measuring from the evidence to two fixed points',['Taking 3 photos of each item','Using 3 searchers','Drawing 3 different sketches'],'Two measurements from fixed (not movable) points.'],
+
+['ev','Why is Dr. Edmond Locard known as the father of forensics?','He set up the first forensics laboratory (Lyon, France, 1910)',['He discovered the structure of DNA','He created the fingerprint classification system','He founded the Innocence Project'],'Plus his Exchange Principle: every contact leaves a trace.'],
+['ev','What does Locard\'s Exchange Principle say?','Contact between two things causes a cross-transfer of evidence',['No two people have the same DNA','Fingerprints never change','All evidence must be photographed'],'🧠 "Every contact leaves a trace."'],
+['ev','A fingerprint left on a car door handle is…','Circumstantial evidence',['Direct evidence','Eyewitness testimony','Biological evidence'],'Prints only IMPLY someone was there. 🧠 Said/recorded it? → direct.'],
+['ev','A written confession signed by a suspect is…','Direct evidence',['Circumstantial evidence','Class evidence','Biological evidence'],'Firsthand: confessions, recordings, video, eyewitnesses, signed ransom notes.'],
+['ev','A piece of gum left at a crime scene is…','Circumstantial evidence',['Direct evidence','Eyewitness testimony','Not evidence'],'It implies the person was there but doesn\'t prove it.'],
+['ev','A size 9 Nike shoe found beside a body is…','Class evidence',['Individual evidence','Direct evidence','Biological evidence'],'Lots of people wear size 9 Nikes → narrows to a group.'],
+['ev','Skin cells (DNA) found under a victim\'s fingernails are…','Individual evidence',['Class evidence','Direct evidence','Physical evidence'],'DNA narrows to ONE person.'],
+['ev','A 1990 Ford Explorer seen driving away from a robbery is…','Class evidence',['Individual evidence','Biological evidence','Physical evidence only if it\'s red'],'Many people own that car → a group.'],
+['ev','A jacket fiber that is 100% cotton is…','Biological evidence',['Physical evidence','Direct evidence','Individual evidence'],'Cotton comes from a plant = natural = biological.'],
+['ev','A bullet casing is…','Physical evidence',['Biological evidence','Direct evidence','Individual evidence'],'Non-living → physical.'],
+['ev','A signed ransom note is…','Direct AND physical evidence',['Circumstantial and biological evidence','Only class evidence','Only biological evidence'],'It\'s firsthand (direct) and a non-living object (physical).'],
+
+['mic','What is a microbiome?','The community of microbes living on and in your body',['A type of electron microscope','A stain used on bacteria','The study of tiny animals'],'It differs by body area and can help identify stains or link soil to a place.'],
+['mic','What shape is a bacillus?','Rod',['Sphere','Spiral','Chain of spheres'],'Coccus = sphere · Bacillus = rod · Spiral = corkscrew.'],
+['mic','Bacteria arranged in CHAINS use which prefix?','Strepto-',['Staphylo-','Diplo-','Bacillus-'],'Diplo = pairs · Strepto = chains · Staphylo = clusters. (extra)'],
+['mic','What is the correct order of the Gram stain?','Crystal violet → Iodine → Alcohol → Safranin',['Iodine → Crystal violet → Safranin → Alcohol','Crystal violet → Alcohol → Iodine → Safranin','Safranin → Iodine → Alcohol → Crystal violet'],'🧠 "Come In And Stay."'],
+['mic','In the Gram stain, which chemical is the mordant?','Iodine',['Crystal violet','Alcohol','Safranin'],'Crystal violet = primary · Iodine = mordant · Alcohol = decolorizer · Safranin = counterstain.'],
+['mic','Right after the alcohol step, what color are Gram-NEGATIVE bacteria?','Colorless (clear)',['Purple','Pink','Green'],'They lose the purple, then safranin turns them pink.'],
+['mic','What color are Gram-POSITIVE bacteria at the end of the Gram stain?','Purple',['Pink/red','Clear','Blue-green'],'🧠 Purple = Positive.'],
+['mic','Why do Gram-positive bacteria stay purple?','Their thick peptidoglycan wall traps the crystal violet–iodine complex',['Their thin lipid wall lets the stain in','Safranin covers the purple','They are never heat fixed'],'G– have a lipopolysaccharide layer that alcohol disrupts.'],
+['mic','What is the importance of heat fixing?','It kills the microbe and attaches it to the slide',['It adds the purple color','It removes extra stain','It magnifies the bacteria'],'Fix BEFORE staining.'],
+['mic','What is the correct order for preparing a smear?','Thin film → air dry → heat fix → stain → rinse → blot',['Stain → heat fix → air dry → thin film','Heat fix → thin film → stain → air dry','Thin film → stain → heat fix → air dry'],'Spread, dry, fix, stain, wash, blot.'],
+
+['hair','What are the three main functions of hair?','Regulates temperature, protects skin, acts as a sensory organ',['Stores DNA, grows, sheds','Holds color, makes keratin, fights germs','Protects the brain, stores fat, senses light'],'🧠 "TPS."'],
+['hair','Which layer of the hair shaft contains most of the pigment (color)?','Cortex',['Cuticle','Medulla','Follicle'],'🧠 Cuticle = Coat · Cortex = Color · Medulla = Middle.'],
+['hair','A hair\'s medulla is 58 microns wide and its diameter is 110 microns. What is it?','MI ≈ 0.53 → animal hair',['MI ≈ 0.53 → human hair','MI ≈ 1.9 → animal hair','MI ≈ 0.33 → human hair'],'MI = medulla ÷ diameter. ≥ 0.5 animal · ≤ 0.33 human.'],
+['hair','A hair found WITH its root/follicle gives…','Nuclear DNA → individual evidence',['Mitochondrial DNA → class evidence','No DNA at all','Mitochondrial DNA → individual evidence'],'No root = mito DNA = class evidence.'],
+['hair','What is Neutron Activation Analysis (NAA) used for in hair analysis?','Detecting toxins and chemicals in the hair',['Measuring the medulla','Copying DNA','Fuming for fingerprints'],'It was done on Napoleon\'s hair.'],
+['hair','Why does hair work so well as evidence?','It\'s made of keratin, so it doesn\'t decompose and it stores drugs/toxins',['It always has a root','It changes color after death','It dissolves quickly at a scene'],'It can show a timeline of exposure.'],
+['hair','How can hair be collected at a crime scene?','Plucking, shaking, scraping and adhesive tape',['Burning and smelling it','Gel electrophoresis','Dusting it with powder'],'Then it\'s analyzed by microscope or chemical tests.'],
+
+['fib','What is a fiber, and how does it differ from a textile?','A fiber is the smallest unit of a textile; a textile is a flat material woven from yarn',['A fiber is a woven fabric; a textile is a single strand','They are the same thing','A fiber is always synthetic; a textile is always natural'],'Fibers → spun into yarn → woven into a textile.'],
+['fib','What are the two main classifications of fibers?','Natural and synthetic',['Class and individual','Plant and animal','Warp and weft'],'Natural: cotton, wool, silk, asbestos. Synthetic: polyester, nylon, acrylic, rayon.'],
+['fib','What kind of evidence is a fiber (class or individual)?','Class',['Individual','Direct','Testimonial'],'Fibers aren\'t specific to one person/source.'],
+['fib','How can fibers be both physical AND biological evidence?','Synthetic fibers are physical; natural fibers are biological',['All fibers are physical','All fibers are biological','It depends on the color'],'It depends on the TYPE of fiber.'],
+['fib','What is thread count?','The number of warp + weft threads in one square inch',['The number of colors in a fabric','The length of a thread','The number of fibers in a yarn'],'A measure of how tightly woven a fabric is.'],
+['fib','Which weave goes over 1, under 1 (checkerboard)?','Plain',['Basket','Satin','Twill'],'Basket = 2 × 2. Satin = under 3+. Twill = over 3+, under 1, shifts.'],
+['fib','Which weave goes over 3+ warps, under 1, shifting one thread each row?','Twill',['Satin','Plain','Basket'],'The shift makes diagonal lines (like jeans).'],
+['fib','Several fibers are found at a scene. What test can be done?','Fiber burn analysis',['Neutron Activation Analysis','PCR','RUVIS'],'The burn test destroys fibers, so you need plenty of them.'],
+['fib','What happens to SYNTHETIC fibers in a burn test?','They melt and give off a chemical smell',['They burn to ash and smell like a campfire','Nothing happens','They turn green'],'Natural fibers burn to ash and smell like burning wood.'],
+['fib','Only a few fibers are found. Which test won\'t damage them?','Polarized light microscopy / infrared spectroscopy',['Burn test','Dissolving them in acid','Gel electrophoresis'],'Non-destructive tests (also MSP and FTIR).'],
+['fib','How might fibers be collected at a crime scene?','Tape/lint roller, forceps, or a vacuum',['Swabbing with water','Making a cast','Superglue fuming'],'They can be collected at the scene, in the lab, or during an autopsy.'],
+
+['fp','The center part of a loop or whorl is called the…','Core',['Delta','Ridge count','Minutiae'],'Delta = the triangle where ridges split.'],
+['fp','The triangular pattern of a fingerprint is called a…','Delta',['Core','Arch','Island'],'Loops have 1 delta; whorls have 2+.'],
+['fp','What are the 3 patterns of fingerprints?','Loop, whorl, arch',['Latent, patent, plastic','Core, delta, ridge','Ulnar, radial, tented'],'Trap: latent/patent/plastic are TYPES of prints, not patterns.'],
+['fp','Which type of fingerprint pattern is the most rare?','Arch (about 5%)',['Loop (60–65%)','Whorl (30–35%)','Radial loop'],'🧠 Loops are Lots, Arches are Absent.'],
+['fp','What is a patent fingerprint?','A visible print made by a colored substance like blood or ink',['An invisible print made of sweat and oils','A 3D print pressed into wax','A print stored in AFIS'],'🧠 Patent = Painted.'],
+['fp','What is a latent fingerprint?','An invisible print from sweat and oils that needs powder or chemicals',['A visible print in blood','A 3D print in clay','A print taken on a ten card'],'Latent prints are the most common. 🧠 Latent = Lurking.'],
+['fp','What is a plastic (impression) fingerprint?','A 3D print pressed into a soft material like wax, clay or gum',['A print left on a plastic surface','An invisible print','A print made with ink'],'🧠 Plastic = Play-Doh.'],
+['fp','When are fingerprints formed?','In the womb, around the 10th week of gestation',['At birth','Around age 5','During puberty'],'They never change, they just get bigger.'],
+['fp','How do fingerprint examiners decide if two prints match?','They compare minutiae (usually 8–16 points), then an expert confirms',['They compare only the overall pattern','They count the deltas only','They run a DNA test'],'AFIS finds the closest prints → a human expert makes the final call.'],
+['fp','Do identical twins have the same fingerprints?','No, the environment in the womb makes them different',['Yes, they are identical','Only their thumbs match','Only until they turn 18'],'Fingerprint patterns are genetic AND environmental.'],
+['fp','An ulnar loop opens toward the…','Little finger (pinky)',['Thumb','Wrist','Fingertip'],'Radial loop opens toward the thumb. 🧠 Radial = radio-thumb 👍.'],
+['fp','Can fingerprints be altered or disguised?','Yes, but shallow damage grows back the same and deep scars make them more unique',['No, it\'s impossible to damage them','Yes, washing your hands erases them','Only identical twins can alter them'],'Acid, burns, cuts or surgery. (extra)'],
+['fp','A shoe that shows wear along the INNER edge of the sole shows…','Pronation',['Supination','Normal walking','A plastic print'],'Supination = wear on the outer edge.'],
+
+['dna','What does DNA stand for?','Deoxyribonucleic acid',['Dioxyribonuclear acid','Deoxyribose nitrogen acid','Double nucleic acid'],'Located in the nucleus (and mitochondria).'],
+['dna','How do the 4 nitrogenous bases pair?','A with T, C with G',['A with C, T with G','A with G, C with T','A with U, C with G'],'🧠 Apple Tree · Car Garage. (U is RNA, not DNA.)'],
+['dna','Where is DNA located?','In the nucleus (and the mitochondria)',['In the cell membrane','In the cell wall','Only in red blood cells'],'Nuclear DNA in the nucleus, mtDNA in the mitochondria.'],
+['dna','Why is DNA important to forensics?','It is individual evidence, unique to each person except identical twins',['It is class evidence that narrows to a group','It is the cheapest test','It is found at every crime scene'],'It can link or exclude suspects.'],
+['dna','Which of these could yield a DNA profile?','Saliva on a soda cup',['A synthetic jacket fiber','A bullet casing','A piece of glass'],'Any fluid or tissue with nucleated cells: blood, saliva, semen, skin, hair w/ root, bones, teeth.'],
+['dna','What is the difference between nuclear and mitochondrial DNA?','Nuclear comes from both parents and is unique; mito comes from mom only',['Mito comes from both parents and is unique; nuclear comes from mom only','They are exactly the same','Nuclear is only in hair'],'🧠 Mito = Mom. mtDNA is good for old or damaged samples.'],
+['dna','What is the 2nd step of DNA examination in the lab?','Amplification (PCR)',['Extraction','Comparison','Interpretation'],'Extraction → Amplification → Analysis → Comparison → Interpretation. 🧠 E-A-A-C-I.'],
+['dna','What does PCR (polymerase chain reaction) do?','Makes millions of copies of DNA',['Cuts DNA into pieces','Separates DNA by size','Stores DNA profiles in a database'],'Restriction enzyme cuts · PCR copies · gel separates.'],
+['dna','In gel electrophoresis, which DNA fragments travel the farthest?','The smallest fragments',['The largest fragments','All fragments travel the same distance','DNA doesn\'t move in the gel'],'Big fragments stay near the top, small ones go to the bottom.'],
+['dna','Who developed DNA profiling (DNA fingerprinting)?','Alec Jeffreys',['Watson and Crick','Edmond Locard','Francis Galton'],'1984. Watson + Crick found the double helix in 1953.']
+];
+
+const TF=[
+['fp','Arches are the most common fingerprint pattern.',false,'False: loops are most common (60–65%). Arches are rarest (5%).'],
+['hair','A hair without its root is individual evidence.',false,'False: no root = mitochondrial DNA = class evidence.'],
+['csi','Witnesses should be interviewed together to save time.',false,'False: separate them so they can\'t influence each other.'],
+['fib','Synthetic fibers melt during a burn test.',true,'True: they melt, solidify and smell like chemicals.'],
+['dna','Mitochondrial DNA is inherited from both parents.',false,'False: mito DNA comes from mom only.'],
+['mic','Gram-negative bacteria look pink at the end of a Gram stain.',true,'True: they lose the purple, then take up the safranin.'],
+['ev','A fingerprint on a car door is direct evidence.',false,'False: it\'s circumstantial (it only implies).'],
+['lab','You can use the coarse adjustment knob on the 40X lens.',false,'False: it could break the slide.'],
+['fp','Fingerprints form before birth.',true,'True: around the 10th week in the womb.'],
+['hair','A medullary index of 0.6 points to animal hair.',true,'True: 0.5 or more = animal.'],
+['fp','Identical twins have identical fingerprints.',false,'False: the womb environment makes them different.'],
+['mic','Heat fixing kills the microbe and sticks it to the slide.',true,'True: it\'s done before staining.']
+];
+
+const MATCH=[
+['Core','Center of a loop or whorl'],['Delta','Triangle where fingerprint ridges split'],['Latent print','Invisible print from sweat and oils'],['Patent print','Visible print in blood, ink or dirt'],['Plastic print','3D print pressed into wax, clay or gum'],['Minutiae','Ridge details compared to match prints'],['AFIS','Computer that finds the closest fingerprint matches'],
+['Bindle','Folded paper that holds tiny dry evidence'],['Chain of custody','Record of everyone who handled the evidence'],['Crime scene log','Record of who entered and exited the scene'],['Triangulation','Measuring from 2 fixed points'],['Oblique lighting','Low-angle light that shows impressions'],
+['Direct evidence','Firsthand: video, confession, eyewitness'],['Circumstantial evidence','Implies a fact but doesn\'t prove it'],['Class evidence','Narrows to a group'],['Individual evidence','Narrows to one person'],['Locard','Father of Forensics, 1st lab in Lyon (1910)'],
+['Microbiome','All the microbes living on and in you'],['Heat fixing','Kills the microbe + sticks it to the slide'],['Mordant','Iodine in the Gram stain'],['Counterstain','Safranin in the Gram stain'],
+['Cuticle','Outer hair layer of overlapping scales'],['Cortex','Middle hair layer that holds the color'],['Medulla','Center core of the hair shaft'],['Medullary index','Medulla width ÷ hair diameter'],['NAA','Finds toxins in hair (Napoleon)'],
+['Fiber','Smallest unit of a textile'],['Thread count','Warp + weft threads per square inch'],['Twill','Over 3+, under 1, shifting (diagonal)'],
+['PCR','Makes millions of copies of DNA'],['Gel electrophoresis','Separates DNA fragments by size'],['Mitochondrial DNA','Inherited from mom only'],['CODIS','National DNA database'],
+['Deductive reasoning','Conclusion from facts using logical steps'],['Perception','A belief formed from an observation'],['Occipital lobe','Brain area for vision']
+];
+
+// ---------- SVG pictures ----------
+const S=(inner)=>`<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img">${inner}</svg>`;
+const RID='fill="none" stroke="#2a2420" stroke-width="3.2" stroke-linecap="round"';
+const tri=(x,y)=>`<path d="M${x} ${y-9} L${x-10} ${y+7} L${x+10} ${y+7} Z" fill="none" stroke="#d2462f" stroke-width="2.6"/>`;
+const PICS={
+archPlain:()=>{let p='';for(let k=0;k<11;k++){const y=50+k*12,h=26*(1-k/13);p+=`<path ${RID} d="M12 ${y+8} C60 ${y+8}, 70 ${y-h}, 100 ${y-h} S140 ${y+8}, 188 ${y+8}"/>`}return S(p)},
+archTented:()=>{let p='';for(let k=0;k<11;k++){const y=56+k*12,h=48*(1-k/12);p+=`<path ${RID} d="M12 ${y+8} C55 ${y+8}, 88 ${y}, 100 ${y-h} C112 ${y}, 145 ${y+8}, 188 ${y+8}"/>`}p+=`<path ${RID} d="M100 196 L100 70"/>`;return S(p)},
+loop:()=>{let p='';for(let r=12;r<=60;r+=12){p+=`<path ${RID} d="M14 ${96-r} L96 ${96-r} A${r} ${r} 0 0 1 96 ${96+r} L14 ${96+r}"/>`}p+=`<path ${RID} d="M14 22 C120 14, 176 40, 182 100"/><path ${RID} d="M14 172 C90 178, 140 176, 182 190"/><path ${RID} d="M14 186 C80 190, 130 192, 160 198"/>`;p+=tri(166,162);return S(p)},
+whorl:()=>{let p='';for(let r=10;r<=62;r+=13){p+=`<circle cx="100" cy="92" r="${r}" ${RID}/>`}p+=`<path ${RID} d="M10 178 C60 150, 140 150, 190 178"/><path ${RID} d="M10 192 C60 168, 140 168, 190 192"/>`;p+=tri(36,160)+tri(164,160);return S(p)},
+weave:(t)=>{const W='#e0a33a',F='#3a6fd1';let p='';for(let i=0;i<9;i++)for(let j=0;j<9;j++){let weftOver;if(t==='plain')weftOver=(i+j)%2===0;else if(t==='basket')weftOver=(Math.floor(i/2)+Math.floor(j/2))%2===0;else if(t==='twill')weftOver=((j-i)%4+4)%4<3;else weftOver=((j*2+i)%5)!==0;p+=`<rect x="${10+j*20}" y="${10+i*20}" width="20" height="20" fill="${weftOver?F:W}" stroke="#f6f3ea" stroke-width="1.5"/>`}return S(p)},
+cocci:(arr,col)=>{let p='';const c=(x,y)=>`<circle cx="${x}" cy="${y}" r="11" fill="${col}" stroke="#2a2420" stroke-width="1.2"/>`;
+ if(arr==='strepto'){for(let k=0;k<8;k++)p+=c(22+k*22,100+Math.sin(k*.9)*22)}
+ else if(arr==='staphylo'){[[78,70],[100,64],[122,72],[68,92],[90,90],[112,92],[134,96],[80,114],[102,114],[124,118],[92,136],[114,138]].forEach(a=>p+=c(a[0],a[1]))}
+ else if(arr==='diplo'){[[50,60],[130,72],[70,140],[150,145]].forEach(a=>{p+=c(a[0]-10,a[1])+c(a[0]+11,a[1])})}
+ return S(p)},
+rods:(col)=>{let p='';[[30,40,20],[110,30,-15],[60,100,35],[130,95,10],[40,150,-25],[120,155,25]].forEach(a=>p+=`<rect x="${a[0]}" y="${a[1]}" width="50" height="18" rx="9" fill="${col}" stroke="#2a2420" stroke-width="1.2" transform="rotate(${a[2]} ${a[0]+25} ${a[1]+9})"/>`);return S(p)},
+spiral:()=>{let p='';[[30,50],[40,110],[30,165]].forEach(a=>{let d=`M${a[0]} ${a[1]}`;for(let x=0;x<=130;x+=5)d+=` L${a[0]+x} ${a[1]+Math.sin(x/10)*10}`;p+=`<path d="${d}" fill="none" stroke="#7a3fb5" stroke-width="6" stroke-linecap="round"/>`});return S(p)}
+};
+const PURPLE='#7a3fb5',PINK='#e8709a';
+// [cat, picKey, args, question, correct, wrongs, explanation]
+const PIC=[
+['fp','loop',[],'Identify this fingerprint pattern.','Loop',['Whorl','Plain arch','Tented arch'],'Ridges enter and exit the SAME side, with 1 delta (red triangle).'],
+['fp','whorl',[],'Identify this fingerprint pattern.','Whorl',['Loop','Plain arch','Tented arch'],'Circular ridges with 2 deltas.'],
+['fp','archPlain',[],'Identify this fingerprint pattern.','Plain arch',['Tented arch','Loop','Whorl'],'Ridges go in one side and out the other in a gentle wave. No delta.'],
+['fp','archTented',[],'Identify this fingerprint pattern.','Tented arch',['Plain arch','Loop','Central pocket whorl'],'Like an arch, but with a sharp spike in the middle (extra).'],
+['fp','loop',[],'How many deltas does this pattern have?','1',['0','2','3'],'Loops have 1 delta. Whorls have 2+. Arches have 0 (extra).'],
+['fp','whorl',[],'How many deltas does this pattern have?','2',['0','1','4'],'Whorls have 2 (accidental whorls can have more).'],
+['fib','weave',['plain'],'Gold = warp, blue = weft. Which weave is this?','Plain',['Basket','Twill','Satin'],'Over 1, under 1 → checkerboard.'],
+['fib','weave',['basket'],'Gold = warp, blue = weft. Which weave is this?','Basket',['Plain','Twill','Satin'],'Two weft threads cross two warp threads → bigger 2 × 2 checkers.'],
+['fib','weave',['twill'],'Gold = warp, blue = weft. Which weave is this?','Twill',['Satin','Plain','Basket'],'Over 3, under 1, shifting one each row → diagonal stripes.'],
+['fib','weave',['satin'],'Gold = warp, blue = weft. Which weave is this?','Satin',['Twill','Basket','Plain'],'Long floats with only a few scattered crossings, no diagonal lines → smooth and shiny.'],
+['mic','cocci',['strepto',PURPLE],'What arrangement is this?','Streptococcus (chain)',['Staphylococcus (cluster)','Diplococcus (pair)','Bacillus (rod)'],'Strepto = chains. 🧠 Strepto = String. (extra)'],
+['mic','cocci',['staphylo',PURPLE],'What arrangement is this?','Staphylococcus (cluster)',['Streptococcus (chain)','Diplococcus (pair)','Spiral'],'Staphylo = clusters like grapes. (extra)'],
+['mic','cocci',['diplo',PINK],'What arrangement is this?','Diplococcus (pairs)',['Streptococcus (chain)','Staphylococcus (cluster)','Bacillus (rods)'],'Diplo = double = pairs. (extra)'],
+['mic','rods',[PINK],'What shape are these bacteria?','Bacillus (rod)',['Coccus (sphere)','Spiral (corkscrew)','Staphylococcus'],'Bacillus = rod.'],
+['mic','spiral',[],'What shape are these bacteria?','Spiral',['Bacillus','Coccus','Diplococcus'],'Spiral = corkscrew shape.'],
+['mic','cocci',['staphylo',PURPLE],'These bacteria are purple after a Gram stain. What are they?','Gram-positive',['Gram-negative','Acid-fast','Not stained yet'],'🧠 Purple = Positive (thick peptidoglycan wall).'],
+['mic','rods',[PINK],'These bacteria are pink after a Gram stain. What are they?','Gram-negative',['Gram-positive','Acid-fast','Heat fixed only'],'They lost the purple at the alcohol step and took up the pink safranin.']
+];
+
+// ---------- build question objects ----------
+let uid=0;
+const QMC=MC.map(r=>({id:'m'+(uid++),c:r[0],q:r[1],a:r[2],w:r[3],e:r[4]}));
+const QTF=TF.map(r=>({id:'t'+(uid++),c:r[0],q:r[1],a:r[2]?'True':'False',w:[r[2]?'False':'True'],e:r[3],tf:true}));
+const QPIC=PIC.map(r=>({id:'p'+(uid++),c:r[0],pic:[r[1],r[2]],q:r[3],a:r[4],w:r[5],e:r[6]}));
+const ALL=[...QMC,...QTF,...QPIC];
+const byId=Object.fromEntries(ALL.map(q=>[q.id,q]));
+
+// ---------- storage ----------
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let missed=new Set(store.get('fx_missed',[]).filter(id=>byId[id]));
+const saveMissed=()=>store.set('fx_missed',[...missed]);
+
+// ---------- helpers ----------
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const show=id=>{['home','quiz','results','match','key'].forEach(s=>$(s).classList.toggle('hide',s!==id));$('homeBtn').style.display=id==='home'?'none':'block';window.scrollTo(0,0)};
+
+// ---------- home ----------
+function renderHome(){
+  $('topics').innerHTML=Object.entries(CATS).map(([k,v])=>{const n=ALL.filter(q=>q.c===k&&!q.tf).length;return `<button class="chip" data-topic="${k}"><span style="color:${v.c}">●</span> ${v.n} <span style="color:var(--muted)">${n}</span></button>`}).join('');
+  $('missedTxt').textContent=missed.size?`${missed.size} saved question${missed.size>1?'s':''} you got wrong`:'Nothing missed yet. Play a round first.';
+  const best=store.get('fx_best',null);
+  $('homeStats').innerHTML=`<span>${QMC.length} multiple choice · ${QPIC.length} picture · ${QTF.length} true/false · ${MATCH.length} matching terms</span>${best!=null?`<span>· Best Full Run: ${best}%</span>`:''}`;
+  show('home');
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>start(b.dataset.mode));
+$('topics').onclick=e=>{const b=e.target.closest('[data-topic]');if(b)start('topic',b.dataset.topic)};
+$('homeBtn').onclick=renderHome;
+
+// ---------- quiz engine ----------
+let Q=[],qi=0,answered=false,score=0,streak=0,bestStreak=0,results={},curMode='',curTopic=null,roundMissed=[];
+const MODE_NAMES={quick:'Quick 15',full:'Full Run',pics:'Picture ID',tf:'True / False',missed:'Drill My Misses',topic:'Topic',drill:'Drill: this round’s misses'};
+function start(mode,topic){
+  curMode=mode;curTopic=topic||null;
+  if(mode==='match')return startMatch();
+  if(mode==='key')return renderKey();
+  let pool;
+  if(mode==='quick')pool=shuffle([...QMC,...QPIC]).slice(0,15);
+  else if(mode==='full')pool=shuffle(QMC);
+  else if(mode==='pics')pool=shuffle(QPIC);
+  else if(mode==='tf')pool=shuffle(QTF);
+  else if(mode==='topic')pool=shuffle(ALL.filter(q=>q.c===topic&&!q.tf));
+  else if(mode==='missed'){pool=shuffle([...missed].map(id=>byId[id]));if(!pool.length){alert('Nothing missed yet. Play a round first!');return}}
+  else if(mode==='drill')pool=shuffle(roundMissed.map(id=>byId[id]));
+  Q=pool;qi=0;score=0;streak=0;bestStreak=0;results={};roundMissed=[];
+  show('quiz');renderQ();
+}
+function renderQ(){
+  const q=Q[qi];answered=false;
+  $('qNum').textContent=`${qi+1}/${Q.length}`;
+  $('qBar').style.width=`${qi/Q.length*100}%`;
+  $('streak').textContent=streak>=2?`🔥 ${streak}`:'';
+  const cat=CATS[q.c];$('qTag').textContent=cat.n;$('qTag').style.cssText=`background:${cat.c}22;color:${cat.c}`;
+  $('qText').textContent=q.q;
+  if(q.pic){$('qPic').innerHTML=PICS[q.pic[0]](...q.pic[1]);$('qPic').classList.remove('hide')}else{$('qPic').classList.add('hide');$('qPic').innerHTML=''}
+  const opts=q.tf?['True','False']:shuffle([q.a,...q.w]);
+  $('qOpts').innerHTML=opts.map((o,i)=>`<button class="opt" data-v="${esc(o)}"><span class="k">${i+1}</span><span>${esc(o)}</span></button>`).join('');
+  $('fb').style.display='none';$('nextBtn').disabled=true;$('nextBtn').textContent=qi===Q.length-1?'See results →':'Next →';
+  $('hintBtn').disabled=q.tf;$('hintBtn').style.visibility=q.tf?'hidden':'visible';
+}
+$('qOpts').onclick=e=>{const b=e.target.closest('.opt');if(b&&!b.disabled)choose(b)};
+function choose(btn){
+  if(answered)return;answered=true;const q=Q[qi];const ok=btn.dataset.v===q.a;
+  document.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if(o.dataset.v===q.a)o.classList.add('right')});
+  if(!ok)btn.classList.add('wrong');
+  const r=results[q.c]||(results[q.c]={ok:0,n:0});r.n++;
+  if(ok){score++;streak++;bestStreak=Math.max(bestStreak,streak);r.ok++;if(curMode==='missed'||curMode==='drill'){missed.delete(q.id);saveMissed()}}
+  else{streak=0;roundMissed.push(q.id);missed.add(q.id);saveMissed()}
+  $('streak').textContent=streak>=2?`🔥 ${streak}`:'';
+  const fb=$('fb');fb.className='fb'+(ok?'':' bad');fb.innerHTML=`<b>${ok?pick(['✅ Nailed it.','✅ Correct.','✅ Locked in.','✅ Yep.']):'❌ Answer: '+esc(q.a)}</b>${esc(q.e)}`;fb.style.display='block';
+  $('nextBtn').disabled=false;$('hintBtn').disabled=true;
+}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+$('hintBtn').onclick=()=>{if(answered)return;const q=Q[qi];const wrong=[...document.querySelectorAll('.opt')].filter(o=>o.dataset.v!==q.a&&!o.classList.contains('gone'));shuffle(wrong).slice(0,2).forEach(o=>{o.classList.add('gone');o.disabled=true});$('hintBtn').disabled=true};
+$('nextBtn').onclick=next;
+function next(){if(!answered)return;if(qi<Q.length-1){qi++;renderQ()}else finish()}
+function finish(){
+  const pct=Math.round(score/Q.length*100);
+  if(curMode==='full'){const b=store.get('fx_best',null);if(b==null||pct>b)store.set('fx_best',pct)}
+  $('rMode').textContent=(MODE_NAMES[curMode]||'')+(curTopic?': '+CATS[curTopic].n:'');
+  $('rScore').textContent=pct+'%';$('rScore').style.color=pct>=90?'var(--good)':pct>=70?'var(--gold)':'var(--bad)';
+  $('rLine').textContent=`${score}/${Q.length} correct · best streak ${bestStreak}${pct>=90?' · test-ready 🔥':pct>=70?' · close, drill your misses':' · keep going, drill your misses'}`;
+  const rows=Object.entries(results).map(([k,r])=>({k,...r,p:r.ok/r.n})).sort((a,b)=>a.p-b.p);
+  $('rCats').innerHTML=rows.map(r=>`<div class="cat"><span class="${r.p<.7?'weak':''}">${r.p<.7?'⚠️ ':''}${CATS[r.k].n}</span><div class="m"><i style="width:${r.p*100}%;background:${r.p>=.9?'var(--good)':r.p>=.7?'var(--gold)':'var(--bad)'}"></i></div><span>${r.ok}/${r.n}</span></div>`).join('');
+  $('rDrill').classList.toggle('hide',!roundMissed.length);
+  $('qBar').style.width='100%';show('results');
+}
+$('rDrill').onclick=()=>start('drill');
+$('rAgain').onclick=()=>start(curMode==='drill'?'missed':curMode,curTopic);
+$('rHome').onclick=renderHome;
+
+// ---------- matching ----------
+let mPool=[],mRound=0,mSel=null,mOk=0,mTries=0,mLeft=0;const PER=6;
+function startMatch(){mPool=shuffle(MATCH);mRound=0;mOk=0;mTries=0;show('match');matchRound()}
+function matchRound(){
+  const set=mPool.slice(mRound*PER,mRound*PER+PER);if(set.length<2){mPool=shuffle(MATCH);mRound=0;return matchRound()}
+  mLeft=set.length;mSel=null;
+  $('mRound').textContent=`Round ${mRound+1} of ${Math.ceil(mPool.length/PER)}`;$('mBar').style.width=`${mRound/Math.ceil(mPool.length/PER)*100}%`;
+  $('mTerms').innerHTML=shuffle(set).map(p=>`<button class="mi" data-t="${esc(p[0])}">${esc(p[0])}</button>`).join('');
+  $('mDefs').innerHTML=shuffle(set).map(p=>`<button class="mi" data-d="${esc(p[0])}">${esc(p[1])}</button>`).join('');
+  $('mNext').classList.add('hide');$('mMsg').textContent='';updM();
+}
+const updM=()=>{$('mScore').textContent=mTries?`${Math.round(mOk/mTries*100)}%`:''};
+$('mTerms').onclick=e=>{const b=e.target.closest('.mi');if(!b||b.classList.contains('done'))return;document.querySelectorAll('#mTerms .mi').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');mSel=b};
+$('mDefs').onclick=e=>{const b=e.target.closest('.mi');if(!b||b.classList.contains('done'))return;if(!mSel){$('mMsg').textContent='Tap a term first.';return}
+  mTries++;if(b.dataset.d===mSel.dataset.t){mOk++;b.classList.add('done');mSel.classList.remove('sel');mSel.classList.add('done');mSel=null;mLeft--;$('mMsg').textContent='';
+    if(!mLeft){const last=(mRound+1)*PER>=mPool.length;$('mMsg').textContent=last?`Done! ${Math.round(mOk/mTries*100)}% first-try accuracy.`:'Round done ✅';$('mNext').textContent=last?'↻ Play again':'Next round →';$('mNext').classList.remove('hide')}}
+  else{b.classList.add('no');setTimeout(()=>b.classList.remove('no'),350)}updM()};
+$('mNext').onclick=()=>{if((mRound+1)*PER>=mPool.length)return startMatch();mRound++;matchRound()};
+
+// ---------- answer key ----------
+function renderKey(){show('key');$('kSearch').value='';drawKey('');}
+function drawKey(f){f=f.toLowerCase();let h='';
+  Object.entries(CATS).forEach(([k,v])=>{const list=ALL.filter(q=>q.c===k&&(!f||(q.q+' '+q.a+' '+q.e).toLowerCase().includes(f)));    if(!list.length)return;h+=`<h2 style="color:${v.c};margin-top:${h?'22px':'0'}">${v.n}</h2>`+list.map(q=>`<div class="kq">${q.pic?'🖼️ ':''}${q.tf?'T/F: ':''}${esc(q.q)}<br><span class="a">→ ${esc(q.a)}</span> <span class="e">${esc(q.e)}</span></div>`).join('')});
+  const mt=MATCH.filter(p=>!f||(p[0]+' '+p[1]).toLowerCase().includes(f));
+  if(mt.length)h+=`<h2 style="margin-top:22px">Matching terms</h2>`+mt.map(p=>`<div class="kq"><span class="a">${esc(p[0])}</span> = ${esc(p[1])}</div>`).join('');
+  $('kList').innerHTML=h||'<p style="color:var(--muted)">No matches.</p>'}
+$('kSearch').oninput=e=>drawKey(e.target.value);
+
+// ---------- keyboard ----------
+document.addEventListener('keydown',e=>{if($('quiz').classList.contains('hide'))return;if(e.target.tagName==='INPUT')return;
+  const n=parseInt(e.key,10);if(n>=1&&n<=4){const b=document.querySelectorAll('.opt')[n-1];if(b&&!b.disabled)choose(b)}
+  else if(e.key==='Enter'){e.preventDefault();next()}
+  else if(e.key==='h'||e.key==='H')$('hintBtn').click();
+  else if(!answered&&Q[qi]&&Q[qi].tf&&(e.key==='t'||e.key==='f'||e.key==='T'||e.key==='F')){const b=document.querySelector(`.opt[data-v="${/t/i.test(e.key)?'True':'False'}"]`);if(b)choose(b)}});
+
+renderHome();
+</script>
+</body>
+</html>
