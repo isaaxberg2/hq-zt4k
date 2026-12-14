@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Study · Jarvis</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#0d1017;--card:#161b26;--card2:#1d2433;--line:#2a3347;--ink:#eef2f8;--muted:#9aa6bd;--accent:#ff8a3d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:22px 16px 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+h1{font-size:24px;margin:0}
+.sub{color:var(--muted);font-size:13.5px}
+.back{margin-left:auto;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.list{display:grid;gap:12px}
+a.game{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;color:var(--ink);text-decoration:none;transition:border-color .15s,transform .08s}
+a.game:hover{border-color:var(--accent);transform:translateY(-1px)}
+.em{font-size:28px;flex:none;width:44px;text-align:center}
+.game b{display:block;font-size:17px}
+.game span{color:var(--muted);font-size:13.5px}
+.go{margin-left:auto;color:var(--accent);font-weight:700;font-size:20px}
+.empty{color:var(--muted);padding:12px 2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>📚 Study</h1><div class="sub">Review games for every test</div></div>
+  <a class="back" href="../">← Jarvis</a>
+</header>
+<div class="list" id="list"><div class="empty">Loading your games…</div></div>
+</div>
+<script>
+// Finds every game folder in study/ automatically (GitHub's public folder list).
+// If that's blocked (e.g. school network limits), it falls back to the known list below.
+const KNOWN=['forensics','theology','ap-stats','ap-psych','business-law','brit-lit'];
+const EMOJI={forensics:'🔬',theology:'✝️','ap-stats':'📊','ap-psych':'🧠','business-law':'⚖️','brit-lit':'📖',history:'🏛️',math:'📐'};
+const nice=s=>s.split('-').map(w=>w.length<=3&&w!=='law'?w.toUpperCase():w[0].toUpperCase()+w.slice(1)).join(' ');
+async function folders(){
+  try{const r=await fetch('https://api.github.com/repos/isaaxberg2/hq-zt4k/contents/study',{cache:'no-store'});
+    if(r.ok){const j=await r.json();const d=j.filter(x=>x.type==='dir').map(x=>x.name);if(d.length)return d}}catch(e){}
+  return KNOWN;
+}
+async function info(name){
+  try{const r=await fetch(name+'/',{cache:'no-store'});if(!r.ok)return null;const h=await r.text();
+    const t=(h.match(/<title>([^<]*)<\/title>/i)||[])[1]||nice(name)+' Review';return {name,title:t.trim()}}catch(e){return null}
+}
+(async()=>{
+  const names=await folders();
+  const games=(await Promise.all(names.map(info))).filter(Boolean).sort((a,b)=>a.title.localeCompare(b.title));
+  const el=document.getElementById('list');
+  if(!games.length){el.innerHTML='<div class="empty">No games yet.</div>';return}
+  el.innerHTML=games.map(g=>`<a class="game" href="${g.name}/"><span class="em">${EMOJI[g.name]||'📝'}</span><span><b>${g.title.replace(/[<>&]/g,'')}</b><span>Quick 15 · topics · matching · drill your misses</span></span><span class="go">→</span></a>`).join('');
+})();
+</script>
+</body>
+</html>
