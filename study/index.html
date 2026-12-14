@@ -35,16 +35,18 @@ a.game:hover{border-color:var(--accent);transform:translateY(-1px)}
 <script>
 // Finds every game folder in study/ automatically (GitHub's public folder list).
 // If that's blocked (e.g. school network limits), it falls back to the known list below.
+// Each link carries a version tag so a browser never opens an old saved copy of a game.
+const VER={};
 const KNOWN=['forensics','theology','ap-stats','ap-psych','business-law','brit-lit'];
 const EMOJI={forensics:'🔬',theology:'✝️','ap-stats':'📊','ap-psych':'🧠','business-law':'⚖️','brit-lit':'📖',history:'🏛️',math:'📐'};
 const nice=s=>s.split('-').map(w=>w.length<=3&&w!=='law'?w.toUpperCase():w[0].toUpperCase()+w.slice(1)).join(' ');
 async function folders(){
   try{const r=await fetch('https://api.github.com/repos/isaaxberg2/hq-zt4k/contents/study',{cache:'no-store'});
-    if(r.ok){const j=await r.json();const d=j.filter(x=>x.type==='dir').map(x=>x.name);if(d.length)return d}}catch(e){}
+    if(r.ok){const j=await r.json();const d=j.filter(x=>x.type==='dir').map(x=>(VER[x.name]=x.sha.slice(0,8),x.name));if(d.length)return d}}catch(e){}
   return KNOWN;
 }
 async function info(name){
-  try{const r=await fetch(name+'/',{cache:'no-store'});if(!r.ok)return null;const h=await r.text();
+  try{const r=await fetch(name+'/?v='+Date.now(),{cache:'no-store'});if(!r.ok)return null;const h=await r.text();
     const t=(h.match(/<title>([^<]*)<\/title>/i)||[])[1]||nice(name)+' Review';return {name,title:t.trim()}}catch(e){return null}
 }
 (async()=>{
@@ -52,7 +54,7 @@ async function info(name){
   const games=(await Promise.all(names.map(info))).filter(Boolean).sort((a,b)=>a.title.localeCompare(b.title));
   const el=document.getElementById('list');
   if(!games.length){el.innerHTML='<div class="empty">No games yet.</div>';return}
-  el.innerHTML=games.map(g=>`<a class="game" href="${g.name}/"><span class="em">${EMOJI[g.name]||'📝'}</span><span><b>${g.title.replace(/[<>&]/g,'')}</b><span>Quick 15 · topics · matching · drill your misses</span></span><span class="go">→</span></a>`).join('');
+  el.innerHTML=games.map(g=>`<a class="game" href="${g.name}/?v=${VER[g.name]||Date.now()}"><span class="em">${EMOJI[g.name]||'📝'}</span><span><b>${g.title.replace(/[<>&]/g,'')}</b><span>Quick 15 · topics · matching · drill your misses</span></span><span class="go">→</span></a>`).join('');
 })();
 </script>
 </body>
