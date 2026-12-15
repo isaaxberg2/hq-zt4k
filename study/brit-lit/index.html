@@ -106,7 +106,7 @@ input.search{width:100%;background:var(--card2);border:1px solid var(--line);bor
     <div class="row">
       <button class="btn ghost" id="hintBtn">💡 50/50</button>
       <button class="btn" id="nextBtn" disabled>Next →</button>
-      <span class="keys">1–4 answer · T/F · Enter next · H 50/50</span>
+      <span class="keys">1–4 answer · T/F · Enter/Space next · H 50/50</span>
     </div>
   </div>
 </section>
@@ -476,7 +476,7 @@ $('kSearch').oninput=e=>drawKey(e.target.value);
 // ---------- keyboard ----------
 document.addEventListener('keydown',e=>{if($('quiz').classList.contains('hide'))return;if(e.target.tagName==='INPUT')return;
   const n=parseInt(e.key,10);if(n>=1&&n<=4){const b=document.querySelectorAll('.opt')[n-1];if(b&&!b.disabled)choose(b)}
-  else if(e.key==='Enter'){e.preventDefault();next()}
+  else if(e.key==='Enter'||e.key===' '||e.code==='Space'){e.preventDefault();next()}
   else if(e.key==='h'||e.key==='H')$('hintBtn').click();
   else if(!answered&&Q[qi]&&Q[qi].tf&&(e.key==='t'||e.key==='f'||e.key==='T'||e.key==='F')){const b=document.querySelector(`.opt[data-v="${/t/i.test(e.key)?'True':'False'}"]`);if(b)choose(b)}});
 
