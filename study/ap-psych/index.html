@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AP Psych Final Review</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#0d1017;--card:#161b26;--card2:#1d2433;--line:#2a3347;--ink:#eef2f8;--muted:#9aa6bd;--good:#3ddc84;--bad:#ff6b6b;--gold:#ffcc4d;--accent:#ff8a3d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:820px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+header h1{font-size:22px;margin:0;letter-spacing:.2px}
+header .sub{color:var(--muted);font-size:13px}
+.home-btn{margin-left:auto;white-space:nowrap;flex:none;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.mode{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;transition:transform .08s,border-color .15s}
+.mode:hover{border-color:var(--accent);transform:translateY(-1px)}
+.mode b{display:block;font-size:17px;margin-bottom:4px}
+.mode span{color:var(--muted);font-size:13.5px}
+.mode .em{font-size:22px;display:block;margin-bottom:6px}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:26px 0 10px}
+.topics{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px}
+.chip:hover{border-color:var(--accent)}
+.stat-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;color:var(--muted);font-size:13.5px}
+/* quiz */
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px;color:var(--muted)}
+.bar{flex:1;height:8px;background:var(--card2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));width:0;transition:width .25s}
+.streak{color:var(--gold);font-weight:700;min-width:54px;text-align:right}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:999px;margin-bottom:10px}
+.q{font-size:19px;font-weight:650;margin:0 0 14px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;font-size:16px}
+.opt:hover:not(:disabled){border-color:#55648a}
+.opt .k{flex:none;width:24px;height:24px;border-radius:7px;background:#2b3448;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--muted)}
+.opt.right{border-color:var(--good);background:rgba(61,220,132,.12)}
+.opt.wrong{border-color:var(--bad);background:rgba(255,107,107,.12)}
+.opt.gone{opacity:.25}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;padding:13px 15px;border-radius:12px;background:var(--card2);border-left:4px solid var(--good);display:none}
+.fb.bad{border-left-color:var(--bad)}
+.fb b{display:block;margin-bottom:3px}
+.row{display:flex;gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--accent);color:#1a0f05;border:0;border-radius:12px;padding:12px 20px;font-weight:750;font-size:16px}
+.btn.ghost{background:var(--card2);color:var(--ink);border:1px solid var(--line);font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+.keys{color:var(--muted);font-size:12.5px;margin-left:auto}
+/* results */
+.big{font-size:52px;font-weight:800;line-height:1;margin:4px 0}
+.cat{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.cat .m{height:9px;background:var(--card2);border-radius:99px;overflow:hidden}
+.cat .m i{display:block;height:100%}
+.weak{color:var(--bad);font-weight:700}
+/* matching */
+.mgrid{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.mcol{display:grid;gap:8px;align-content:start}
+.mi{text-align:left;background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14.5px;min-height:46px}
+.mi.sel{border-color:var(--gold);background:rgba(255,204,77,.1)}
+.mi.done{border-color:var(--good);background:rgba(61,220,132,.1);opacity:.55;cursor:default}
+.mi.no{border-color:var(--bad);animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+/* key */
+input.search{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);font-size:16px;margin-bottom:12px}
+.kq{padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.kq .a{color:var(--good);font-weight:650}
+.kq .e{color:var(--muted);font-size:13px}
+.hide{display:none!important}
+@media (max-width:560px){header h1{font-size:19px}header .sub{font-size:12px}.q{font-size:17.5px}.cat{grid-template-columns:105px 1fr 52px}.keys{display:none}.mgrid{grid-template-columns:1fr 1.4fr}.mi{font-size:13.5px;padding:9px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>🧠 AP Psych Final Review</h1><div class="sub">Semester 1 · Units 0–2 · MC + AAQ</div></div>
+  <button class="home-btn" id="homeBtn">⌂ Menu</button>
+</header>
+
+<!-- HOME -->
+<section id="home">
+  <div class="grid">
+    <button class="mode" data-mode="quick"><span class="em">⚡</span><b>Quick 15</b><span>15 random questions from every topic</span></button>
+    <button class="mode" data-mode="full"><span class="em">🏁</span><b>Full Run</b><span>Every question, shuffled</span></button>
+    <button class="mode" data-mode="match"><span class="em">🧩</span><b>Matching</b><span>Tap a term, then its definition</span></button>
+    <button class="mode" data-mode="tf"><span class="em">✅</span><b>True / False</b><span id="tfTxt">True/false traps</span></button>
+    <button class="mode" data-mode="missed" id="missedBtn"><span class="em">🎯</span><b>Drill My Misses</b><span id="missedTxt">Questions you got wrong (saved)</span></button>
+    <button class="mode" data-mode="key"><span class="em">📖</span><b>Answer Key</b><span>Search every question + answer</span></button>
+  
+    <a class="mode" href="listen.html" style="text-decoration:none;color:inherit"><span class="em">🎧</span><b>Listen</b><span>Whole guide read out loud, unit by unit</span></a>
+    <a class="mode" href="key.html" style="text-decoration:none;color:inherit"><span class="em">📝</span><b>Teacher Review Key</b><span>Every blank of the 23-page review guide</span></a>
+  </div>
+  <h2>Pick a topic</h2>
+  <div class="topics" id="topics"></div>
+  <div class="stat-row" id="homeStats"></div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz" class="hide">
+  <div class="top"><span id="qNum">1/15</span><div class="bar"><i id="qBar"></i></div><span class="streak" id="streak"></span></div>
+  <div class="card">
+    <span class="tag" id="qTag"></span>
+    <p class="q" id="qText"></p>
+    <div class="opts" id="qOpts"></div>
+    <div class="fb" id="fb"></div>
+    <div class="row">
+      <button class="btn ghost" id="hintBtn">💡 50/50</button>
+      <button class="btn" id="nextBtn" disabled>Next →</button>
+      <span class="keys">1–4 answer · T/F · Enter/Space next · H 50/50</span>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section id="results" class="hide">
+  <div class="card">
+    <div class="sub" id="rMode"></div>
+    <div class="big" id="rScore"></div>
+    <div id="rLine" style="color:var(--muted)"></div>
+    <h2>By topic</h2>
+    <div id="rCats"></div>
+    <div class="row">
+      <button class="btn" id="rDrill">🎯 Drill the ones I missed</button>
+      <button class="btn ghost" id="rAgain">↻ Same mode again</button>
+      <button class="btn ghost" id="rHome">⌂ Menu</button>
+    </div>
+  </div>
+</section>
+
+<!-- MATCHING -->
+<section id="match" class="hide">
+  <div class="top"><span id="mRound">Round 1</span><div class="bar"><i id="mBar"></i></div><span class="streak" id="mScore"></span></div>
+  <div class="card">
+    <p class="q" style="font-size:16px">Tap a term, then tap the definition that goes with it.</p>
+    <div class="mgrid"><div class="mcol" id="mTerms"></div><div class="mcol" id="mDefs"></div></div>
+    <div class="row"><button class="btn hide" id="mNext">Next round →</button><span id="mMsg" style="color:var(--muted)"></span></div>
+  </div>
+</section>
+
+<!-- KEY -->
+<section id="key" class="hide">
+  <input class="search" id="kSearch" placeholder="Search (e.g. dopamine, Broca, IV)" autocomplete="off">
+  <div class="card" id="kList"></div>
+</section>
+</div>
+
+<script>
+const CATS={
+ c0:{n:"✍️ AAQ / Research Design",c:"#ff8a3d"},
+ c1:{n:"🔬 Unit 0: Methods, Ethics, Stats",c:"#4ea8ff"},
+ c2:{n:"🧬 1.1–1.3 Genes, Neurons, Drugs",c:"#3ddc84"},
+ c3:{n:"🧠 1.4 Brain",c:"#ff6b6b"},
+ c4:{n:"😴 1.5–1.6 Sleep + Sensation",c:"#b388ff"},
+ c5:{n:"👁️ 2.1–2.2 Perception + Thinking",c:"#ffcc4d"},
+ c6:{n:"💾 2.3–2.7 Memory",c:"#2ec4b6"},
+ c7:{n:"📊 2.8 Intelligence",c:"#f78fb3"},
+ c8:{n:"🔤 Key Terms",c:"#a3e635"}
+};
+// [cat, question, correct, [wrong x3], explanation]
+const MC=[
+["c0","Researchers randomly assign 60 students to sleep 8 hrs or 4 hrs, then give a 30-word recall test. What is the IV?","Hours of sleep",["Number of words recalled","The 60 students","The 30-word list"],"IV = what the researcher changes (sleep). Words recalled = DV."],
+["c0","Same study (8 vs 4 hrs sleep, recall test). What is the DV?","Number of words recalled",["Hours of sleep","Random assignment","Age of students"],"DV = what's measured."],
+["c0","Which detail makes that sleep study an EXPERIMENT?","Participants were randomly assigned to sleep conditions",["The sample was large","Results were statistically significant","Participants gave informed consent"],"Random assignment + manipulated IV = experiment."],
+["c0","A study finds students who use phones more have lower GPAs (r = −.52). The best conclusion:","More phone use is associated with lower GPA",["Phones cause lower grades","Low grades cause phone use","There is no relationship"],"Correlation ≠ causation. Negative r = as one goes up, the other goes down."],
+["c0","\"Anxiety was measured as the score on a 20-item anxiety questionnaire.\" This is a(n):","Operational definition",["Hypothesis","Confounding variable","Theory"],"Op. definition = exact procedure used to measure a variable."],
+["c0","A study used only 40 college freshmen from one Ohio university. The best critique for generalizability:","The sample may not represent people of other ages or places",["There was no control group","The study lacked a hypothesis","The study used a double-blind design"],"Generalizability = can results apply to the wider population? Small, narrow sample = limited."],
+["c0","After a study using deception, researchers explained its true purpose. That's:","Debriefing",["Informed consent","Assent","Confidentiality"],"Debrief = explain the real purpose afterward."],
+["c0","Researchers compare people WITH and WITHOUT depression on memory. No random assignment. This is a:","Quasi-experiment",["True experiment","Case study","Naturalistic observation"],"Pre-existing groups → quasi-experimental."],
+["c0","Neither participants nor researchers know who got the real drug. This controls for:","Experimenter bias and placebo effects",["Sampling bias","Social desirability only","Hindsight bias"],"Double-blind stops both sides' expectations from shaping results."],
+["c0","p < .05 in a study means:","The result is unlikely to be due to chance",["The effect is large","The result is 5% accurate","The study is unethical"],"Significant = probably not chance. Effect size = how big."],
+["c0","A researcher observes kids on a playground without interfering. Method?","Naturalistic observation",["Experiment","Survey","Case study"],"Watch, don't manipulate."],
+["c0","Which part of an AAQ answer earns the 'argue' point?","Saying if results support the hypothesis and citing specific results",["Defining 'hypothesis' in general","Restating the title","Listing every statistic"],"Use 2 specific findings from the article."],
+["c1","Wundt is known for:","Opening the first psychology lab (1879)",["Founding functionalism","Behaviorism","Being the first female APA president"],"Leipzig, Germany, 1879."],
+["c1","Titchener's school, using introspection to find the mind's elements:","Structuralism",["Functionalism","Behaviorism","Humanism"],"Structure = pieces of the mind."],
+["c1","William James led:","Functionalism",["Structuralism","Psychoanalysis","Gestalt"],"How the mind helps us adapt/survive."],
+["c1","Psychology as the study of only observable behavior:","Behaviorism",["Cognitive","Humanistic","Psychodynamic"],"Watson + Skinner."],
+["c1","Denied a Harvard PhD but became the first female APA president:","Mary Whiton Calkins",["Margaret Floy Washburn","Elizabeth Loftus","Dorothea Dix"],"Washburn = first woman to EARN a psych PhD."],
+["c1","Which perspective focuses on unconscious drives and childhood conflicts?","Psychodynamic",["Behavioral","Humanistic","Evolutionary"],"Freud's legacy."],
+["c1","Which perspective emphasizes free will and personal growth?","Humanistic",["Behavioral","Biological","Sociocultural"],"Growth + potential."],
+["c1","A model combining biological, psychological, and social-cultural levels:","Biopsychosocial",["Behavioral","Psychodynamic","Structuralism"],"All 3 levels."],
+["c1","\"I knew they'd lose!\" after the game is over:","Hindsight bias",["Overconfidence","Confirmation bias","Illusory correlation"],"Knew-it-all-along."],
+["c1","Only searching for info that supports what you already think:","Confirmation bias",["Hindsight bias","Belief perseverance","Overconfidence"],"Seek proof, ignore the rest."],
+["c1","For a hypothesis to be scientific, it must be:","Falsifiable",["Proven","Published","Correlational"],"Possible to show it's false."],
+["c1","Combining results of many studies statistically:","Meta-analysis",["Replication","Peer review","Case study"],"Meta = many studies."],
+["c1","Every member of the population has an equal chance of being chosen:","Random sample",["Random assignment","Convenience sample","Control group"],"Random SAMPLE → representative → generalize."],
+["c1","Which correlation is strongest?","−0.85",["+0.60","+0.10","0.00"],"Strength = distance from 0. Sign = direction."],
+["c1","People give answers that make them look good:","Social desirability bias",["Wording effect","Placebo effect","Hindsight bias"],"Survey problem."],
+["c1","A factor other than the IV that could cause the result:","Confounding variable",["Dependent variable","Operational definition","Control group"],"Messes up cause/effect."],
+["c1","Following the same people for 20 years:","Longitudinal study",["Cross-sectional study","Case study","Survey"],"Long = long time, same people."],
+["c1","Comparing 10-, 30-, and 60-year-olds at one time:","Cross-sectional study",["Longitudinal study","Quasi-replication","Meta-analysis"],"Cross-section of ages, once."],
+["c1","A kid agrees to be in a study (plus parent permission). The kid's agreement is:","Assent",["Consent","Debriefing","Confidentiality"],"Minors give assent."],
+["c1","Who must approve research with human participants?","Institutional Review Board (IRB)",["The APA","Peer reviewers","The participants' parents"],"IRB."],
+["c1","Test scores: most high, a few very low. This distribution is:","Negatively skewed",["Positively skewed","Bimodal","Normal"],"Tail points LOW = negative. Easy tests."],
+["c1","In a positively skewed distribution:","Mean > median",["Mean < median","Mean = mode","Median > mode always"],"Mean chases the tail toward high scores."],
+["c1","Which is pulled most by an outlier?","Mean",["Median","Mode","Percentile"],"Average gets dragged."],
+["c1","In a normal curve, about what % fall within ±1 SD?","68%",["50%","95%","99.7%"],"68–95–99.7."],
+["c1","A great first test score followed by a more average one:","Regression to the mean",["Hindsight bias","Statistical significance","Positive skew"],"Extremes drift back."],
+["c1","Statistics used to decide if results generalize to the population:","Inferential",["Descriptive","Correlational","Qualitative"],"Infer = generalize."],
+["c2","Identical twins are more alike on a trait than fraternal twins. This suggests the trait is influenced by:","Genes",["Environment only","Epigenetics only","Random assignment"],"Identical share 100% vs ~50%."],
+["c2","Heritability applies to:","Variation within groups, not individuals",["One person's traits","Only identical twins","Only environmental traits"],"Classic trap."],
+["c2","Environment affecting whether genes are expressed, without changing DNA:","Epigenetics",["Heritability","Natural selection","Eugenics"],"Genes switched on/off."],
+["c2","Heart racing, digestion slowing during a scare:","Sympathetic nervous system",["Parasympathetic","Somatic","Central"],"Fight or flight."],
+["c2","Calms the body after stress (rest and digest):","Parasympathetic nervous system",["Sympathetic","Somatic","Reticular formation"],"P = Peace."],
+["c2","Controls voluntary skeletal muscles:","Somatic nervous system",["Autonomic","Sympathetic","Endocrine"],"Voluntary movement."],
+["c2","Pulling your hand off a hot stove before feeling pain is handled by the:","Spinal cord (reflex)",["Cerebellum","Amygdala","Occipital lobe"],"Reflex arc skips the brain at first."],
+["c2","The part of the neuron that RECEIVES messages:","Dendrites",["Axon","Myelin sheath","Terminal buttons"],"Dendrites receive, axon sends."],
+["c2","Fatty layer that speeds neural transmission:","Myelin sheath",["Dendrite","Synapse","Glial gap"],"Breaks down in MS."],
+["c2","Neurons carrying info FROM receptors TO the brain:","Sensory (afferent) neurons",["Motor (efferent) neurons","Interneurons","Glial cells"],"SAME: Sensory Afferent, Motor Efferent."],
+["c2","During depolarization, which ions rush into the axon?","Sodium (+)",["Potassium (−)","Calcium (−)","Chloride (+)"],"Positive sodium ions."],
+["c2","A stronger stimulus makes a neuron fire:","More often",["More strongly","Less often","Not at all"],"All-or-none: intensity = frequency."],
+["c2","Sending neuron reabsorbs extra neurotransmitter:","Reuptake",["Depolarization","Refractory period","Agonism"],"Reuptake."],
+["c2","Low levels linked to Alzheimer's; enables muscle action + memory:","Acetylcholine",["Dopamine","Serotonin","GABA"],"ACh."],
+["c2","Too little linked to Parkinson's; excess linked to schizophrenia:","Dopamine",["Serotonin","Glutamate","Endorphins"],"Movement + reward."],
+["c2","Low levels linked to depression; affects mood, hunger, sleep:","Serotonin",["Dopamine","Acetylcholine","Substance P"],"Mood."],
+["c2","The major INHIBITORY neurotransmitter:","GABA",["Glutamate","Dopamine","Norepinephrine"],"Go Away Brain Activity."],
+["c2","The major EXCITATORY neurotransmitter, involved in memory:","Glutamate",["GABA","Serotonin","Oxytocin"],"GLUE memories."],
+["c2","Natural opiate-like painkillers:","Endorphins",["Substance P","Ghrelin","Melatonin"],"Runner's high."],
+["c2","Hormone from an empty stomach that signals hunger:","Ghrelin",["Leptin","Oxytocin","Melatonin"],"Ghrelin growls."],
+["c2","The 'master gland':","Pituitary",["Pineal","Adrenal","Thyroid"],"Controlled by the hypothalamus."],
+["c2","A drug that BLOCKS a neurotransmitter's action:","Antagonist",["Agonist","Reuptake inhibitor","Stimulant"],"Defender blocks the shot."],
+["c2","A drug that mimics or boosts a neurotransmitter:","Agonist",["Antagonist","Depressant","Hallucinogen"],"Teammate."],
+["c2","Caffeine, nicotine, cocaine are:","Stimulants",["Depressants","Opioids","Hallucinogens"],"Speed up the body."],
+["c2","Alcohol and anxiolytics are:","Depressants",["Stimulants","Hallucinogens","Agonists of dopamine only"],"Slow neural activity."],
+["c2","Needing larger doses for the same effect:","Tolerance",["Withdrawal","Addiction","Reuptake"],"Tolerance."],
+["c3","Controls heartbeat and breathing:","Medulla",["Cerebellum","Thalamus","Hypothalamus"],"In the brainstem."],
+["c3","Coordinates balance and stores procedural (implicit) memory:","Cerebellum",["Hippocampus","Medulla","Amygdala"],"Little brain at the back."],
+["c3","Relays all senses except smell:","Thalamus",["Hypothalamus","Amygdala","Pons"],"Sensory switchboard."],
+["c3","Regulates hunger, thirst, body temperature and directs the endocrine system:","Hypothalamus",["Thalamus","Hippocampus","Cerebellum"],"Runs the pituitary."],
+["c3","Linked to fear and aggression:","Amygdala",["Hippocampus","Thalamus","Corpus callosum"],"A = Afraid + Angry."],
+["c3","Processes explicit memories for storage:","Hippocampus",["Amygdala","Cerebellum","Medulla"],"H.M. lost his."],
+["c3","Phineas Gage's personality changed after damage to the:","Prefrontal cortex (frontal lobe)",["Occipital lobe","Cerebellum","Temporal lobe"],"Executive function/impulse control."],
+["c3","Receives touch and body position info (somatosensory cortex):","Parietal lobe",["Frontal lobe","Occipital lobe","Temporal lobe"],"Touch."],
+["c3","Processes vision:","Occipital lobe",["Parietal lobe","Temporal lobe","Frontal lobe"],"Back of the head."],
+["c3","Contains the auditory cortex:","Temporal lobe",["Occipital lobe","Parietal lobe","Frontal lobe"],"Above the ears."],
+["c3","Damage causes difficulty PRODUCING speech:","Broca's area",["Wernicke's area","Corpus callosum","Motor cortex only"],"Broca = Broken speech."],
+["c3","Damage causes difficulty UNDERSTANDING language:","Wernicke's area",["Broca's area","Occipital lobe","Cerebellum"],"Words make no sense."],
+["c3","A split-brain patient sees a key in the LEFT visual field. They can:","Pick it up with the left hand but not name it",["Name it but not pick it up","Do neither","Name it and point with the right hand"],"Left field → right hemisphere; speech is left."],
+["c3","Brain's ability to reorganize after damage:","Plasticity",["Lesion","Lateralization","Myelination"],"Rewiring."],
+["c3","Best timing of brain activity, poor detail on location:","EEG",["MRI","PET","fMRI"],"Electrical waves."],
+["c3","Shows brain FUNCTION by tracking blood flow:","fMRI",["MRI","EEG","Lesion"],"MRI alone = structure."],
+["c4","Our ~24-hour biological clock:","Circadian rhythm",["REM rebound","Sleep spindle","Melatonin cycle"],"Jet lag disrupts it."],
+["c4","Sleep spindles appear in:","NREM-2",["NREM-1","NREM-3","REM"],"Bursts of rapid waves."],
+["c4","Deepest sleep with delta waves, hardest to wake:","NREM-3",["NREM-1","NREM-2","REM"],"Delta = Deep."],
+["c4","Vivid dreams, active brain, paralyzed muscles:","REM",["NREM-3","NREM-1","NREM-2"],"Paradoxical sleep."],
+["c4","Dreams are the brain making sense of random neural activity:","Activation-synthesis theory",["Consolidation theory","Opponent-process theory","Gate-control theory"],"Random firing → story."],
+["c4","Sudden attacks of sleepiness, sometimes straight into REM:","Narcolepsy",["Insomnia","Sleep apnea","REM sleep behavior disorder"],"Narcolepsy."],
+["c4","Converting light energy into neural impulses:","Transduction",["Accommodation","Adaptation","Perception"],"Energy → neural signal."],
+["c4","The absolute threshold is the minimum stimulus detected ___ of the time:","50%",["100%","75%","25%"],"Trap: not 100%."],
+["c4","Two weights must differ by a constant PERCENTAGE to be noticed:","Weber's law",["Signal detection theory","Absolute threshold","Sensory adaptation"],"Percent, not amount."],
+["c4","You stop noticing your watch on your wrist:","Sensory adaptation",["Habituation of the cornea","Transduction","Signal detection"],"Constant stimulus → less sensitive."],
+["c4","Receptors for night vision, concentrated in the periphery:","Rods",["Cones","Fovea cells","Bipolar cells"],"Rods = Rough night."],
+["c4","Color afterimages are best explained by:","Opponent-process theory",["Trichromatic theory","Place theory","Volley principle"],"Red-green, blue-yellow pairs."],
+["c4","Pitch depends on WHERE the basilar membrane is stimulated (high sounds):","Place theory",["Frequency theory","Volley principle","Gate-control"],"Place = Peak (high)."],
+["c4","Hearing loss from damage to cochlea hair cells:","Sensorineural",["Conduction","Vestibular","Kinesthetic"],"Conduction = mechanical parts."],
+["c4","The only sense that doesn't route through the thalamus:","Smell (olfaction)",["Taste","Touch","Hearing"],"Close link to memory/emotion."],
+["c4","Sense of body balance (semicircular canals):","Vestibular sense",["Kinesthesis","Proprioceptive pain","Olfaction"],"Kinesthesis = body part position."],
+["c5","Seeing a blurry shape as your friend because you expected her:","Top-down processing",["Bottom-up processing","Transduction","Figure-ground"],"Expectations first."],
+["c5","A mental predisposition to perceive one thing and not another:","Perceptual set",["Schema","Prototype","Mental set"],"Expect → perceive."],
+["c5","Filling in gaps to see a complete figure:","Closure",["Proximity","Similarity","Figure-ground"],"Gestalt."],
+["c5","Hearing your name across a noisy cafeteria:","Cocktail party effect",["Inattentional blindness","Change blindness","Priming"],"Selective attention."],
+["c5","Missing the gorilla while counting basketball passes:","Inattentional blindness",["Change blindness","Perceptual constancy","Phi phenomenon"],"Attention elsewhere."],
+["c5","Binocular cue: more difference between the two retinal images = closer:","Retinal disparity",["Convergence","Interposition","Linear perspective"],"Binocular."],
+["c5","An object blocking another looks closer:","Interposition",["Relative size","Texture gradient","Relative clarity"],"Monocular cue."],
+["c5","Blinking adjacent lights look like motion:","Phi phenomenon",["Stroboscopic movement","Perceptual constancy","Retinal disparity"],"Holiday lights."],
+["c5","Changing your schema of 'dog' after seeing a hairless breed:","Accommodation",["Assimilation","Functional fixedness","Priming"],"Alter the file."],
+["c5","Step-by-step method guaranteed to solve a problem:","Algorithm",["Heuristic","Insight","Mental set"],"Slow but sure."],
+["c5","After plane-crash news, you think flying is more dangerous than driving:","Availability heuristic",["Representativeness heuristic","Framing","Sunk cost fallacy"],"Comes to mind easily."],
+["c5","Assuming a quiet poetry-loving person is a librarian, not a salesperson (ignoring base rates):","Representativeness heuristic",["Availability heuristic","Belief perseverance","Confirmation bias"],"Matches the prototype."],
+["c5","Can't see a shoe as a hammer:","Functional fixedness",["Mental set","Convergent thinking","Framing"],"Only usual function."],
+["c5","\"Red came up 5 times, black is due!\"","Gambler's fallacy",["Sunk cost fallacy","Hindsight bias","Overconfidence"],"Random events aren't 'due.'"],
+["c5","Staying in a bad movie because you already paid:","Sunk cost fallacy",["Gambler's fallacy","Framing","Priming"],"Already invested."],
+["c5","'95% fat free' vs '5% fat' changes choices:","Framing",["Priming","Mental set","Anchoring"],"How it's posed."],
+["c5","Brainstorming many possible uses for a brick:","Divergent thinking",["Convergent thinking","Algorithm","Functional fixedness"],"Many ideas."],
+["c6","Remembering your 16th birthday party:","Episodic memory",["Semantic memory","Procedural memory","Prospective memory"],"Personal event."],
+["c6","Knowing Columbus is Ohio's capital:","Semantic memory",["Episodic memory","Procedural memory","Implicit memory"],"Facts."],
+["c6","Riding a bike without thinking:","Procedural (implicit) memory",["Semantic memory","Episodic memory","Echoic memory"],"Skills."],
+["c6","Remembering to take medicine at noon:","Prospective memory",["Retrospective memory","Episodic memory","Echoic memory"],"Future task."],
+["c6","Neural basis of learning: stronger firing after rapid stimulation:","Long-term potentiation",["Reuptake","Refractory period","Consolidation theory"],"LTP."],
+["c6","Baddeley's working memory part that holds sounds/words:","Phonological loop",["Visuospatial sketchpad","Central executive","Echoic store"],"Loop = sound."],
+["c6","Thinking about a word's MEANING leads to the best memory, according to:","Levels of processing (deep processing)",["Shallow processing","Atkinson-Shiffrin only","Maintenance rehearsal"],"Deep = meaning."],
+["c6","Grouping 6145551234 as 614-555-1234:","Chunking",["Method of loci","Spacing","Priming"],"Chunks."],
+["c6","Studying 30 min a day for a week beats 3 hours the night before:","Spacing effect",["Serial position effect","Testing effect","Self-reference effect"],"Distributed > massed."],
+["c6","Remembering the first and last items on a list best:","Serial position effect",["Spacing effect","Misinformation effect","Chunking"],"Primacy + recency."],
+["c6","Iconic memory is:","Visual sensory memory lasting a fraction of a second",["Auditory memory lasting 3–4 seconds","Long-term visual memory","Short-term memory for faces"],"Echoic = sound, 3–4 sec."],
+["c6","Miller's short-term memory capacity:","7 ± 2 items",["3 ± 1 items","15–30 items","Unlimited"],"Magic number 7."],
+["c6","Can't form NEW memories after an injury:","Anterograde amnesia",["Retrograde amnesia","Infantile amnesia","Source amnesia"],"Ahead."],
+["c6","After his hippocampus was removed, H.M. could still:","Learn new procedural skills",["Form new explicit memories","Remember new names","Recall recent events"],"Implicit memory intact."],
+["c6","A multiple-choice question tests:","Recognition",["Recall","Relearning","Priming"],"Fill-in-blank = recall."],
+["c6","Studying and testing in the same room helps because of:","Context-dependent memory",["State-dependent memory","Mood-congruent memory","Testing effect"],"Same PLACE."],
+["c6","Quizzing yourself beats rereading:","Testing effect",["Spacing effect","Primacy effect","Encoding failure"],"Retrieval practice."],
+["c6","Learning Spanish makes it harder to remember French you learned earlier:","Retroactive interference",["Proactive interference","Encoding failure","Decay"],"NEW blocks OLD."],
+["c6","Old locker combo keeps popping up when you try the new one:","Proactive interference",["Retroactive interference","Repression","Source amnesia"],"OLD blocks NEW."],
+["c6","Loftus: 'smashed' vs 'hit' changed speed estimates. This shows:","Misinformation effect",["Repression","Imagination inflation","Serial position"],"Misleading info after the event."],
+["c6","Ebbinghaus's forgetting curve shows:","Most forgetting happens soon after learning, then levels off",["Forgetting is steady over time","Nothing is forgotten in the first day","Memory improves with time"],"Fast drop, then flat."],
+["c6","Remembering a fact but not where you learned it:","Source amnesia",["Retrograde amnesia","Encoding failure","Proactive interference"],"Source misattribution."],
+["c7","Spearman's single factor underlying all mental abilities:","General intelligence (g)",["Multiple intelligences","Triarchic intelligence","Crystallized intelligence"],"g."],
+["c7","Sternberg's three intelligences:","Analytical, creative, practical",["Linguistic, spatial, musical","Fluid, crystallized, general","Verbal, math, social"],"Triarchic."],
+["c7","Increases with age; accumulated knowledge:","Crystallized intelligence",["Fluid intelligence","General intelligence","Practical intelligence"],"Crystals grow."],
+["c7","A 10-year-old with a mental age of 12 has an IQ of:","120",["83","100","112"],"12 ÷ 10 × 100 = 120."],
+["c7","Modern IQ tests have a mean of ___ and SD of ___:","100; 15",["100; 10","50; 15","120; 20"],"Normal distribution."],
+["c7","A test that predicts future ability (like the SAT):","Aptitude test",["Achievement test","Projective test","Reliability test"],"Achievement = what you've learned."],
+["c7","Getting the same score when retaking a test:","Reliability",["Validity","Standardization","Flynn effect"],"Consistent."],
+["c7","A test measures what it's supposed to measure:","Validity",["Reliability","Norming","Split-half"],"Accurate."],
+["c7","Average IQ scores have risen over the past century:","Flynn effect",["Stereotype threat","Regression to the mean","Stereotype lift"],"Flynn."],
+["c7","Worry about confirming a negative stereotype lowers performance:","Stereotype threat",["Stereotype lift","Fixed mindset","Confirmation bias"],"Threat ↓, lift ↑."],
+["c7","Believing abilities can grow through effort:","Growth mindset",["Fixed mindset","Fluid intelligence","Self-reference"],"Dweck."],
+["c7","First intelligence test, to find French kids needing help (mental age):","Alfred Binet",["Lewis Terman","David Wechsler","Charles Spearman"],"Terman made the Stanford-Binet."]
+];
+// [cat, statement, true/false, explanation]
+const TF=[
+["c0","A correlational study can prove that one variable causes another.",false,"False: only experiments show cause/effect."],
+["c0","Random assignment lets researchers draw cause-and-effect conclusions.",true,"True."],
+["c0","Random sampling and random assignment mean the same thing.",false,"False: sampling = who's in the study; assignment = which group."],
+["c0","In an AAQ, a general definition of 'informed consent' alone earns the ethics point.",false,"False: tie it to what the article says."],
+["c1","A correlation of −.75 is weaker than +.30.",false,"False: −.75 is stronger. Sign = direction."],
+["c1","Outliers affect the median more than the mean.",false,"False: they pull the MEAN."],
+["c1","About 95% of scores fall within 2 SD of the mean in a normal curve.",true,"True."],
+["c1","Statistical significance tells you how large an effect is.",false,"False: that's effect size."],
+["c1","Participants may withdraw from a study at any time without penalty.",true,"True."],
+["c2","Heritability tells you how much of one person's trait is due to genes.",false,"False: applies to group variation."],
+["c2","A neuron fires more strongly when the stimulus is stronger.",false,"False: it fires more OFTEN (all-or-none)."],
+["c2","The sympathetic nervous system slows digestion.",true,"True: fight or flight."],
+["c2","GABA is the main excitatory neurotransmitter.",false,"False: GABA = inhibitory; glutamate = excitatory."],
+["c2","Leptin signals fullness.",true,"True. Ghrelin = hunger."],
+["c3","The thalamus relays smell.",false,"False: smell skips the thalamus."],
+["c3","Information in the left visual field goes to the right hemisphere.",true,"True."],
+["c3","An MRI shows brain function; an fMRI shows only structure.",false,"False: reversed. fMRI = function (blood flow)."],
+["c4","REM periods get longer as the night goes on.",true,"True."],
+["c4","Sleepwalking usually happens during REM sleep.",false,"False: NREM-3."],
+["c4","Cones are concentrated in the fovea.",true,"True."],
+["c4","Frequency theory best explains high-pitched sounds.",false,"False: LOW pitches. Place = high."],
+["c5","Assimilation means changing a schema to fit new information.",false,"False: that's accommodation."],
+["c5","Heuristics are faster but more error-prone than algorithms.",true,"True."],
+["c6","Proactive interference is new learning disrupting old memories.",false,"False: that's retroactive."],
+["c6","Recognition is usually easier than recall.",true,"True: MC vs fill-in."],
+["c6","H.M. could still learn new motor skills after surgery.",true,"True: implicit memory intact."],
+["c6","Memory works like a video recorder that plays back exactly.",false,"False: memory is constructive."],
+["c7","Fluid intelligence tends to increase in later adulthood.",false,"False: fluid ↓, crystallized ↑."],
+["c7","A test can be reliable but not valid.",true,"True: a scale always 5 lb off."]
+];
+// [term, definition] → matching
+const MATCH=[
+["Independent variable","The factor the researcher manipulates"],
+["Dependent variable","The outcome that is measured"],
+["Operational definition","Exact procedure used to measure or manipulate a variable"],
+["Confounding variable","A factor other than the IV that could produce the effect"],
+["Random assignment","Placing participants in groups by chance"],
+["Placebo effect","Results caused by expectations alone"],
+["Double-blind","Neither participants nor staff know the condition"],
+["Debriefing","Explaining a study's true purpose afterward"],
+["Hindsight bias","\"I knew it all along\""],
+["Standard deviation","How much scores vary around the mean"],
+["Epigenetics","Environment affects gene expression without changing DNA"],
+["Myelin sheath","Fatty layer that speeds neural transmission"],
+["Action potential","Brief electrical charge traveling down the axon"],
+["Reuptake","Sending neuron reabsorbs extra neurotransmitter"],
+["Agonist","Mimics or increases a neurotransmitter's action"],
+["Antagonist","Blocks a neurotransmitter's action"],
+["Amygdala","Emotion, especially fear and aggression"],
+["Hippocampus","Processes explicit memories for storage"],
+["Corpus callosum","Band of fibers connecting the two hemispheres"],
+["Plasticity","Brain's ability to reorganize and build new pathways"],
+["Transduction","Converting stimulus energy into neural impulses"],
+["Sensory adaptation","Less sensitivity after constant stimulation"],
+["Schema","Mental framework that organizes information"],
+["Heuristic","Mental shortcut: fast but error-prone"],
+["Functional fixedness","Seeing things only in their usual function"],
+["Chunking","Organizing items into familiar, manageable units"],
+["Retroactive interference","New learning disrupts recall of old info"],
+["Proactive interference","Old learning disrupts recall of new info"],
+["Misinformation effect","Memory distorted by misleading info after the event"],
+["Metacognition","Thinking about your own thinking"],
+["Reliability","Test gives consistent results"],
+["Validity","Test measures what it's supposed to"]
+];
+const SIMPLE={};
+const VOC={};
+// ---------- build question objects ----------
+let uid=0;
+const QMC=MC.map(r=>({id:'m'+(uid++),c:r[0],q:r[1],a:r[2],w:r[3],e:r[4]}));
+const QTF=TF.map(r=>({id:'t'+(uid++),c:r[0],q:r[1],a:r[2]?'True':'False',w:[r[2]?'False':'True'],e:r[3],tf:true}));
+// Key terms as multiple choice: definition → pick the term
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const QV=MATCH.map((m,i)=>{
+  const w=mix(MATCH.map((_,j)=>j).filter(j=>j!==i)).slice(0,3).map(j=>MATCH[j][0]);
+  return {id:'v'+i,c:'c8',q:'Which term matches: “'+m[1]+'”?',a:m[0],w,e:m[0]+' = '+m[1]+'.'};
+});
+const ALL=[...QMC,...QTF,...QV];
+const byId=Object.fromEntries(ALL.map(q=>[q.id,q]));
+
+// ---------- storage ----------
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let missed=new Set(store.get('ps_missed',[]).filter(id=>byId[id]));
+const saveMissed=()=>store.set('ps_missed',[...missed]);
+
+// ---------- helpers ----------
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const show=id=>{['home','quiz','results','match','key'].forEach(s=>$(s).classList.toggle('hide',s!==id));$('homeBtn').style.display=id==='home'?'none':'block';window.scrollTo(0,0)};
+
+// ---------- home ----------
+function renderHome(){
+  $('topics').innerHTML=Object.entries(CATS).map(([k,v])=>{const n=ALL.filter(q=>q.c===k).length;return `<button class="chip" data-topic="${k}"><span style="color:${v.c}">●</span> ${v.n} <span style="color:var(--muted)">${n}</span></button>`}).join('');
+  $('missedTxt').textContent=missed.size?`${missed.size} saved question${missed.size>1?'s':''} you got wrong`:'Nothing missed yet. Play a round first.';
+  $('tfTxt').textContent=`${QTF.length} true/false traps`;
+  const best=store.get('ps_best',null);
+  $('homeStats').innerHTML=`<span>${ALL.length} questions: ${QTF.length} true/false · ${QMC.length+QV.length} multiple choice (${QV.length} vocab) · ${MATCH.length} matching terms</span>${best!=null?`<span>· Best Full Run: ${best}%</span>`:''}`;
+  show('home');
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>start(b.dataset.mode));
+$('topics').onclick=e=>{const b=e.target.closest('[data-topic]');if(b)start('topic',b.dataset.topic)};
+$('homeBtn').onclick=renderHome;
+
+// ---------- quiz engine ----------
+let Q=[],qi=0,answered=false,score=0,streak=0,bestStreak=0,results={},curMode='',curTopic=null,roundMissed=[];
+const MODE_NAMES={quick:'Quick 15',full:'Full Run',tf:'True / False',missed:'Drill My Misses',topic:'Topic',drill:'Drill: this round’s misses'};
+function start(mode,topic){
+  curMode=mode;curTopic=topic||null;
+  if(mode==='match')return startMatch();
+  if(mode==='key')return renderKey();
+  let pool;
+  if(mode==='quick')pool=shuffle(ALL).slice(0,15);
+  else if(mode==='full')pool=shuffle(ALL);
+  else if(mode==='tf')pool=shuffle(QTF);
+  else if(mode==='topic')pool=shuffle(ALL.filter(q=>q.c===topic));
+  else if(mode==='missed'){pool=shuffle([...missed].map(id=>byId[id]));if(!pool.length){alert('Nothing missed yet. Play a round first!');return}}
+  else if(mode==='drill')pool=shuffle(roundMissed.map(id=>byId[id]));
+  Q=pool;qi=0;score=0;streak=0;bestStreak=0;results={};roundMissed=[];
+  show('quiz');renderQ();
+}
+function renderQ(){
+  const q=Q[qi];answered=false;
+  $('qNum').textContent=`${qi+1}/${Q.length}`;
+  $('qBar').style.width=`${qi/Q.length*100}%`;
+  $('streak').textContent=streak>=2?`🔥 ${streak}`:'';
+  const cat=CATS[q.c];$('qTag').textContent=cat.n;$('qTag').style.cssText=`background:${cat.c}22;color:${cat.c}`;
+  $('qText').textContent=q.q;
+  const opts=q.tf?['True','False']:shuffle([q.a,...q.w]);
+  $('qOpts').innerHTML=opts.map((o,i)=>`<button class="opt" data-v="${esc(o)}"><span class="k">${i+1}</span><span>${esc(o)}</span></button>`).join('');
+  $('fb').style.display='none';$('nextBtn').disabled=true;$('nextBtn').textContent=qi===Q.length-1?'See results →':'Next →';
+  $('hintBtn').disabled=q.tf;$('hintBtn').style.visibility=q.tf?'hidden':'visible';
+}
+$('qOpts').onclick=e=>{const b=e.target.closest('.opt');if(b&&!b.disabled)choose(b)};
+function choose(btn){
+  if(answered)return;answered=true;const q=Q[qi];const ok=btn.dataset.v===q.a;
+  document.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if(o.dataset.v===q.a)o.classList.add('right')});
+  if(!ok)btn.classList.add('wrong');
+  const r=results[q.c]||(results[q.c]={ok:0,n:0});r.n++;
+  if(ok){score++;streak++;bestStreak=Math.max(bestStreak,streak);r.ok++;if(curMode==='missed'||curMode==='drill'){missed.delete(q.id);saveMissed()}}
+  else{streak=0;roundMissed.push(q.id);missed.add(q.id);saveMissed()}
+  $('streak').textContent=streak>=2?`🔥 ${streak}`:'';
+  const fb=$('fb');fb.className='fb'+(ok?'':' bad');const yp=(!ok&&VOC[q.c]&&SIMPLE[btn.dataset.v])?`<br><span style="color:var(--muted)">You picked <b>${esc(btn.dataset.v)}</b> = ${esc(SIMPLE[btn.dataset.v])}, which doesn't fit here.</span>`:'';fb.innerHTML=`<b>${ok?pick(['✅ Nailed it.','✅ Correct.','✅ Locked in.','✅ Yep.']):'❌ Answer: '+esc(q.a)}</b>${esc(q.e)}${yp}`;fb.style.display='block';
+  $('nextBtn').disabled=false;$('hintBtn').disabled=true;
+}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+$('hintBtn').onclick=()=>{if(answered)return;const q=Q[qi];const wrong=[...document.querySelectorAll('.opt')].filter(o=>o.dataset.v!==q.a&&!o.classList.contains('gone'));shuffle(wrong).slice(0,2).forEach(o=>{o.classList.add('gone');o.disabled=true});$('hintBtn').disabled=true};
+$('nextBtn').onclick=next;
+function next(){if(!answered)return;if(qi<Q.length-1){qi++;renderQ()}else finish()}
+function finish(){
+  const pct=Math.round(score/Q.length*100);
+  if(curMode==='full'){const b=store.get('ps_best',null);if(b==null||pct>b)store.set('ps_best',pct)}
+  $('rMode').textContent=(MODE_NAMES[curMode]||'')+(curTopic?': '+CATS[curTopic].n:'');
+  $('rScore').textContent=pct+'%';$('rScore').style.color=pct>=90?'var(--good)':pct>=70?'var(--gold)':'var(--bad)';
+  $('rLine').textContent=`${score}/${Q.length} correct · best streak ${bestStreak}${pct>=90?' · test-ready 🔥':pct>=70?' · close, drill your misses':' · keep going, drill your misses'}`;
+  const rows=Object.entries(results).map(([k,r])=>({k,...r,p:r.ok/r.n})).sort((a,b)=>a.p-b.p);
+  $('rCats').innerHTML=rows.map(r=>`<div class="cat"><span class="${r.p<.7?'weak':''}">${r.p<.7?'⚠️ ':''}${CATS[r.k].n}</span><div class="m"><i style="width:${r.p*100}%;background:${r.p>=.9?'var(--good)':r.p>=.7?'var(--gold)':'var(--bad)'}"></i></div><span>${r.ok}/${r.n}</span></div>`).join('');
+  $('rDrill').classList.toggle('hide',!roundMissed.length);
+  $('qBar').style.width='100%';show('results');
+}
+$('rDrill').onclick=()=>start('drill');
+$('rAgain').onclick=()=>start(curMode==='drill'?'missed':curMode,curTopic);
+$('rHome').onclick=renderHome;
+
+// ---------- matching ----------
+let mPool=[],mRound=0,mSel=null,mOk=0,mTries=0,mLeft=0;const PER=6;
+function startMatch(){mPool=shuffle(MATCH);mRound=0;mOk=0;mTries=0;show('match');matchRound()}
+function matchRound(){
+  const set=mPool.slice(mRound*PER,mRound*PER+PER);if(set.length<2){mPool=shuffle(MATCH);mRound=0;return matchRound()}
+  mLeft=set.length;mSel=null;
+  $('mRound').textContent=`Round ${mRound+1} of ${Math.ceil(mPool.length/PER)}`;$('mBar').style.width=`${mRound/Math.ceil(mPool.length/PER)*100}%`;
+  $('mTerms').innerHTML=shuffle(set).map(p=>`<button class="mi" data-t="${esc(p[0])}">${esc(p[0])}</button>`).join('');
+  $('mDefs').innerHTML=shuffle(set).map(p=>`<button class="mi" data-d="${esc(p[0])}">${esc(p[1])}</button>`).join('');
+  $('mNext').classList.add('hide');$('mMsg').textContent='';updM();
+}
+const updM=()=>{$('mScore').textContent=mTries?`${Math.round(mOk/mTries*100)}%`:''};
+$('mTerms').onclick=e=>{const b=e.target.closest('.mi');if(!b||b.classList.contains('done'))return;document.querySelectorAll('#mTerms .mi').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');mSel=b};
+$('mDefs').onclick=e=>{const b=e.target.closest('.mi');if(!b||b.classList.contains('done'))return;if(!mSel){$('mMsg').textContent='Tap a term first.';return}
+  mTries++;if(b.dataset.d===mSel.dataset.t){mOk++;b.classList.add('done');mSel.classList.remove('sel');mSel.classList.add('done');mSel=null;mLeft--;$('mMsg').textContent='';
+    if(!mLeft){const last=(mRound+1)*PER>=mPool.length;$('mMsg').textContent=last?`Done! ${Math.round(mOk/mTries*100)}% first-try accuracy.`:'Round done ✅';$('mNext').textContent=last?'↻ Play again':'Next round →';$('mNext').classList.remove('hide')}}
+  else{b.classList.add('no');setTimeout(()=>b.classList.remove('no'),350)}updM()};
+$('mNext').onclick=()=>{if((mRound+1)*PER>=mPool.length)return startMatch();mRound++;matchRound()};
+
+// ---------- answer key ----------
+function renderKey(){show('key');$('kSearch').value='';drawKey('');}
+function drawKey(f){f=f.toLowerCase();let h='';
+  Object.entries(CATS).forEach(([k,v])=>{const list=ALL.filter(q=>q.c===k&&(!f||(q.q+' '+q.a+' '+q.e).toLowerCase().includes(f)));    if(!list.length)return;h+=`<h2 style="color:${v.c};margin-top:${h?'22px':'0'}">${v.n}</h2>`+list.map(q=>`<div class="kq">${q.tf?'T/F: ':''}${esc(q.q)}<br><span class="a">→ ${esc(q.a)}</span> <span class="e">${esc(q.e)}</span></div>`).join('')});
+  const mt=MATCH.filter(p=>!f||(p[0]+' '+p[1]).toLowerCase().includes(f));
+  if(mt.length)h+=`<h2 style="margin-top:22px">Key terms matching</h2>`+mt.map(p=>`<div class="kq"><span class="a">${esc(p[0])}</span> = ${esc(p[1])}</div>`).join('');
+  $('kList').innerHTML=h||'<p style="color:var(--muted)">No matches.</p>'}
+$('kSearch').oninput=e=>drawKey(e.target.value);
+
+// ---------- keyboard ----------
+document.addEventListener('keydown',e=>{if($('quiz').classList.contains('hide'))return;if(e.target.tagName==='INPUT')return;
+  const n=parseInt(e.key,10);if(n>=1&&n<=4){const b=document.querySelectorAll('.opt')[n-1];if(b&&!b.disabled)choose(b)}
+  else if(e.key==='Enter'||e.key===' '||e.code==='Space'){e.preventDefault();next()}
+  else if(e.key==='h'||e.key==='H')$('hintBtn').click();
+  else if(!answered&&Q[qi]&&Q[qi].tf&&(e.key==='t'||e.key==='f'||e.key==='T'||e.key==='F')){const b=document.querySelector(`.opt[data-v="${/t/i.test(e.key)?'True':'False'}"]`);if(b)choose(b)}});
+
+renderHome();
+</script>
+</body>
+</html>

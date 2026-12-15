@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AP Psych — Review Guide Key</title><meta name="robots" content="noindex">
+<style>
+:root{--bg:#0d1017;--card:#161b26;--card2:#1d2433;--line:#2a3347;--ink:#eef2f8;--muted:#9aa6bd;--accent:#ff8a3d;--good:#3ddc84}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}.wrap{max-width:820px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px}header h1{font-size:22px;margin:0}.sub{color:var(--muted);font-size:13px}
+.back{margin-left:auto;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;color:inherit;text-decoration:none;white-space:nowrap}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tools input{flex:1;min-width:180px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:inherit;font-size:16px}
+.t{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 14px}.t.on{border-color:var(--accent);color:var(--accent)}
+.u{font-size:13px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin:22px 0 6px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:10px}.sec h2{font-size:16px;margin:0 0 6px}
+.it{display:flex;gap:10px;padding:4px 0;border-top:1px solid #1f2636}.it:first-of-type{border-top:0}.n{color:var(--muted);min-width:24px;text-align:right}
+.a{color:var(--good);font-weight:650}.hide .a{background:#2b3448;color:transparent;border-radius:6px;cursor:pointer;user-select:none}.hide .a.show{background:none;color:var(--good)}
+</style></head><body><div class="wrap">
+<header><div><h1>📝 Review Guide Key</h1><div class="sub">Answers for every blank in your teacher's "Semester Review: Recall Study Guide," same numbering</div></div><a class="back" href="./">🎮 Game</a></header>
+<div class="tools"><input id="q" placeholder="Search answers (e.g. dopamine)" autocomplete="off"><button class="t" id="hideBtn">🙈 Quiz mode: hide answers</button></div>
+<div id="out"></div></div>
+<script>
+const KEY=[
+["UNIT 0","0.1 Scientific Attitude, Critical Thinking & History",["behavior; mental processes","skepticism; humility","Critical thinking","Wilhelm Wundt","structuralism; introspection","functionalism","behaviorism","Mary Whiton Calkins; Margaret Floy Washburn","biological","evolutionary","psychodynamic","behavioral","cognitive","humanistic","social-cultural (sociocultural)","biopsychosocial","educational; clinical"]],
+["UNIT 0","0.2 The Need for Psychological Science",["Hindsight bias","Overconfidence","Confirmation bias","illusory correlations","scientific method"]],
+["UNIT 0","0.3 The Scientific Method",["theory","hypothesis","falsifiable","operational definition","replication","peer review","meta-analysis","quantitative; qualitative","Likert"]],
+["UNIT 0","0.4 Research Methods",["case study; generalize","Naturalistic observation","survey","wording effects","social desirability bias","population; sample","random sample; representative","convenience; sampling bias","correlation","correlation coefficient; −1.00; +1.00","positive; negative","weaker; direction","scatterplot","causation; third (confounding) variable","experiment","independent variable; dependent variable","confounding variable","experimental group; control group","Random assignment","placebo effect","single-blind; double-blind","experimenter bias","quasi-experimental","longitudinal; cross-sectional"]],
+["UNIT 0","0.5 Ethics in Research",["Institutional Review Board","Informed consent","assent","harm; confidential","withdraw","debriefed","American Psychological Association","pain"]],
+["UNIT 0","0.6 Statistical Reasoning",["Descriptive; inferential","mean; median; mode","outliers; mean","positively; greater","negatively","bimodal","range","standard deviation","normal curve; 68; 95; 99.7","percentile rank","Regression toward the mean","statistically significant; p < .05","Effect size"]],
+["UNIT 1","1.1 Heredity and Environment",["nature–nurture","Heredity","natural selection","Evolutionary psychology","Identical; fraternal","genes (heredity)","Adoption","Heritability; groups","Epigenetics","eugenics"]],
+["UNIT 1","1.2 Overview of the Nervous System",["central nervous system; spinal cord","peripheral nervous system","somatic","autonomic","sympathetic","parasympathetic","reflex; spinal cord"]],
+["UNIT 1","1.3 The Neuron, Neural Firing & Chemical Messengers",["neuron","Glial cells","Dendrites; axon","myelin sheath","multiple sclerosis; myasthenia gravis","Sensory; motor; interneurons","resting potential","threshold; action potential","depolarization; sodium","refractory period","all-or-none","often (frequently)","synapse","Neurotransmitters; receptor","Reuptake","Excitatory; inhibitory","Acetylcholine; Alzheimer's","Dopamine; Parkinson's; schizophrenia","Serotonin; depression","Norepinephrine","GABA; inhibitory; glutamate; excitatory","Endorphins","Substance P","endocrine; bloodstream","adrenal; adrenaline","Leptin; ghrelin","Melatonin","Oxytocin","pituitary; hypothalamus","agonist; antagonist","reuptake inhibitor","Psychoactive","Depressants","Stimulants","Hallucinogens","Opioids","Tolerance","Withdrawal","Addiction"]],
+["UNIT 1","1.4 The Brain",["brainstem; medulla","reticular formation","cerebellum; procedural","thalamus; smell","limbic system","hypothalamus","hippocampus","amygdala","cerebral cortex","frontal","prefrontal cortex; Phineas Gage","motor cortex","parietal; somatosensory cortex","occipital","temporal; auditory cortex","Association areas","Broca's area; production (expression)","Wernicke's area; comprehension (reception)","corpus callosum","split-brain; epilepsy (seizures)","right; left","Hemispheric specialization","Plasticity","lesion","EEG","fMRI","PET"]],
+["UNIT 1","1.5 Sleep and Consciousness",["Consciousness","circadian rhythm","jet lag; shift work","NREM-1; hypnagogic","NREM-2; spindles","NREM-3; delta","REM; paradoxical","90; longer","REM rebound","memory consolidation (memory)","activation-synthesis","consolidation (information-processing)","Insomnia","Narcolepsy","Sleep apnea","REM sleep behavior disorder","Somnambulism; 3"]],
+["UNIT 1","1.6 Sensation",["Sensation; perception","Transduction","absolute threshold; 50","difference threshold","Weber's law; percentage (proportion)","Signal detection theory","Sensory adaptation","Sensory interaction","synesthesia","cornea; pupil; lens; accommodation","retina","Rods; night","Cones; fovea","optic nerve; blind spot","farsightedness (hyperopia)","trichromatic; red; green; blue","opponent-process; afterimages","red; green","prosopagnosia","blindsight","frequency; amplitude","cochlea; hair cells","Place; high","Frequency; low","volley","intense (louder)","Conduction","Sensorineural","Gustation; umami","Olfaction; thalamus","gate-control","Kinesthesis","vestibular; semicircular canals"]],
+["UNIT 2","2.1 Perception",["Bottom-up","Top-down","schema","perceptual set","context; culture","Gestalt","figure-ground","proximity; similarity","Closure","Selective attention","cocktail party effect","Inattentional blindness","Change blindness","Depth perception","Binocular; monocular","Retinal disparity","Convergence","relative size","interposition","relative clarity","texture gradient","linear perspective","Perceptual constancy","phi phenomenon","Stroboscopic"]],
+["UNIT 2","2.2 Thinking, Problem-Solving, Judgments & Decisions",["Cognition","Executive functions","concept","prototype","Assimilation; accommodation","algorithm","heuristic","representativeness","availability","mental set","Functional fixedness","Priming","Framing","gambler's fallacy","sunk-cost fallacy","Belief perseverance","Creativity","Divergent; convergent"]],
+["UNIT 2","2.3 Introduction to Memory",["Memory","Encoding; storage; retrieval","Explicit","Episodic; semantic","Implicit","Procedural","Prospective","Long-term potentiation","Atkinson-Shiffrin","attention; encoding","Working memory","central executive","phonological loop","visuospatial sketchpad","levels of processing","Shallow; deep"]],
+["UNIT 2","2.4 Encoding Memories",["Automatic","Effortful","Mnemonic","method of loci","Chunking","categories; hierarchies","spacing; massed","serial position","primacy; recency","Maintenance; elaborative","self-reference"]],
+["UNIT 2","2.5 Storing Memories",["Sensory","Iconic","Echoic","15; 30","7; 2","unlimited","Memory consolidation; sleep","Autobiographical","infantile amnesia","Anterograde; retrograde","Alzheimer's","explicit; hippocampus; procedural (implicit)","cerebellum; amygdala"]],
+["UNIT 2","2.6 Retrieving Memories",["Recall","Recognition","Relearning","retrieval cue","Context-dependent","State-dependent","Mood-congruent","testing effect","Metacognition"]],
+["UNIT 2","2.7 Forgetting and Other Memory Challenges",["Ebbinghaus; forgetting curve","Encoding failure","Storage decay","Retrieval failure; tip-of-the-tongue","Proactive","Retroactive","repression","misinformation effect","Loftus","Imagination inflation","Source amnesia","constructive"]],
+["UNIT 2","2.8 Intelligence and Achievement",["Intelligence","general intelligence; g","Gardner; multiple intelligences","triarchic","Fluid","Crystallized","Psychometrics","Binet; mental age","mental age; chronological age","WAIS","achievement; aptitude","Standardization","100; 15","Reliability; test-retest","Validity","Predictive","Construct","Flynn effect","Stereotype threat","Stereotype lift","eugenics","growth; fixed","Intellectual disability"]]
+];
+
+const out=document.getElementById('out'),q=document.getElementById('q'),hb=document.getElementById('hideBtn');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function draw(){const f=q.value.toLowerCase().trim();let h='',lastU='';
+ KEY.forEach(([u,t,arr])=>{const items=arr.map((a,i)=>[i+1,a]).filter(([n,a])=>!f||a.toLowerCase().includes(f)||t.toLowerCase().includes(f));if(!items.length)return;
+  if(u!==lastU){h+=`<div class="u">${u}</div>`;lastU=u}
+  h+=`<div class="sec"><h2>${esc(t)}</h2>`+items.map(([n,a])=>`<div class="it"><span class="n">${n}.</span><span class="a">${esc(a)}</span></div>`).join('')+`</div>`});
+ out.innerHTML=h||'<p class="sub">No matches.</p>'}
+q.oninput=draw;hb.onclick=()=>{const on=document.body.classList.toggle('hide');hb.classList.toggle('on',on);hb.textContent=on?'👀 Show all answers':'🙈 Quiz mode: hide answers'};
+out.onclick=e=>{const a=e.target.closest('.a');if(a&&document.body.classList.contains('hide'))a.classList.toggle('show')};
+draw();
+</script></body></html>
