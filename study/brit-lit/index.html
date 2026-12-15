@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Brit Lit Final Review</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#0d1017;--card:#161b26;--card2:#1d2433;--line:#2a3347;--ink:#eef2f8;--muted:#9aa6bd;--good:#3ddc84;--bad:#ff6b6b;--gold:#ffcc4d;--accent:#ff8a3d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:820px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+header h1{font-size:22px;margin:0;letter-spacing:.2px}
+header .sub{color:var(--muted);font-size:13px}
+.home-btn{margin-left:auto;white-space:nowrap;flex:none;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.mode{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;transition:transform .08s,border-color .15s}
+.mode:hover{border-color:var(--accent);transform:translateY(-1px)}
+.mode b{display:block;font-size:17px;margin-bottom:4px}
+.mode span{color:var(--muted);font-size:13.5px}
+.mode .em{font-size:22px;display:block;margin-bottom:6px}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:26px 0 10px}
+.topics{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px}
+.chip:hover{border-color:var(--accent)}
+.stat-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;color:var(--muted);font-size:13.5px}
+/* quiz */
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px;color:var(--muted)}
+.bar{flex:1;height:8px;background:var(--card2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));width:0;transition:width .25s}
+.streak{color:var(--gold);font-weight:700;min-width:54px;text-align:right}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:999px;margin-bottom:10px}
+.q{font-size:19px;font-weight:650;margin:0 0 14px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;font-size:16px}
+.opt:hover:not(:disabled){border-color:#55648a}
+.opt .k{flex:none;width:24px;height:24px;border-radius:7px;background:#2b3448;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--muted)}
+.opt.right{border-color:var(--good);background:rgba(61,220,132,.12)}
+.opt.wrong{border-color:var(--bad);background:rgba(255,107,107,.12)}
+.opt.gone{opacity:.25}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;padding:13px 15px;border-radius:12px;background:var(--card2);border-left:4px solid var(--good);display:none}
+.fb.bad{border-left-color:var(--bad)}
+.fb b{display:block;margin-bottom:3px}
+.row{display:flex;gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--accent);color:#1a0f05;border:0;border-radius:12px;padding:12px 20px;font-weight:750;font-size:16px}
+.btn.ghost{background:var(--card2);color:var(--ink);border:1px solid var(--line);font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+.keys{color:var(--muted);font-size:12.5px;margin-left:auto}
+/* results */
+.big{font-size:52px;font-weight:800;line-height:1;margin:4px 0}
+.cat{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.cat .m{height:9px;background:var(--card2);border-radius:99px;overflow:hidden}
+.cat .m i{display:block;height:100%}
+.weak{color:var(--bad);font-weight:700}
+/* matching */
+.mgrid{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.mcol{display:grid;gap:8px;align-content:start}
+.mi{text-align:left;background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-size:14.5px;min-height:46px}
+.mi.sel{border-color:var(--gold);background:rgba(255,204,77,.1)}
+.mi.done{border-color:var(--good);background:rgba(61,220,132,.1);opacity:.55;cursor:default}
+.mi.no{border-color:var(--bad);animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+/* key */
+input.search{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);font-size:16px;margin-bottom:12px}
+.kq{padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.kq .a{color:var(--good);font-weight:650}
+.kq .e{color:var(--muted);font-size:13px}
+.hide{display:none!important}
+@media (max-width:560px){header h1{font-size:19px}header .sub{font-size:12px}.q{font-size:17.5px}.cat{grid-template-columns:105px 1fr 52px}.keys{display:none}.mgrid{grid-template-columns:1fr 1.4fr}.mi{font-size:13.5px;padding:9px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>📖 Brit Lit Final Review</h1><div class="sub">Dr. Cody · Semester 1 · WH, Bisclavret, Chaucer, Macbeth + Vocab 8</div></div>
+  <button class="home-btn" id="homeBtn">⌂ Menu</button>
+</header>
+
+<!-- HOME -->
+<section id="home">
+  <div class="grid">
+    <button class="mode" data-mode="quick"><span class="em">⚡</span><b>Quick 15</b><span>15 random questions from every topic</span></button>
+    <button class="mode" data-mode="full"><span class="em">🏁</span><b>Full Run</b><span>Every question, shuffled</span></button>
+    <button class="mode" data-mode="match"><span class="em">🧩</span><b>Matching</b><span>Vocab 8: tap a word, then its book definition</span></button>
+    <button class="mode" data-mode="tf"><span class="em">✅</span><b>True / False</b><span id="tfTxt">True/false traps</span></button>
+    <button class="mode" data-mode="missed" id="missedBtn"><span class="em">🎯</span><b>Drill My Misses</b><span id="missedTxt">Questions you got wrong (saved)</span></button>
+    <button class="mode" data-mode="key"><span class="em">📖</span><b>Answer Key</b><span>Search every question + answer</span></button>
+  </div>
+  <h2>Pick a topic</h2>
+  <div class="topics" id="topics"></div>
+  <div class="stat-row" id="homeStats"></div>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz" class="hide">
+  <div class="top"><span id="qNum">1/15</span><div class="bar"><i id="qBar"></i></div><span class="streak" id="streak"></span></div>
+  <div class="card">
+    <span class="tag" id="qTag"></span>
+    <p class="q" id="qText"></p>
+    <div class="opts" id="qOpts"></div>
+    <div class="fb" id="fb"></div>
+    <div class="row">
+      <button class="btn ghost" id="hintBtn">💡 50/50</button>
+      <button class="btn" id="nextBtn" disabled>Next →</button>
+      <span class="keys">1–4 answer · T/F · Enter next · H 50/50</span>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section id="results" class="hide">
+  <div class="card">
+    <div class="sub" id="rMode"></div>
+    <div class="big" id="rScore"></div>
+    <div id="rLine" style="color:var(--muted)"></div>
+    <h2>By topic</h2>
+    <div id="rCats"></div>
+    <div class="row">
+      <button class="btn" id="rDrill">🎯 Drill the ones I missed</button>
+      <button class="btn ghost" id="rAgain">↻ Same mode again</button>
+      <button class="btn ghost" id="rHome">⌂ Menu</button>
+    </div>
+  </div>
+</section>
+
+<!-- MATCHING -->
+<section id="match" class="hide">
+  <div class="top"><span id="mRound">Round 1</span><div class="bar"><i id="mBar"></i></div><span class="streak" id="mScore"></span></div>
+  <div class="card">
+    <p class="q" style="font-size:16px">Tap a term, then tap the definition that goes with it.</p>
+    <div class="mgrid"><div class="mcol" id="mTerms"></div><div class="mcol" id="mDefs"></div></div>
+    <div class="row"><button class="btn hide" id="mNext">Next round →</button><span id="mMsg" style="color:var(--muted)"></span></div>
+  </div>
+</section>
+
+<!-- KEY -->
+<section id="key" class="hide">
+  <input class="search" id="kSearch" placeholder="Search (e.g. Hecate, Linton, harbinger)" autocomplete="off">
+  <div class="card" id="kList"></div>
+</section>
+</div>
+
+<script>
+const CATS={
+ c1:{n:"🌩️ Wuthering Heights",c:"#4ea8ff"},
+ c2:{n:"🐺 Bisclavret",c:"#b388ff"},
+ c3:{n:"👩 Wife of Bath + Canterbury",c:"#ff9f43"},
+ c4:{n:"💰 Pardoner's Tale",c:"#ffcc4d"},
+ c5:{n:"🗡️ Macbeth",c:"#ff6b6b"},
+ c6:{n:"📘 Vocab: Definitions",c:"#3ddc84"},
+ c7:{n:"✅ Vocab: Choosing the Right Word",c:"#2ec4b6"},
+ c8:{n:"🔁 Vocab: Synonyms + Antonyms",c:"#f78fb3"},
+ c9:{n:"✏️ Vocab: Completing the Sentence",c:"#a3e635"}
+};
+// [cat, question, correct, [wrong x3], explanation]
+const MC=[
+// ---------- WUTHERING HEIGHTS ----------
+["c1","Who tells most of the story in Wuthering Heights?","Nelly Dean",["Lockwood","Catherine","Joseph"],"Frame narrative: Lockwood writes it down, but Nelly tells most of it."],
+["c1","In Ch. 9, what does Heathcliff overhear before he leaves?","That marrying him would “degrade” Catherine",["“I am Heathcliff”","That Catherine loves him more than Edgar","That Catherine plans to run away with him"],"He leaves before she says “I am Heathcliff.” 🧠 He hears “beneath me,” misses “part of me.”"],
+["c1","Who signed the will that left everything to Heathcliff?","Linton Heathcliff",["Cathy","Edgar","Hareton"],"Linton was threatened/coaxed into signing. Cathy was forced to MARRY Linton. (Quizlet gets this backwards.)"],
+["c1","Who did Heathcliff force Cathy to marry?","Linton Heathcliff",["Hareton","Lockwood","Edgar"],"He wanted Thrushcross Grange through his son."],
+["c1","What name does the ghost at the window give?","Catherine Linton",["Catherine Earnshaw","Catherine Heathcliff","Cathy Earnshaw"],"Trap: the ghost says “Catherine Linton.”"],
+["c1","Where does Lockwood find the three Catherine names scratched (Ch. 3)?","On the window ledge",["On the bedpost","Inside a Bible cover","On Catherine's grave"],"Earnshaw / Heathcliff / Linton on the window ledge. 🧠 Cathy lives them in reverse."],
+["c1","Why is Lockwood at Wuthering Heights at the start?","He's the Grange's new tenant visiting his landlord",["He came to sign the lease for the Grange","He's Heathcliff's long-lost nephew","He's the doctor treating Hareton"],"Trap: he is ALREADY the tenant. The Quizlet says “to arrange the lease” (misleading)."],
+["c1","Who keeps Hareton uneducated on purpose?","Heathcliff",["Hindley","Edgar","Joseph"],"Hindley did it to Heathcliff → Heathcliff does it to Hareton. 🧠 Education cycle."],
+["c1","What ends the cycle of abuse at the end of the novel?","Cathy teaching Hareton to read",["Edgar's new will","Lockwood buying the Heights","Nelly's confession"],"Love + education win the 2nd time around."],
+["c1","Emily Brontë's pen name was…","Ellis Bell",["Currer Bell","Acton Bell","George Eliot"],"🧠 Same first letter: Charlotte/Currer, Emily/Ellis, Anne/Acton."],
+["c1","Which house stands for wildness and passion?","Wuthering Heights",["Thrushcross Grange","Haworth Parsonage","The Tabard Inn"],"Heights = wild 🌩️ | Grange = class/order 🏛️"],
+["c1","Which character is the Byronic hero?","Heathcliff",["Edgar Linton","Lockwood","Hareton"],"Dark, brooding, rebellious antihero."],
+["c1","What does Heathcliff do with Catherine's locket?","Swaps Edgar's hair for his own",["Buries it with Edgar","Gives it to Cathy","Throws it on the moors"],"Victorian hair = mourning keepsake."],
+["c1","Before he died, what did Edgar want to do with his will?","Put Cathy's money in a trust",["Leave everything to Heathcliff","Give the Grange to Nelly","Disinherit Cathy"],"The bribed lawyer, Mr. Green, came too late."],
+["c1","How does Catherine end up staying 5 weeks at Thrushcross Grange?","A bulldog bites her",["A snowstorm traps her","Hindley sends her away","She runs away from Heathcliff"],"She comes back “ladylike,” and Heathcliff feels humiliated."],
+["c1","“The sublime” means nature that is…","Beautiful AND terrifying",["Calm and peaceful","Ugly and boring","Man-made and orderly"],"A Romantic/Gothic idea: the moors."],
+["c1","Who dies FIRST?","Catherine",["Hindley","Isabella","Edgar"],"Catherine (16) → Hindley (17) → Isabella (19) → Edgar (28) → Linton (30) → Heathcliff (34)."],
+["c1","Who says “I am Heathcliff”?","Catherine",["Isabella","Cathy","Nelly"],"She means they share one soul."],
+// ---------- BISCLAVRET ----------
+["c2","Who actually steals Bisclavret's clothes?","A knight the wife sends",["The wife herself","The king","A servant boy"],"Trap: the wife sends the KNIGHT (Quizlet says the wife stole them)."],
+["c2","Why are the clothes so important?","Without them he can't turn back into a man",["They are magic armor","They belong to the king","They hide his treasure"],"🧠 Clothes = humanity/identity."],
+["c2","What does the wolf do to the wife?","Bites off her nose",["Kills her","Steals her clothes","Forgives her"],"🧠 “Steal his clothes → lose your nose.”"],
+["c2","Why won't Bisclavret change back in front of the court?","Shame",["The moon isn't full","The magic needs a forest","He's angry at the king"],"He changes alone in the king's bedroom."],
+["c2","What is a lai?","A short romance poem",["A long war epic","A sermon story","A stage play"],"Marie de France, 1100s."],
+["c2","What is the Norman word for werewolf?","Garwaf",["Bisclavret","Lycan","Grendel"],"Bisclavret = the Breton word."],
+["c2","How does the wolf win the king's mercy?","Kisses the king's foot",["Brings him a deer","Howls a warning","Fights off bandits"],"The king keeps him; he's gentle with everyone."],
+["c2","What happens to the wife and the knight at the end?","They're exiled",["They're executed","They become wolves","They're forgiven"],"And women in her family are born without noses."],
+// ---------- WIFE OF BATH + CANTERBURY ----------
+["c3","What do women want most, according to the hag?","Sovereignty (control over husbands)",["Wealth","Beauty","Flattery"],"🟥 Sovereignty = maistrie."],
+["c3","The Wife of Bath's main argument in her prologue is…","Experience beats authority",["Church authority beats experience","Women should obey husbands","Marriage should be avoided"],"She uses her 5 marriages as proof."],
+["c3","How many husbands has she had?","5",["3","4","6"],"And she's looking for #6."],
+["c3","How did the Wife of Bath go deaf in one ear?","Jankyn hit her after she ripped his book",["An illness in childhood","She fell off her horse","Old age"],"He then burned the book and gave her control."],
+["c3","What was Jankyn's book about?","Wicked wives",["Saints' lives","Pilgrimages","Medicine"],"She ripped pages out of it."],
+["c3","What crime does the knight commit?","Rapes a maiden",["Steals the queen's horse","Kills another knight","Insults King Arthur"],"He's sentenced to death until the queen steps in."],
+["c3","How long does the knight get to find the answer?","1 year and a day",["1 month","3 days","7 years"],""],
+["c3","According to the hag, true gentility comes from…","Good actions, not rich birth",["Noble blood","Wealth","Beauty"],"Her wedding-night lecture."],
+["c3","What happens when the knight lets the hag choose?","She becomes young, beautiful AND faithful",["She stays old but rich","She disappears","He loses his life"],"🧠 “Let her choose → you win both.”"],
+["c3","Who sets up the storytelling contest? (extra)","The Host, Harry Bailly",["The Knight","The Pardoner","The Wife of Bath"],"At the Tabard Inn; prize = free supper."],
+["c3","The Canterbury Tales is written in…","Middle English",["Old English","Modern English","Latin"],"Old = Beowulf, Middle = Chaucer, Modern = Shakespeare."],
+// ---------- PARDONER ----------
+["c4","“Radix malorum est cupiditas” means…","Greed is the root of all evil",["Pride comes before a fall","Death comes for everyone","Money buys forgiveness"],"His one sermon theme, which he preaches to get money."],
+["c4","What is an exemplum?","A short moral story used in a sermon",["A fake relic","A type of pardon","A long poem"],"The Pardoner's Tale is one."],
+["c4","Where is the Pardoner's Tale set?","Flanders",["London","Canterbury","Scotland"],"In a tavern."],
+["c4","What do the three rioters set out to do?","Kill Death",["Rob the old man","Find gold","Go on a pilgrimage"],"Death = the plague that killed their friend."],
+["c4","What do the rioters find under the oak tree?","About 8 bushels of gold",["Death's body","Fake relics","A poisoned cup"],"And they forget about Death."],
+["c4","How does the youngest rioter betray the other two?","Poisons the wine",["Stabs them","Runs off with the gold","Turns them in"],"Both sides betray: the older two plan to stab him."],
+["c4","How do the two older rioters betray the youngest?","Stab him when he returns",["Poison his food","Leave him in Flanders","Hide the gold"],"Then they drink the poisoned wine. All die."],
+["c4","Who makes the Host and the Pardoner make peace?","The Knight",["The Wife of Bath","Chaucer","The Miller"],"After the Host insults the Pardoner."],
+["c4","The rioters hunt Death and find gold that kills them. This is…","Situational irony",["Dramatic irony","An aside","Alliteration"],"The opposite of what you'd expect happens."],
+["c4","What does the Pardoner try to do right after his tale?","Sell fake relics to the pilgrims",["Ask for forgiveness","Leave the pilgrimage","Tell a second tale"],"The Host gets furious."],
+// ---------- MACBETH ----------
+["c5","What order do the witches' titles for Macbeth come in?","Glamis, Cawdor, King",["Cawdor, Glamis, King","King, Cawdor, Glamis","Glamis, King, Cawdor"],"🧠 G-C-K."],
+["c5","Who says “Fair is foul, and foul is fair”?","The witches",["Macbeth","Lady Macbeth","Banquo"],"Macbeth's first line echoes it: “So foul and fair a day.”"],
+["c5","Lady Macbeth says ___ is “too full o' th' milk of human kindness.”","Macbeth",["Duncan","Banquo","Malcolm"],"She's worried MACBETH is too kind to kill."],
+["c5","Who says “There's daggers in men's smiles”?","Donalbain",["Malcolm","Macduff","Banquo"],"Right before he flees to Ireland."],
+["c5","Who escapes when Banquo is murdered?","Fleance",["Donalbain","Macduff's son","Seyton"],"So the prophecy about Banquo's sons stays alive."],
+["c5","Where does Banquo's ghost sit?","In Macbeth's chair",["At the head of the stairs","Beside Lady Macbeth","On the throne in the hall"],"Only Macbeth can see it."],
+["c5","Who plans to give Macbeth false confidence in Act 3.5?","Hecate",["Lady Macbeth","The 1st witch","Seyton"],"“Security is mortals' chiefest enemy.” (Quizlet wrongly says Lady Macbeth.)"],
+["c5","What does the armed head tell Macbeth?","Beware Macduff",["Beware Banquo","None of woman born can harm him","He's safe until Birnam Wood moves"],"🧠 A-B-C-K: Armed, Bloody, Crowned, Kings."],
+["c5","What does the bloody child say?","None of woman born shall harm Macbeth",["Beware Macduff","Banquo's line will rule","Sleep no more"],"Macduff was “untimely ripped” (C-section)."],
+["c5","How does Birnam Wood “come to Dunsinane”?","Soldiers carry cut branches (5.4)",["A storm blows the trees","The witches move it by magic","Macbeth burns the forest"],"Malcolm's camouflage order."],
+["c5","Who says “The queen, my lord, is dead”?","Seyton",["Macduff","The Doctor","Malcolm"],"Then Macbeth gives the “Tomorrow, and tomorrow” speech."],
+["c5","Who says Macbeth's title hangs “like a giant's robe upon a dwarfish thief”?","Angus",["Lennox","Ross","Malcolm"],"Act 5.2."],
+["c5","“Dispute it like a man” is said by ___ to Macduff.","Malcolm",["Ross","Lady Macduff","Banquo"],"Macduff answers: “I must also feel it as a man.”"],
+["c5","Who kills Duncan's guards?","Macbeth",["Lady Macbeth","The hired murderers","Macduff"],"Hired murderers kill Banquo and Macduff's family."],
+["c5","Who says “What's done is done” (3.2)?","Lady Macbeth",["Macbeth","Banquo","Hecate"],"She also says “What's done cannot be undone” (5.1)."],
+["c5","How is Macbeth different from Shakespeare's other tragedies?","It's his shortest",["It's his first","It's a comedy","It's set in England"],"Trap: your notes said “first” ❌."],
+["c5","Who calls himself the gatekeeper of “hell gate”?","The Porter",["Seyton","Banquo","Hecate"],"Comic relief right after the murder."],
+["c5","Equivocation means…","Saying something true but misleading",["Telling a flat-out lie","Speaking alone onstage","Mixing up names"],"The witches' prophecies are true but trick Macbeth."],
+["c5","In the PLAY (not the class audio), what happens to Fleance?","He simply escapes",["The 3rd murderer lets him go","He is drowned","He is captured"],"The audio added the 3rd murderer letting him go."],
+["c5","How does Lady Macbeth die?","Offstage; suicide is only suggested",["Macduff kills her onstage","She is poisoned by Hecate","She dies in the banquet scene"],"Malcolm: “as 'tis thought, by self and violent hands.”"],
+["c5","Who says “Turn, hellhound, turn!”?","Macduff",["Malcolm","Young Siward","Banquo's ghost"],"Act 5 showdown; class audio Part 4."],
+["c5","Lady Macbeth's “a little water clears us of this deed” turns into what line in Act 5?","“Out, damned spot!”",["“Sleep no more!”","“Blood will have blood”","“Double, double toil and trouble”"],"Her guilt finally catches up with her."],
+
+// ---------- VOCAB: CHOOSING THE RIGHT WORD (book sentences) ----------
+["c7","So strong is my ___ with the poems of Robert Frost that I feel I could have written them myself.","empathy",["casuistry","hedonism","nepotism"],"Clue: feel like I wrote them = identify with his feelings."],
+["c7","Although the law forbids residential separation of the races, a state of ___ segregation exists in some communities.","de facto",["ad hoc","lackluster","mellifluous"],"Clue: exists in reality, even though the law forbids it."],
+["c7","How can you compare a mere social ___ with a misdeed that has caused great harm to other people?","peccadillo",["depredation","syndrome","aberration"],"Clue: “mere” vs. great harm = tiny offense."],
+["c7","We may find ___ annoying, but they often serve as “gadflies” to bring about desirable changes.","malcontents",["hedonists","harbingers","panders"],"Clue: gadflies = complainers who push change."],
+["c7","The ___ looks that they directed at us made it clear we had little hope for mercy.","baneful",["mellifluous","lackluster","de facto"],"Word form trap: bane → baneful."],
+["c7","We must not assume that their behavior, however ___ by conventional standards, is a sign of mental illness.","aberrant",["mellifluous","cantankerous","ad hoc"],"Word form trap: aberration → aberrant."],
+["c7","Miss Bolton's cornet solo was the ___ of that long musical evening.","pièce de résistance",["casuistry","bathos","syndrome"],"Clue: the main event of the evening."],
+["c7","The car was always breaking down, but its owner liked battling with the ___ old heap.","cantankerous",["mellifluous","lackluster","malcontent"],"Clue: battling = hard to deal with."],
+["c7","Churchill: “We must reject these ___ assurances of ‘peace in our time.’”","mellifluous",["malcontent","cantankerous","baneful"],"Clue: sweet-sounding assurances."],
+["c7","Their self-indulgence and indifference to others is characteristic of the true ___.","hedonist",["malcontent","pander","harbinger"],"Clue: self-indulgence = pleasure-seeking."],
+["c7","The ___ of poverty, drug addiction, and crime that afflicts our cities calls for national action.","syndrome",["bathos","peccadillo","casuistry"],"Clue: a group of problems together."],
+["c7","The ___ of the terrible disease could be seen in her extreme emaciation and feebleness.","depredations",["aberrations","peccadilloes","harbingers"],"Clue: what the disease destroyed (preyed upon)."],
+["c7","A candidate should debate the issues objectively, instead of ___ to the prejudices of the times.","pandering",["remanding","harbingering","empathizing"],"Clue: catering to low tastes/prejudices."],
+["c7","“Am I to be accused of ___,” asked the Mayor, “just because my wife, daughter, brother, and nephew are the best applicants?”","nepotism",["casuistry","hedonism","bathos"],"Clue: family members got the jobs."],
+["c7","We won, but our team gave a rather ___ performance in beating a weak opponent by so narrow a margin.","lackluster",["malcontent","mellifluous","aberrant"],"Clue: narrow win over a weak team = dull."],
+["c7","The director let sentiment spill over into sentimentality, and sentimentality into ___.","bathos",["casuistry","empathy","hedonism"],"Clue: beyond sentimentality = fake, over-the-top."],
+["c7","Arguing that because “no one is perfect,” all moral standards are meaningless struck me as sheer ___.","casuistry",["hedonism","bathos","nepotism"],"Clue: tricky, misleading moral argument."],
+["c7","The negotiators agreed to deal with each specific problem on a(n) ___ basis.","ad hoc",["de facto","lackluster","mellifluous"],"Clue: each specific problem = for this purpose."],
+["c7","With the cold and deep snows holding on, the lengthening of the days was the only ___ of spring.","harbinger",["aberration","syndrome","bane"],"Clue: sign of what's coming."],
+["c7","Our application was neither approved nor rejected, but ___ to a “higher authority” for further consideration.","remanded",["pandered","harbingered","depredated"],"Clue: sent on to someone else."],
+["c7","Our fundraising committee formed ___ to more efficiently help the families affected by the floods.","ad hoc",["de facto","cantankerous","lackluster"],"Clue: formed for one specific purpose."],
+["c7","Since you've been spending time with these new friends, I sense in you a sort of mental ___ that worries me.","aberration",["bane","syndrome","peccadillo"],"Clue: a change from your normal self."],
+["c7","The ___ citizens formed a committee to spread a petition and organize a general strike.","malcontent",["mellifluous","lackluster","aberrant"],"Word form: adjective here (malcontent citizens)."],
+["c7","The movement of the red fox north into arctic fox territory ___ the continuation of a warming climate.","harbingers",["remands","panders","aberrates"],"Word form: harbinger used as a VERB."],
+["c7","The man in the gray cap is a ___ who engages in all kinds of illegal activities but never gets caught.","pander",["bane","malcontent","hedonist"],"Clue: someone who caters to vices."],
+
+// ---------- VOCAB: SYNONYMS (book) ----------
+["c8","SYNONYM: the sybaritism that is indulged in Las Vegas","hedonism",["casuistry","nepotism","bathos"],"Sybaritism = love of luxury and pleasure."],
+["c8","SYNONYM: is a herald of the coming of winter","harbinger",["syndrome","aberration","bane"],"Herald = forerunner."],
+["c8","SYNONYM: struck me as utter sophistry","casuistry",["bathos","hedonism","empathy"],"Sophistry = clever but misleading argument."],
+["c8","SYNONYM: victims of the pillage","depredation",["peccadillo","syndrome","aberration"],"Pillage = looting."],
+["c8","SYNONYM: dismissed as schmaltz by critics","bathos",["casuistry","nepotism","empathy"],"Schmaltz = cheesy sentimentality."],
+["c8","SYNONYM: seen by scientists as an anomaly","aberration",["harbinger","depredation","peccadillo"],"Anomaly = something abnormal."],
+["c8","SYNONYM: committed several indiscretions","peccadilloes",["depredations","aberrations","syndromes"],"Indiscretions = small offenses."],
+["c8","SYNONYM: the musical tone of the announcer's voice","mellifluous",["lackluster","cantankerous","malcontent"],"Musical = sweet-sounding."],
+["c8","SYNONYM: charged with favoritism by his opponents","nepotism",["hedonism","casuistry","empathy"],"Favoritism (to relatives)."],
+["c8","SYNONYM: suffers from a recognizable group of symptoms","syndrome",["aberration","bane","peccadillo"],"Group of symptoms = syndrome."],
+["c8","ANTONYM (opposite): the sublimity of the story's conclusion","bathos",["empathy","nepotism","depredation"],"Sublime (lofty) ↔ bathos (falls flat)."],
+["c8","ANTONYM (opposite): never experienced self-denial","hedonism",["casuistry","empathy","nepotism"],"Self-denial ↔ pleasure-seeking."],
+["c8","ANTONYM (opposite): awakened by the shrill sound","mellifluous",["lackluster","cantankerous","de facto"],"Shrill ↔ sweet and smooth."],
+["c8","ANTONYM (opposite): the isolated side effect caused by the medicine","syndrome",["aberration","peccadillo","harbinger"],"One isolated effect ↔ a group of symptoms."],
+["c8","ANTONYM (opposite): the refreshing impartiality of the manager","nepotism",["empathy","casuistry","hedonism"],"Impartial ↔ favoring relatives."],
+
+// ---------- VOCAB: COMPLETING THE SENTENCE (book) ----------
+["c9","Would it be rude to suggest that the ___ of the feast, given on the menu as “filet mignon,” tasted like old shoe leather?","pièce de résistance",["peccadillo","bathos","syndrome"],"Clue: the main dish."],
+["c9","It took years for that country to recover from the ___ wrought by the Second World War.","depredations",["aberrations","peccadilloes","harbingers"],"Clue: destruction wrought by war."],
+["c9","We should never be blinded by the meretricious ___ of a demagogue, no matter how appealing it seems.","casuistry",["empathy","bathos","nepotism"],"Clue: a demagogue's tricky arguments."],
+["c9","I'm in the position of ___ supervisor; now I'd like the title, salary, and privileges that go with the job.","de facto",["ad hoc","lackluster","malcontent"],"Clue: doing the job in reality, not officially."],
+["c9","You scored a quick commercial success, but only by ___ to low and depraved tastes.","pandering",["remanding","harbingering","aberrating"],"Clue: catering to low tastes."],
+["c9","Those sentimentalized effusions introduced a note of ___ into an occasion meant for dignity and restraint.","bathos",["casuistry","empathy","hedonism"],"Clue: sappy, over-sentimental."],
+["c9","Is your willingness to take on that thankless task the ___ of a new maturity?","harbinger",["syndrome","aberration","bane"],"Clue: a sign of something new coming."],
+["c9","He embraced unabashed ___ in his youth, but ended his life among ascetics in the desert.","hedonism",["nepotism","casuistry","empathy"],"Clue: the opposite of ascetic."],
+["c9","Because they hire supervisors from outside instead of promoting from within, the office is filled with ___ grumbling.","malcontent",["mellifluous","lackluster","de facto"],"Word form: adjective (malcontent grumbling)."],
+["c9","I believe in helping relatives, but I didn't build this business to make it a monument to ___.","nepotism",["hedonism","casuistry","bathos"],"Clue: helping relatives."],
+["c9","The pitcher's lightning fastball has proved the ___ of many a celebrated home-run hitter.","bane",["harbinger","syndrome","peccadillo"],"Clue: what ruins hitters."],
+["c9","A high temperature, yellowish complexion, and fatigue are characteristic of the mononucleosis ___.","syndrome",["aberration","bane","depredation"],"Clue: a group of symptoms."],
+["c9","He had been happy-go-lucky as a young man, but years of disappointment turned him sour and ___.","cantankerous",["mellifluous","ad hoc","de facto"],"Clue: sour = grumpy."],
+["c9","The once-vibrant youth was now a derelict, staring into space with ___ eyes.","lackluster",["mellifluous","cantankerous","malcontent"],"Clue: staring into space = dull."],
+["c9","Those cases that call for further attention will be ___ to the proper agencies.","remanded",["pandered","harbingered","depredated"],"Clue: sent to the proper agencies."],
+["c9","As there was no agency for race relations, the Mayor created a(n) ___ committee to deal with such matters.","ad hoc",["de facto","lackluster","malcontent"],"Clue: created for this purpose."],
+["c9","You're showing poor judgment in condemning them so severely for what is little more than a(n) ___.","peccadillo",["depredation","syndrome","pièce de résistance"],"Clue: “little more than” = tiny offense."],
+["c9","How is one to explain that strange ___ from the habits and standards he had followed for so many years?","aberration",["harbinger","bane","depredation"],"Clue: departure from his normal habits."],
+["c9","I was charmed by the ___ tones of the speaker, but later I could extract very little meaning from what she said.","mellifluous",["lackluster","cantankerous","malcontent"],"Clue: charmed by the tones."],
+["c9","Her nursing home visits come not from a detached sense of duty but from a genuine ___ for those who are lonely.","empathy",["nepotism","casuistry","bathos"],"Clue: genuine feeling for the lonely."]
+];
+// [cat, statement, true/false, explanation]
+const TF=[
+["c1","Lockwood is already the tenant of Thrushcross Grange when the novel opens.",true,"True: he visits his landlord, Heathcliff."],
+["c1","Heathcliff hears Catherine say “I am Heathcliff” before he runs away.",false,"False: he leaves after “degrade” and misses it."],
+["c1","Hindley is Hareton's father.",true,"True."],
+["c1","Cathy signed the will that gave everything to Heathcliff.",false,"False: LINTON signed it. Cathy was forced to marry Linton."],
+["c1","Cathy and Hareton plan to marry at the end of the novel.",true,"True: love + education win."],
+["c1","Wuthering Heights was first published under Emily Brontë's real name.",false,"False: as “Ellis Bell.”"],
+["c2","The wife steals Bisclavret's clothes herself.",false,"False: she sends a KNIGHT to steal them."],
+["c2","Bisclavret attacks everyone at the king's court.",false,"False: only the knight and the wife."],
+["c2","Women in the wife's family are born without noses.",true,"True."],
+["c3","The queen in the Wife of Bath's Tale is named in Chaucer's text.",false,"False: she's never named (the Quizlet calls her Guinevere)."],
+["c3","The Wife of Bath wears scarlet stockings and a big hat.",true,"True."],
+["c3","The knight chooses for the hag which kind of wife she'll be.",false,"False: he lets HER choose."],
+["c4","The Pardoner admits he preaches against greed to get money.",true,"True: a hypocrite."],
+["c4","Only the youngest rioter betrays the others.",false,"False: the older two also plan to stab him."],
+["c4","The old man tells the rioters they'll find Death under an oak tree.",true,"True: they find gold there."],
+["c5","Lady Macbeth's suicide is shown onstage.",false,"False: she dies offstage; suicide is only “as 'tis thought.”"],
+["c5","Macbeth is killed offstage.",true,"True: Macduff brings his head."],
+["c5","Macbeth is Shakespeare's first tragedy.",false,"False: it's his SHORTEST."],
+["c5","The witches tell Macbeth to kill Macduff's family.",false,"False: he chooses it. Witches predict, Macbeth chooses."],
+["c5","Macbeth hires murderers to kill Banquo and Fleance.",true,"True: Fleance escapes."],
+["c5","In the class audio, Lady Macduff is drowned.",true,"True: the audio added that. In the play, she's chased offstage."],
+["c5","Malcolm flees to England and Donalbain flees to Ireland.",true,"True."]
+];
+// [term, book definition] → matching mode + definition questions
+const MATCH=[
+["aberration","A departure from what is proper, right, expected, or normal; a lapse from a sound mental state"],
+["ad hoc","For this specific purpose; improvised; with respect to this"],
+["bane","The source or cause of fatal injury, death, destruction, or ruin; death or ruin itself; poison"],
+["bathos","Intrusion of trite material into a lofty tone; grossly insincere or exaggerated sentimentality; an anticlimax, comedown"],
+["cantankerous","Ill-tempered, quarrelsome; difficult to get along or deal with"],
+["casuistry","Determining right and wrong by applying general ethical principles; specious argument"],
+["de facto","Actually existing or in effect, although not legally required or sanctioned; in reality, actually"],
+["depredation","The act of preying upon or plundering"],
+["empathy","A sympathetic understanding of or identification with the feelings, thoughts, or attitudes of someone else"],
+["harbinger","A forerunner, herald; to herald the approach of"],
+["hedonism","The belief that the attainment of pleasure is life's chief aim; devotion to or pursuit of pleasure"],
+["lackluster","Lacking brilliance or vitality; dull"],
+["malcontent","Discontented with or in open defiance of prevailing conditions; such a person"],
+["mellifluous","Flowing sweetly or smoothly; honeyed"],
+["nepotism","Undue favoritism to or excessive patronage of one's relatives"],
+["pander","To cater to or provide satisfaction for the low tastes or vices of others; a person who does this"],
+["peccadillo","A minor sin or offense; a trifling fault or shortcoming"],
+["pièce de résistance","The principal dish of a meal; the principal event, incident, or item; an outstanding accomplishment"],
+["remand","To send or order back; in law, to send back to jail or to a lower court"],
+["syndrome","A group of symptoms or signs that collectively indicate a disease, disorder, abnormality, etc."]
+];
+
+// ---------- build question objects ----------
+let uid=0;
+const QMC=MC.map(r=>({id:'m'+(uid++),c:r[0],q:r[1],a:r[2],w:r[3],e:r[4]}));
+const QTF=TF.map(r=>({id:'t'+(uid++),c:r[0],q:r[1],a:r[2]?'True':'False',w:[r[2]?'False':'True'],e:r[3],tf:true}));
+// Vocab as multiple choice: definition → pick the term (distractors from the same chapter first)
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const QV=MATCH.map((m,i)=>{
+  const w=mix(MATCH.map((_,j)=>j).filter(j=>j!==i)).slice(0,3).map(j=>MATCH[j][0]);
+  return {id:'v'+i,c:'c6',q:'Which word matches the BOOK definition: “'+m[1]+'”?',a:m[0],w,e:m[0]+' = '+m[1]};
+});
+const ALL=[...QMC,...QTF,...QV];
+const byId=Object.fromEntries(ALL.map(q=>[q.id,q]));
+
+// ---------- storage ----------
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let missed=new Set(store.get('bl_missed',[]).filter(id=>byId[id]));
+const saveMissed=()=>store.set('bl_missed',[...missed]);
+
+// ---------- helpers ----------
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const show=id=>{['home','quiz','results','match','key'].forEach(s=>$(s).classList.toggle('hide',s!==id));$('homeBtn').style.display=id==='home'?'none':'block';window.scrollTo(0,0)};
+
+// ---------- home ----------
+function renderHome(){
+  $('topics').innerHTML=Object.entries(CATS).map(([k,v])=>{const n=ALL.filter(q=>q.c===k).length;return `<button class="chip" data-topic="${k}"><span style="color:${v.c}">●</span> ${v.n} <span style="color:var(--muted)">${n}</span></button>`}).join('');
+  $('missedTxt').textContent=missed.size?`${missed.size} saved question${missed.size>1?'s':''} you got wrong`:'Nothing missed yet. Play a round first.';
+  $('tfTxt').textContent=`${QTF.length} true/false traps`;
+  const best=store.get('bl_best',null);
+  $('homeStats').innerHTML=`<span>${ALL.length} questions: ${QTF.length} true/false · ${QMC.length+QV.length} multiple choice (${QV.length} vocab) · ${MATCH.length} matching terms</span>${best!=null?`<span>· Best Full Run: ${best}%</span>`:''}`;
+  show('home');
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>start(b.dataset.mode));
+$('topics').onclick=e=>{const b=e.target.closest('[data-topic]');if(b)start('topic',b.dataset.topic)};
+$('homeBtn').onclick=renderHome;
+
+// ---------- quiz engine ----------
+let Q=[],qi=0,answered=false,score=0,streak=0,bestStreak=0,results={},curMode='',curTopic=null,roundMissed=[];
+const MODE_NAMES={quick:'Quick 15',full:'Full Run',tf:'True / False',missed:'Drill My Misses',topic:'Topic',drill:'Drill: this round’s misses'};
+function start(mode,topic){
+  curMode=mode;curTopic=topic||null;
+  if(mode==='match')return startMatch();
+  if(mode==='key')return renderKey();
+  let pool;
+  if(mode==='quick')pool=shuffle(ALL).slice(0,15);
+  else if(mode==='full')pool=shuffle(ALL);
+  else if(mode==='tf')pool=shuffle(QTF);
+  else if(mode==='topic')pool=shuffle(ALL.filter(q=>q.c===topic));
+  else if(mode==='missed'){pool=shuffle([...missed].map(id=>byId[id]));if(!pool.length){alert('Nothing missed yet. Play a round first!');return}}
+  else if(mode==='drill')pool=shuffle(roundMissed.map(id=>byId[id]));
+  Q=pool;qi=0;score=0;streak=0;bestStreak=0;results={};roundMissed=[];
+  show('quiz');renderQ();
+}
+function renderQ(){
+  const q=Q[qi];answered=false;
+  $('qNum').textContent=`${qi+1}/${Q.length}`;
+  $('qBar').style.width=`${qi/Q.length*100}%`;
+  $('streak').textContent=streak>=2?`🔥 ${streak}`:'';
+  const cat=CATS[q.c];$('qTag').textContent=cat.n;$('qTag').style.cssText=`background:${cat.c}22;color:${cat.c}`;
+  $('qText').textContent=q.q;
+  const opts=q.tf?['True','False']:shuffle([q.a,...q.w]);
+  $('qOpts').innerHTML=opts.map((o,i)=>`<button class="opt" data-v="${esc(o)}"><span class="k">${i+1}</span><span>${esc(o)}</span></button>`).join('');
+  $('fb').style.display='none';$('nextBtn').disabled=true;$('nextBtn').textContent=qi===Q.length-1?'See results →':'Next →';
+  $('hintBtn').disabled=q.tf;$('hintBtn').style.visibility=q.tf?'hidden':'visible';
+}
+$('qOpts').onclick=e=>{const b=e.target.closest('.opt');if(b&&!b.disabled)choose(b)};
+function choose(btn){
+  if(answered)return;answered=true;const q=Q[qi];const ok=btn.dataset.v===q.a;
+  document.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if(o.dataset.v===q.a)o.classList.add('right')});
+  if(!ok)btn.classList.add('wrong');
+  const r=results[q.c]||(results[q.c]={ok:0,n:0});r.n++;
+  if(ok){score++;streak++;bestStreak=Math.max(bestStreak,streak);r.ok++;if(curMode==='missed'||curMode==='drill'){missed.delete(q.id);saveMissed()}}
+  else{streak=0;roundMissed.push(q.id);missed.add(q.id);saveMissed()}
+  $('streak').textContent=streak>=2?`🔥 ${streak}`:'';
+  const fb=$('fb');fb.className='fb'+(ok?'':' bad');fb.innerHTML=`<b>${ok?pick(['✅ Nailed it.','✅ Correct.','✅ Locked in.','✅ Yep.']):'❌ Answer: '+esc(q.a)}</b>${esc(q.e)}`;fb.style.display='block';
+  $('nextBtn').disabled=false;$('hintBtn').disabled=true;
+}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+$('hintBtn').onclick=()=>{if(answered)return;const q=Q[qi];const wrong=[...document.querySelectorAll('.opt')].filter(o=>o.dataset.v!==q.a&&!o.classList.contains('gone'));shuffle(wrong).slice(0,2).forEach(o=>{o.classList.add('gone');o.disabled=true});$('hintBtn').disabled=true};
+$('nextBtn').onclick=next;
+function next(){if(!answered)return;if(qi<Q.length-1){qi++;renderQ()}else finish()}
+function finish(){
+  const pct=Math.round(score/Q.length*100);
+  if(curMode==='full'){const b=store.get('bl_best',null);if(b==null||pct>b)store.set('bl_best',pct)}
+  $('rMode').textContent=(MODE_NAMES[curMode]||'')+(curTopic?': '+CATS[curTopic].n:'');
+  $('rScore').textContent=pct+'%';$('rScore').style.color=pct>=90?'var(--good)':pct>=70?'var(--gold)':'var(--bad)';
+  $('rLine').textContent=`${score}/${Q.length} correct · best streak ${bestStreak}${pct>=90?' · test-ready 🔥':pct>=70?' · close, drill your misses':' · keep going, drill your misses'}`;
+  const rows=Object.entries(results).map(([k,r])=>({k,...r,p:r.ok/r.n})).sort((a,b)=>a.p-b.p);
+  $('rCats').innerHTML=rows.map(r=>`<div class="cat"><span class="${r.p<.7?'weak':''}">${r.p<.7?'⚠️ ':''}${CATS[r.k].n}</span><div class="m"><i style="width:${r.p*100}%;background:${r.p>=.9?'var(--good)':r.p>=.7?'var(--gold)':'var(--bad)'}"></i></div><span>${r.ok}/${r.n}</span></div>`).join('');
+  $('rDrill').classList.toggle('hide',!roundMissed.length);
+  $('qBar').style.width='100%';show('results');
+}
+$('rDrill').onclick=()=>start('drill');
+$('rAgain').onclick=()=>start(curMode==='drill'?'missed':curMode,curTopic);
+$('rHome').onclick=renderHome;
+
+// ---------- matching ----------
+let mPool=[],mRound=0,mSel=null,mOk=0,mTries=0,mLeft=0;const PER=6;
+function startMatch(){mPool=shuffle(MATCH);mRound=0;mOk=0;mTries=0;show('match');matchRound()}
+function matchRound(){
+  const set=mPool.slice(mRound*PER,mRound*PER+PER);if(set.length<2){mPool=shuffle(MATCH);mRound=0;return matchRound()}
+  mLeft=set.length;mSel=null;
+  $('mRound').textContent=`Round ${mRound+1} of ${Math.ceil(mPool.length/PER)}`;$('mBar').style.width=`${mRound/Math.ceil(mPool.length/PER)*100}%`;
+  $('mTerms').innerHTML=shuffle(set).map(p=>`<button class="mi" data-t="${esc(p[0])}">${esc(p[0])}</button>`).join('');
+  $('mDefs').innerHTML=shuffle(set).map(p=>`<button class="mi" data-d="${esc(p[0])}">${esc(p[1])}</button>`).join('');
+  $('mNext').classList.add('hide');$('mMsg').textContent='';updM();
+}
+const updM=()=>{$('mScore').textContent=mTries?`${Math.round(mOk/mTries*100)}%`:''};
+$('mTerms').onclick=e=>{const b=e.target.closest('.mi');if(!b||b.classList.contains('done'))return;document.querySelectorAll('#mTerms .mi').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');mSel=b};
+$('mDefs').onclick=e=>{const b=e.target.closest('.mi');if(!b||b.classList.contains('done'))return;if(!mSel){$('mMsg').textContent='Tap a term first.';return}
+  mTries++;if(b.dataset.d===mSel.dataset.t){mOk++;b.classList.add('done');mSel.classList.remove('sel');mSel.classList.add('done');mSel=null;mLeft--;$('mMsg').textContent='';
+    if(!mLeft){const last=(mRound+1)*PER>=mPool.length;$('mMsg').textContent=last?`Done! ${Math.round(mOk/mTries*100)}% first-try accuracy.`:'Round done ✅';$('mNext').textContent=last?'↻ Play again':'Next round →';$('mNext').classList.remove('hide')}}
+  else{b.classList.add('no');setTimeout(()=>b.classList.remove('no'),350)}updM()};
+$('mNext').onclick=()=>{if((mRound+1)*PER>=mPool.length)return startMatch();mRound++;matchRound()};
+
+// ---------- answer key ----------
+function renderKey(){show('key');$('kSearch').value='';drawKey('');}
+function drawKey(f){f=f.toLowerCase();let h='';
+  Object.entries(CATS).forEach(([k,v])=>{const list=ALL.filter(q=>q.c===k&&(!f||(q.q+' '+q.a+' '+q.e).toLowerCase().includes(f)));    if(!list.length)return;h+=`<h2 style="color:${v.c};margin-top:${h?'22px':'0'}">${v.n}</h2>`+list.map(q=>`<div class="kq">${q.tf?'T/F: ':''}${esc(q.q)}<br><span class="a">→ ${esc(q.a)}</span> <span class="e">${esc(q.e)}</span></div>`).join('')});
+  const mt=MATCH.filter(p=>!f||(p[0]+' '+p[1]).toLowerCase().includes(f));
+  if(mt.length)h+=`<h2 style="margin-top:22px">Vocab 8 matching</h2>`+mt.map(p=>`<div class="kq"><span class="a">${esc(p[0])}</span> = ${esc(p[1])}</div>`).join('');
+  $('kList').innerHTML=h||'<p style="color:var(--muted)">No matches.</p>'}
+$('kSearch').oninput=e=>drawKey(e.target.value);
+
+// ---------- keyboard ----------
+document.addEventListener('keydown',e=>{if($('quiz').classList.contains('hide'))return;if(e.target.tagName==='INPUT')return;
+  const n=parseInt(e.key,10);if(n>=1&&n<=4){const b=document.querySelectorAll('.opt')[n-1];if(b&&!b.disabled)choose(b)}
+  else if(e.key==='Enter'){e.preventDefault();next()}
+  else if(e.key==='h'||e.key==='H')$('hintBtn').click();
+  else if(!answered&&Q[qi]&&Q[qi].tf&&(e.key==='t'||e.key==='f'||e.key==='T'||e.key==='F')){const b=document.querySelector(`.opt[data-v="${/t/i.test(e.key)?'True':'False'}"]`);if(b)choose(b)}});
+
+renderHome();
+</script>
+</body>
+</html>
