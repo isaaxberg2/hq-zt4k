@@ -19,12 +19,24 @@ const lum = c => { const n = parseInt(c.slice(1), 16); return (.299 * (n >> 16) 
 const inkOn = c => lum(c) > .55 ? '#2a2230' : '#ffffff';
 const mix = (c, t, a) => '#' + [16, 8, 0].map(s => Math.round((parseInt(c.slice(1), 16) >> s & 255) * (1 - a) + t * a).toString(16).padStart(2, '0')).join('');
 const clean = s => [...String(s).replace(/<3/g, '♥').replace(/[❤♡💜🩷]/gu, '♥').toUpperCase()].filter(c => /[\p{L}\p{N}&!?♥ ]/u.test(c)).join('').replace(/\s+/g, ' ').trim().slice(0, 24);
+const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
+// Beads sit left to right, so Arabic runs are flipped to read right to left. English and numbers keep their order.
+function visual(t) {
+  const c = [...t], dir = c.map(x => RTL.test(x) ? 'r' : /[\p{L}\p{N}]/u.test(x) ? 'l' : ''), base = dir.find(Boolean) || 'l';
+  for (let i = 0; i < c.length; i++) if (!dir[i]) { const next = dir.slice(i).find(Boolean) || base, prev = dir[i - 1] || base; dir[i] = prev === next ? prev : base; }
+  const runs = []; c.forEach((x, i) => { if (i && dir[i] === dir[i - 1]) runs.at(-1).l.push(x); else runs.push({ d: dir[i], l: [x] }); });
+  for (const r of runs) if (r.d === 'r') r.l.reverse();
+  return (base === 'r' ? runs.reverse() : runs).flatMap(r => r.l);
+}
+let tapped = 0; // one action per tap, even when someone double taps
+const once = f => (...a) => { if (Date.now() - tapped < 500) return; tapped = Date.now(); return f(...a); };
+const back = (now, was, id) => { const i = was.findIndex(x => x.id === id), l = now.filter(x => x.id !== id); l.splice(i, 0, was[i]); return l; }; // undo a delete, keep anything added since
 const blank = () => ({ text: 'Best day ever', shape: 'round', let: 'white', lshape: 'round', pal: 'sorbet', pat: 'alt', charms: ['heart'], wrist: 6.5 });
 const sum = l => l.reduce((a, b) => a + b.w, 0);
 
 function plan(d) { // beads in order, sizes in mm
   const cols = (PALS[d.pal] || PALS.sorbet)[1], t = clean(d.text); let ci = 0;
-  const words = [...t].map(c => c === ' ' ? { k: 'gold', w: 4 } : c === '♥' ? { k: 'pat', sh: 'heart', c: cols[0], w: 7 } : { k: 'let', t: c, w: 7, c: d.let === 'candy' ? cols[ci++ % cols.length] : null });
+  const words = visual(t).map(c => c === ' ' ? { k: 'gold', w: 4 } : c === '♥' ? { k: 'pat', sh: 'heart', c: cols[0], w: 7 } : { k: 'let', t: c, w: 7, c: d.let === 'candy' ? cols[ci++ % cols.length] : null });
   const W = sum(words), target = (d.wrist + EASE) * 25.4, L = Math.max(16, (target - W) / 2), bw = d.shape === 'disc' ? 3 : 6;
   const side = s => {
     const out = [], mine = d.charms.filter((_, i) => i % 2 === s), n = Math.max(1, L / bw); let len = 0, i = 0;
@@ -99,6 +111,9 @@ const IDEAS = [
   ['Candle making', 'Order a simple kit and name your own scents.', 'i', 2], ['Garden brunch', 'Potluck outside. Everyone brings one thing in a bowl.', 'o', 0], ['Mini golf tournament', 'Handwritten scorecards and a trophy from the thrift store.', 'o', 1], ['Small-town day trip', 'Pick a town under an hour away: main street, antiques, pie.', 'o', 2],
   ['Life admin party', 'Laptops, snacks and the emails you’ve all been avoiding.', 'i', 0], ['Stargazing', 'Drive to a darker park, bring blankets and a free star app.', 'o', 0]
 ].map(([t, s, p, c], i) => ({ i, t, s, p, c }));
+// Warm-weather ideas move to the back from November to March
+const WARM = ['Outdoor movie at home', 'Farmers market breakfast', 'Kayak or canoe', 'Pick-your-own fruit', 'Minor league game', 'Garden brunch', 'Mini golf tournament'];
+const late = x => WARM.includes(x.t) && [10, 11, 0, 1, 2].includes(new Date().getMonth());
 const COST = ['Free', 'About $20 or less each', 'More of a treat'];
 const KINDS = { vinyl: 'Vinyl', merch: 'Merch', book: 'Book' };
 const SWATCH = ['#c94f7c', '#7a55c0', '#3e6fb0', '#2f8f86', '#5f9a57', '#e0a63a', '#d9694a', '#8a5a44', '#2d2a33', '#efe6d8'];
@@ -130,7 +145,7 @@ export default {
   mount(el, J) {
     const { h } = J, F = (l, i) => h('label', { class: 'f' }, l, i);
     if (!document.getElementById('va-css')) document.head.append(h('style', { id: 'va-css' }, CSS));
-    cur ||= { ...blank(), ...J.get('vault:cur', {}) };
+    cur = { ...blank(), ...J.get('vault:cur', {}) }; if (editing && !J.get('vault:designs', []).some(x => x.id === editing)) editing = null; // a restore can change both
     const box = h('div', { class: 'stack va' }); el.append(box);
     // opts are [key, label] pairs so the order is always the one written here
     const chips = (label, opts, val, on) => h('div', { class: 'stack', style: 'gap:8px' }, h('h3', {}, label), h('div', { class: 'row', role: 'group', 'aria-label': label, style: 'gap:8px' }, (Array.isArray(opts) ? opts : Object.entries(opts)).map(([k, v]) => h('button', { class: 'chip' + (val === k ? ' on' : ''), 'aria-pressed': String(val === k), onclick: () => on(k) }, v))));
@@ -145,7 +160,7 @@ export default {
       const paint = () => {
         J.set('vault:cur', cur); stage.innerHTML = draw(cur);
         const p = plan(cur), inch = p.mm / 25.4, over = p.mm - p.target > 9;
-        info.replaceChildren(h('p', {}, h('b', {}, `About ${inch.toFixed(1)} inches, ${p.beads.length} beads. `), over ? h('span', { style: 'color:var(--warn);font-weight:600' }, `That’s long for a ${cur.wrist} inch wrist. Shorten the words or take off a charm.`) : `Made for a ${cur.wrist} inch wrist with a little room. Bead sizes vary, so try it on before you tie it.`));
+        info.replaceChildren(h('p', {}, h('b', {}, `About ${inch.toFixed(1)} inches, ${p.beads.length} beads. `), over ? h('span', { style: 'color:var(--warn);font-weight:600' }, `That’s long for a ${cur.wrist} inch wrist. Shorten the words or take off a charm.`) : `Made for a ${cur.wrist} inch wrist with a little room. Bead sizes vary, so try it on before you tie it.`), RTL.test(p.words) ? h('p', { class: 'muted small' }, 'Arabic letters go on from right to left, just like the picture.') : '');
         const cord = `about ${Math.ceil(inch + 6)} inches`;
         list.replaceChildren(h('h2', {}, 'Bead count'), h('ul', { class: 'va-count' }, p.count.map(([k, n]) => h('li', {}, h('span', {}, k), h('b', {}, n)))), h('p', { class: 'muted small' }, `Plus ${cord} of stretch cord, which leaves room to tie. Based on 7 mm letters, 6 mm beads (3 mm for discs) and 3 to 4 mm spacers.`),
           h('button', { class: 'btn', onclick: async () => J.toast(await J.copy(`Bracelet: ${p.words}\n` + p.count.map(([k, n]) => `${n} x ${k}`).join('\n') + `\nStretch cord, ${cord}`) ? 'Bead list copied' : 'Could not copy on this phone') }, 'Copy the bead list'));
@@ -159,7 +174,7 @@ export default {
         chips('Wrist size', [5.5, 6, 6.5, 7, 7.5, 8].map(n => [n, n + ' in']), cur.wrist, k => upd({ wrist: k })));
       const txt = h('input', { class: 'inp', value: cur.text, maxlength: 24, autocomplete: 'off', enterkeyhint: 'done', oninput: () => { cur.text = txt.value; paint(); } });
       const drawSaved = () => { const ds = J.get('vault:designs', []);
-        saved.replaceChildren(h('h2', {}, 'Saved designs'), ds.length ? h('div', { class: 'va-saved' }, ds.map(d => h('div', {}, h('button', { class: 'o', 'aria-label': 'Open ' + d.text, onclick: () => { const { id, ...r } = d; cur = { ...blank(), ...r, charms: [...r.charms] }; editing = id; show(); scrollTo(0, 0); } }, h('span', { html: draw(d) }), d.text || 'No words'), h('button', { class: 'x', 'aria-label': 'Delete ' + d.text, onclick: () => { J.set('vault:designs', J.get('vault:designs', []).filter(x => x.id !== d.id)); if (editing === d.id) editing = null; stay(); J.toast('Design deleted'); } }, '×')))) : h('p', { class: 'muted' }, 'Nothing saved yet. Make one you like and tap Save design.')); };
+        saved.replaceChildren(h('h2', {}, 'Saved designs'), ds.length ? h('div', { class: 'va-saved' }, ds.map(d => h('div', {}, h('button', { class: 'o', 'aria-label': 'Open ' + d.text, onclick: once(() => { const { id, ...r } = d; cur = { ...blank(), ...r, charms: [...r.charms] }; editing = id; show(); scrollTo(0, 0); }) }, h('span', { html: draw(d) }), d.text || 'No words'), h('button', { class: 'x', 'aria-label': 'Delete ' + d.text, onclick: once(() => { const was = J.get('vault:designs', []); J.set('vault:designs', was.filter(x => x.id !== d.id)); if (editing === d.id) editing = null; stay(); J.toast('Design deleted', () => { J.set('vault:designs', back(J.get('vault:designs', []), was, d.id)); if (el.isConnected) stay(); }); }) }, '×')))) : h('p', { class: 'muted' }, 'Nothing saved yet. Make one you like and tap Save design.')); };
       const save = asNew => { const ds = J.get('vault:designs', []), old = !asNew && ds.some(x => x.id === editing), rec = { ...cur, charms: [...cur.charms], id: old ? editing : Date.now().toString(36) };
         J.set('vault:designs', old ? ds.map(x => x.id === rec.id ? rec : x) : [rec, ...ds]); editing = rec.id; J.toast(old ? 'Design updated' : 'Design saved'); stay(); };
       const share = async () => {
@@ -171,8 +186,8 @@ export default {
         const dl = [...document.querySelectorAll('dialog')].pop(), mo = new MutationObserver(() => { if (!dl.isConnected) { mo.disconnect(); setTimeout(() => URL.revokeObjectURL(url), 4e3); } }); mo.observe(document.body, { childList: true });
       };
       paint(); options(); drawSaved();
-      return [h('div', { class: 'cols' }, h('div', { class: 'stack' }, h('section', { class: 'card' }, F('Your words', txt), h('p', { class: 'muted small' }, 'Up to 24 characters. Type <3 for a heart bead.'), stage, info, h('div', { class: 'va-cta' }, h('button', { class: 'btn pri', onclick: () => save() }, editing ? 'Save changes' : 'Save design'), h('button', { class: 'btn', onclick: share }, 'Get picture')),
-        editing && h('div', { class: 'va-cta' }, h('button', { class: 'btn', onclick: () => save(true) }, 'Save as new'), h('button', { class: 'btn', onclick: () => { cur = blank(); editing = null; show(); } }, 'Start fresh'))), saved),
+      return [h('div', { class: 'cols' }, h('div', { class: 'stack' }, h('section', { class: 'card' }, F('Your words', txt), h('p', { class: 'muted small' }, 'Up to 24 characters. Type <3 for a heart bead.'), stage, info, h('div', { class: 'va-cta' }, h('button', { class: 'btn pri', onclick: once(() => save()) }, editing ? 'Save changes' : 'Save design'), h('button', { class: 'btn', onclick: once(share) }, 'Get picture')),
+        editing && h('div', { class: 'va-cta' }, h('button', { class: 'btn', onclick: once(() => save(true)) }, 'Save as new'), h('button', { class: 'btn', onclick: once(() => { cur = blank(); editing = null; show(); }) }, 'Start fresh'))), saved),
         h('div', { class: 'stack' }, h('section', { class: 'card' }, opts), list))];
     }
 
@@ -182,28 +197,28 @@ export default {
       paint();
       const put = f => J.set('vault:shelf', f(J.get('vault:shelf', [])));
       const close = J.sheet(it ? 'Edit this' : 'Add to my shelf', F('Title', t), top, F('Or pick any color', col), h('button', { class: 'btn pri full', onclick: () => { v.title = t.value.trim(); if (!v.title) { J.toast('Give it a title first'); return t.focus(); } put(l => it ? l.map(x => x.id === it.id ? v : x) : [...l, { ...v, id: Date.now().toString(36) }]); close(); stay(); } }, it ? 'Save' : 'Put it on the shelf'),
-        it && h('button', { class: 'btn full', onclick: () => { put(l => l.filter(x => x.id !== it.id)); close(); stay(); J.toast('Taken off the shelf'); } }, 'Take it off the shelf'));
+        it && h('button', { class: 'btn full', onclick: once(() => { const was = J.get('vault:shelf', []); put(l => l.filter(x => x.id !== it.id)); close(); stay(); J.toast('Taken off the shelf', () => { J.set('vault:shelf', back(J.get('vault:shelf', []), was, it.id)); if (el.isConnected) stay(); }); }) }, 'Take it off the shelf'));
     }
     function shelf() {
       const all = J.get('vault:shelf', []), n = k => all.filter(x => x.kind === k).length;
       return [h('section', { class: 'card' }, h('h2', {}, 'The collection', all.length > 0 && h('button', { class: 'btn pri sm', onclick: () => itemSheet() }, 'Add')),
-        all.length ? [h('p', { class: 'muted' }, `${n('vinyl')} vinyl, ${n('merch')} merch, ${n('book')} ${n('book') === 1 ? 'book' : 'books'}. Tap one to change it.`), h('div', { class: 'va-shelf' }, Object.keys(KINDS).flatMap(k => all.filter(x => x.kind === k)).map(x => h('button', { class: 'va-it va-' + x.kind, style: '--c:' + x.color, 'aria-label': `${KINDS[x.kind]}: ${x.title}`, onclick: () => itemSheet(x) }, h('span', { style: `background-color:${x.color};color:${inkOn(x.color)};--h:${108 + x.title.length * 7 % 20}px` }, (n => x.title.length > n ? x.title.slice(0, n - 1).trim() + '…' : x.title)(x.kind === 'book' ? 26 : 36)))))]
+        all.length ? [h('p', { class: 'muted' }, `${n('vinyl')} vinyl, ${n('merch')} merch, ${n('book')} ${n('book') === 1 ? 'book' : 'books'}. Tap one to change it.`), h('div', { class: 'va-shelf' }, Object.keys(KINDS).flatMap(k => all.filter(x => x.kind === k)).map(x => h('button', { class: 'va-it va-' + x.kind, style: '--c:' + x.color, 'aria-label': `${KINDS[x.kind]}: ${x.title}`, onclick: () => itemSheet(x) }, h('span', { style: `background-color:${x.color};color:${inkOn(x.color)};--h:${108 + x.title.length * 7 % 20}px` }, (n => x.title.length > n ? x.title.slice(0, n - 1).trim() + '…' : x.title)(x.kind === 'book' ? 20 : 36)))))]
           : [h('p', { class: 'muted' }, 'Records, tees, books, whatever you collect. Add the first one and it goes on the shelf.'), h('button', { class: 'btn pri full', onclick: () => itemSheet() }, 'Add my first thing')])];
     }
     const planIt = x => J.ask(`Help me plan a day with my friends. The idea: ${x.t}. ${x.s}\nWe're adults in Columbus, Ohio. Budget: ${COST[x.c].toLowerCase()}.\n\nAsk me the date, how many people and anything to avoid (allergies, long drives, early mornings). Then look up real places that are open that day and give me: 1) a simple schedule, 2) what each person pays or brings, 3) a backup if the weather or the place falls through, 4) a short text I can drop in the group chat. Give links and don't guess hours or prices.`, { title: 'Plan it: ' + x.t, tip: 'Add the date and who’s coming if you know, then send.' });
     function day() {
       const list = h('div'), out = h('section', { class: 'card' }); let max = 5;
-      const key = x => (x.i * 17 + seed * 7 + 3) % 31;
+      const key = x => (x.i * 17 + seed * 7 + 3) % 31 + (late(x) ? 100 : 0);
       const paint = () => { const ok = IDEAS.filter(x => (!fil.p || x.p === fil.p) && (fil.c === 'x' || x.c === +fil.c)).sort((a, b) => key(a) - key(b));
         out.replaceChildren(h('h2', {}, `${ok.length} ideas`, h('button', { class: 'btn sm', onclick: () => { seed++; paint(); } }, 'Shuffle')), list);
-        list.replaceChildren(...ok.slice(0, max).map(x => h('div', { class: 'va-idea' }, h('div', {}, h('h3', {}, x.t), h('p', {}, x.s), h('p', { class: 'muted small' }, `${x.p === 'i' ? 'Indoor' : 'Outdoor'}, ${COST[x.c].toLowerCase()}`)), h('div', { class: 'row' }, h('button', { class: 'btn sm pri', onclick: () => planIt(x) }, 'Plan it'), h('button', { class: 'btn sm', onclick: () => { J.addTodo('Friends day: ' + x.t); J.toast('Added to your list'); } }, 'Add to my list')))), ok.length > max ? h('button', { class: 'btn full', onclick: () => { max = 30; paint(); } }, 'Show all of them') : ''); };
+        list.replaceChildren(...ok.slice(0, max).map(x => h('div', { class: 'va-idea' }, h('div', {}, h('h3', {}, x.t), h('p', {}, x.s), h('p', { class: 'muted small' }, `${x.p === 'i' ? 'Indoor' : 'Outdoor'}, ${COST[x.c].toLowerCase()}`)), h('div', { class: 'row' }, h('button', { class: 'btn sm pri', onclick: () => planIt(x) }, 'Plan it'), h('button', { class: 'btn sm', onclick: once(() => { const t = 'Friends day: ' + x.t; if (J.get('todos', []).some(y => y && y.t === t && !y.done)) return J.toast('That is already on your list'); J.addTodo(t); J.toast('Added to your list'); }) }, 'Add to my list')))), ok.length > max ? h('button', { class: 'btn full', onclick: () => { max = 30; paint(); } }, 'Show all of them') : ''); };
       paint();
       return [h('section', { class: 'card' }, chips('Where', [['', 'Anywhere'], ['i', 'Indoor'], ['o', 'Outdoor']], fil.p, k => { fil.p = k; stay(); }), chips('Cost', [['x', 'Any'], ['0', 'Free'], ['1', '$20 or less'], ['2', 'A treat']], fil.c, k => { fil.c = k; stay(); })), out];
     }
     show();
   },
   home(el, J) {
-    const { h } = J, x = IDEAS[J.dayNo() % IDEAS.length], open = v => () => { view = v; J.go('star'); };
+    const { h } = J, ok = IDEAS.filter(i => !late(i)), x = ok[J.dayNo() % ok.length], open = v => () => { view = v; J.go('star'); };
     el.append(h('section', { class: 'card' }, h('h2', {}, 'With friends'), h('div', {}, h('h3', {}, x.t), h('p', { class: 'muted' }, x.s)), h('div', { class: 'row' }, h('button', { class: 'btn', onclick: open('day') }, 'More ideas'), h('button', { class: 'btn', onclick: open('make') }, 'Make a bracelet'))));
   }
 };

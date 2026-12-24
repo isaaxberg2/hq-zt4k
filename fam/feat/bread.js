@@ -69,9 +69,9 @@ export default {
   mount(el, J) {
     const { h } = J, box = h('section', { class: 'card' }), favBox = h('section', { class: 'card' });
     const favs = () => J.get('favRecipes', []);
-    let list = [], cur;
+    let list = [], cur, tapped = 0;
     const toList = r => pickIngredients(J, r, 'to-do list', l => { l.forEach(t => J.addTodo('Buy ' + t)); J.toast(`Added ${l.length} to your to-do list`); });
-    const flip = r => { const on = favs().includes(r.id); J.set('favRecipes', on ? favs().filter(x => x !== r.id) : [...favs(), r.id]); J.toast(on ? 'Removed from favorites' : 'Saved to favorites'); draw(); };
+    const flip = r => { if (Date.now() - tapped < 400) return; tapped = Date.now(); const on = favs().includes(r.id); J.set('favRecipes', on ? favs().filter(x => x !== r.id) : [...favs(), r.id]); J.toast(on ? 'Removed from favorites' : 'Saved to favorites'); draw(); };
     const open = r => { const b = h('button', { class: 'btn full', onclick: () => { flip(r); b.textContent = label(r); } }, label(r)); const close = recipeSheet(J, r, h('button', { class: 'btn pri full', onclick: () => { close(); toList(r); } }, 'Add ingredients to my to-dos'), b); };
     const label = r => favs().includes(r.id) ? 'Remove from favorites' : 'Save to favorites';
     const draw = () => {

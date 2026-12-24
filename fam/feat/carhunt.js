@@ -1,6 +1,7 @@
 // Car hunt: what he wants, a search prompt, saved finds to compare, a payment calculator and an inspection list.
 const uid = () => Math.random().toString(36).slice(2, 9);
-const num = v => { const n = parseFloat(String(v ?? '').replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? n : 0; };
+const num = v => { const n = parseFloat(String(v ?? '').replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? n * (/\d\s*k\b/i.test(v) ? 1000 : 1) : 0; }; // 25k means 25,000
+const guard = (n, hold) => n.addEventListener('click', e => { if (Date.now() < hold.t) { e.preventDefault(); e.stopPropagation(); } }, true); // a second quick tap must not hit whatever moved under the finger
 const usd = n => '$' + Math.round(n).toLocaleString('en-US');
 const cleanUrl = u => { u = String(u || '').trim(); if (!u) return ''; if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch { return null; } };
 // Standard loan formula. Tax is charged on the full price, then the down payment comes off.
@@ -60,14 +61,14 @@ export default {
     const finds = () => J.get('carFinds', []); let picked = J.get('carPick', []);
     const box = h('section', { class: 'card' });
     const edit = f => {
-      const o = f ? { ...f } : { id: uid(), name: '', url: '', price: '', miles: '', note: '' }, err = h('p', { role: 'alert', style: 'color:var(--warn);font-weight:600' });
+      const born = Date.now(), o = f ? { ...f, price: f.price || '', miles: f.miles || '' } : { id: uid(), name: '', url: '', price: '', miles: '', note: '' }, err = h('p', { role: 'alert', style: 'color:var(--warn);font-weight:600' });
       const inp = (k, l, a = {}) => { const i = h('input', { class: 'inp', value: o[k], ...a, oninput: () => { o[k] = i.value; } }); return h('label', { class: 'f' }, l, i); };
       const close = J.sheet(f ? 'Edit this car' : 'Save a car', inp('name', 'What is it?', { placeholder: '2021 330i xDrive, gray' }), inp('url', 'Link to the listing', { inputmode: 'url', autocapitalize: 'off' }), h('div', { class: 'ch-two' }, inp('price', 'Price', n), inp('miles', 'Miles', n)), inp('note', 'Note', { placeholder: 'One owner, needs tires' }), err,
         h('button', { class: 'btn pri full', onclick: () => {
           const u = cleanUrl(o.url); if (!o.name.trim()) { err.textContent = 'Give it a name so you can tell them apart.'; return; } if (u === null) { err.textContent = 'That link does not look right. Copy it again from the listing, or leave it empty.'; return; }
-          const v = { ...o, name: o.name.trim(), url: u, price: num(o.price), miles: num(o.miles), note: o.note.trim() }; J.set('carFinds', f ? finds().map(x => x.id === f.id ? v : x) : [...finds(), v]); close(); draw(); J.toast('Saved');
+          const v = { ...o, name: o.name.trim(), url: u, price: num(o.price), miles: num(o.miles), note: o.note.trim() }; hold.t = Date.now() + 450; J.set('carFinds', f ? finds().map(x => x.id === f.id ? v : x) : [...finds(), v]); close(); draw(); J.toast('Saved');
         } }, 'Save'),
-        f && h('button', { class: 'btn full', onclick: () => { J.set('carFinds', finds().filter(x => x.id !== f.id)); picked = picked.filter(x => x !== f.id); J.set('carPick', picked); close(); draw(); J.toast('Deleted'); } }, 'Delete this car'));
+        f && h('button', { class: 'btn full', onclick: () => { if (Date.now() - born < 450) return; hold.t = Date.now() + 450; J.set('carFinds', finds().filter(x => x.id !== f.id)); picked = picked.filter(x => x !== f.id); J.set('carPick', picked); close(); draw(); J.toast('Deleted'); } }, 'Delete this car'));
     };
     const draw = () => {
       const l = finds(), cmp = l.filter(f => picked.includes(f.id));
@@ -93,7 +94,7 @@ export default {
     const insp = h('section', { class: 'card' });
     const drawI = () => { const on = J.get('carCheck', []), all = CHECK.flatMap(c => c[1]).length; insp.replaceChildren(h('h2', {}, 'Before you buy'), h('p', { class: 'muted' }, `${on.length} of ${all} checked`), ...CHECK.map(([t, l]) => h('div', {}, h('h3', {}, t), h('ul', { class: 'list' }, l.map(x => h('li', { class: 'item' }, h('button', { class: 'tick' + (on.includes(x) ? ' on' : ''), role: 'checkbox', 'aria-checked': String(on.includes(x)), 'aria-label': x, onclick: () => { J.set('carCheck', on.includes(x) ? on.filter(y => y !== x) : [...on, x]); drawI(); } }), h('span', { class: 'grow' }, x)))))),
       h('div', { class: 'row' }, h('a', { class: 'btn', href: 'https://www.nhtsa.gov/recalls', target: '_blank', rel: 'noopener' }, 'Look up recalls'), h('button', { class: 'btn', onclick: () => { J.set('carCheck', []); drawI(); } }, 'Start over for a new car'))); };
-    show(); drawI();
+    const hold = { t: 0 }; guard(el, hold); show(); drawI();
     el.append(h('div', { class: 'cols' }, h('div', { class: 'stack' }, form, box), h('div', { class: 'stack' }, pay, insp)));
   }
 };

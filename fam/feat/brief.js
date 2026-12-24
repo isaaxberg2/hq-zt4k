@@ -28,7 +28,7 @@ export default {
   title: 'Morning brief', short: 'Brief', icon: 'sun',
   mount(el, J) {
     const { h } = J, w = weather(J), i = w.findIndex(d => d.k === J.today()), d = w[i], n = w[i + 1];
-    const work = gymDays(J)[DW[new Date().getDay()]] || [], teams = (J.me.teams || []).map(k => J.data.games?.[k]).filter(g => g?.name);
+    const work = gymDays(J)[DW[new Date().getDay()]] || [], teams = J.games ? J.games() : (J.me.teams || []).map(k => J.data.games?.[k]).filter(g => g?.name), live = J.live || {}, showTeams = J.cfg().games !== false;
     const wx = d ? [h('p', {}, h('b', {}, `${d.txt}, high ${d.hi}°, low ${d.lo}°`)), h('p', { class: 'muted' }, `${d.rain ?? 0}% chance of rain or snow. Sunrise ${J.clock(d.up)}, sunset ${J.clock(d.down)}.`), n && h('p', { class: 'muted' }, `Tomorrow: ${n.txt.toLowerCase()}, high ${n.hi}°, low ${n.lo}°.`)] : h('p', { class: 'muted' }, 'No weather for today yet. Check your internet and open the page again.');
     const time = h('input', { class: 'inp', type: 'time', value: J.get('briefAt', '06:30') });
     time.addEventListener('change', () => time.value && J.set('briefAt', time.value));
@@ -37,8 +37,8 @@ export default {
     el.append(h('div', { class: 'cols' }, h('div', { class: 'stack' }, verseBox(J),
       h('section', { class: 'card' }, h('h2', {}, 'Weather'), wx),
       h('section', { class: 'card' }, h('h2', {}, 'Workout'), work.length ? h('ul', { class: 'list' }, work.map(t => h('li', { class: 'item' }, t))) : h('p', { class: 'muted' }, 'Rest day. Nothing planned.'), work.length > 0 && J.cfg().gym && h('button', { class: 'btn', onclick: () => J.go('today') }, 'Check it off on Today')),
-      h('section', { class: 'card' }, h('h2', {}, 'Your teams'), teams.length ? h('ul', { class: 'list' }, teams.map(g => h('li', { class: 'item' }, h('span', { class: 'grow' }, h('b', {}, g.name),
-        g.last && h('small', {}, `${g.last.tie ? 'Tied' : g.last.won ? 'Beat' : 'Lost to'} ${g.last.opp}, ${g.last.score}`), h('small', {}, g.next ? `Next: ${when(J, g.next)} ${g.next.home ? 'vs' : 'at'} ${g.next.opp}${g.next.tv ? ' on ' + g.next.tv : ''}` : 'No game scheduled right now'))))) : h('p', { class: 'muted' }, 'No scores yet. Check your internet and open the page again.'))),
+      showTeams && h('section', { class: 'card' }, h('h2', {}, 'Your teams'), teams.length ? h('ul', { class: 'list' }, teams.map(g => h('li', { class: 'item' }, h('span', { class: 'grow' }, h('b', {}, g.name),
+        g.last && h('small', {}, `${g.last.tie ? 'Tied with' : g.last.won ? 'Beat' : 'Lost to'} ${g.last.opp}, ${g.last.score}`), h('small', {}, g.next && live[g.next.id] ? `Now ${g.next.home ? 'vs' : 'at'} ${g.next.opp}: ${live[g.next.id]}` : g.next ? `Next: ${when(J, g.next)} ${g.next.home ? 'vs' : 'at'} ${g.next.opp}${g.next.tv ? ' on ' + g.next.tv : ''}` : 'No game scheduled right now'))))) : h('p', { class: 'muted' }, 'No scores yet. Check your internet and open the page again.'))),
     h('section', { class: 'card' }, h('h2', {}, 'Make it arrive by itself'), h('p', { class: 'muted' }, 'Your paid Claude can write this brief every morning, even when your computer is off. You set it up once.'),
       h('ol', { class: 'steps' },
         li('Pick a time.', 'Eastern time.', h('label', { class: 'f' }, 'Every day at', time)),

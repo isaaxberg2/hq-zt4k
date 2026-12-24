@@ -14,11 +14,20 @@ const monday = (J, d) => plus(J, d, -((at(d).getDay() + 6) % 7));
 const load = J => ({ shifts: [], due: [], rate: 0, goal: 0, dep: [], seen: [], ...J.get('hq', {}) });
 const on = (s, d) => s.shifts.filter(x => !(x.skip || []).includes(d) && (x.d === d || (x.rep && d > x.d && gap(x.d, d) % 7 === 0 && !(x.until && d >= x.until)))).sort((a, b) => a.s.localeCompare(b.s));
 const week = (J, s, m) => [0, 1, 2, 3, 4, 5, 6].flatMap(i => { const d = plus(J, m, i); return on(s, d).map(x => ({ ...x, on: d })); });
+const guard = (n, hold) => n.addEventListener('click', e => { if (Date.now() < hold.t) { e.preventDefault(); e.stopPropagation(); } }, true); // a second quick tap must not hit whatever moved under the finger
+// "Work shift 16:00-21:00", "4:00 PM-9:00 PM" or "4-9pm" as [start, end] in 24-hour time, or null
+export function range(t) {
+  const m = /^work shift\b.*?(\d{1,2})(?::(\d\d))?\s*([ap])?\.?(?:m\b\.?)?\s*(?:-|–|—|to)\s*(\d{1,2})(?::(\d\d))?\s*([ap])?(?:\.?m\b)?/i.exec(t || ''); if (!m) return null;
+  const [, h1, m1, a, h2, m2, b] = m; if (!(a || b) && !(m1 && m2)) return null;
+  const at24 = (h, mi, p) => { h = +h; if (p) { if (h < 1 || h > 12) return -1; h = h % 12 + (p.toLowerCase() === 'p' ? 12 : 0); } return h < 24 && +(mi || 0) < 60 ? h * 60 + +(mi || 0) : -1; };
+  const flip = p => p.toLowerCase() === 'p' ? 'a' : 'p'; let s, e;
+  if (a && !b) { s = at24(h1, m1, a); e = at24(h2, m2, a); if (e <= s) e = at24(h2, m2, flip(a)); } else { e = at24(h2, m2, b); s = at24(h1, m1, a || b); if (!a && b && s >= e) s = at24(h1, m1, flip(b)); }
+  const f = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0'); return s < 0 || e < 0 || s === e ? null : [f(s), f(e)];
+}
 function pull(J) { // shifts from "Paste from Claude" land in the to-do list first; copy each one here once
   const s = load(J), before = s.seen.length; let n = 0;
   for (const t of J.get('todos', [])) {
-    const m = /^work shift\b\D*(\d{1,2}:\d\d)\s*(?:-|–|to)\s*(\d{1,2}:\d\d)/i.exec(t.t || ''); if (!m || !t.d || s.seen.includes(t.id)) continue;
-    const a = m[1].padStart(5, '0'), b = m[2].padStart(5, '0'); if (MIN(a) >= 1440 || MIN(b) >= 1440 || a === b) continue;
+    const m = range(t?.t); if (!m || !t.d || s.seen.includes(t.id)) continue; const [a, b] = m;
     s.seen = [...s.seen, t.id]; if (!on(s, t.d).some(x => x.s === a && x.e === b)) { s.shifts = [...s.shifts, { id: rid(), d: t.d, s: a, e: b }]; n++; }
   }
   if (s.seen.length !== before) { s.seen = s.seen.slice(-400); J.set('hq', s); }
@@ -44,8 +53,8 @@ export default {
   title: 'Your HQ', short: 'HQ', icon: 'money',
   mount(el, J) {
     const { h } = J, F = (l, i) => h('label', { class: 'f' }, l, i); if (!document.getElementById('hq-css')) document.head.append(h('style', { id: 'hq-css' }, CSS));
-    const got = pull(J), box = h('div', { class: 'stack hq' }); el.append(box); let off = 0; if (got) J.toast(`${got} ${got === 1 ? 'shift' : 'shifts'} added from your list`);
-    const save = o => { J.set('hq', { ...load(J), ...o }); const y = scrollY; show(); scrollTo(0, y); }, bad = (e, m) => { e.textContent = m; };
+    const got = pull(J), box = h('div', { class: 'stack hq' }); el.append(box); let off = 0; const hold = { t: 0 }; guard(box, hold); if (got) J.toast(`${got} ${got === 1 ? 'shift' : 'shifts'} added from your list`);
+    const save = o => { hold.t = Date.now() + 450; J.set('hq', { ...load(J), ...o }); const y = scrollY; show(); scrollTo(0, y); }, bad = (e, m) => { e.textContent = m; };
     const err = () => h('p', { role: 'alert', style: 'color:var(--warn);font-weight:600' });
     const sheet = (t, ...b) => J.sheet(t, h('div', { class: 'stack hqs' }, b));
 
@@ -55,14 +64,14 @@ export default {
         if (!d.value) return bad(er, 'Pick a day.'); if (!s.value || !e.value) return bad(er, 'Add a start and an end time.'); if (s.value === e.value) return bad(er, 'The start and end are the same time.');
         const n = { ...x, id: x?.id || rid(), d: d.value, s: s.value, e: e.value, br: Math.max(0, +br.value || 0), rep: rep.checked }; if (!hours(n)) return bad(er, 'The break is longer than the shift.');
         if (x && (x.d !== n.d || !n.rep)) { delete n.skip; delete n.until; }
-        J.set('hq:last', { s: n.s, e: n.e, br: n.br }); const all = load(J).shifts; close(); save({ shifts: x ? all.map(y => y.id === x.id ? n : y) : [...all, n] }); J.toast(x ? 'Shift updated' : n.rep ? 'Added for every week' : 'Shift added');
+        J.set('hq:last', { s: n.s, e: n.e, br: n.br }); const all = load(J).shifts; close(); if (!x || x.d !== n.d) off = Math.round(gap(monday(J, J.today()), monday(J, n.d)) / 7); save({ shifts: x ? all.map(y => y.id === x.id ? n : y) : [...all, n] }); J.toast(x ? 'Shift updated' : n.rep ? 'Added for every week' : 'Shift added');
       };
       const close = sheet(x ? 'Edit shift' : 'Add a shift', x?.rep && h('p', {}, 'This changes every week it repeats.'), F(x?.rep ? 'First day' : 'Day', d), h('div', { class: 'hq-two' }, F('Start', s), F('End', e)), F('Unpaid break, in minutes', br), h('label', { class: 'hq-chk' }, rep, 'Repeat every week'), h('p', { class: 'muted small' }, 'Closing past midnight is fine. Just put the real end time.'), er, h('button', { class: 'btn pri full', onclick: go }, x ? 'Save' : 'Add shift'));
     }
     function delShift(x) {
       const all = load(J).shifts; if (!x.rep) { save({ shifts: all.filter(y => y.id !== x.id) }); return J.toast('Shift removed'); }
-      const w = J.nice(x.on), close = sheet('Remove this shift?', h('p', {}, 'It repeats every week.'), h('button', { class: 'btn full', onclick: () => { close(); save({ shifts: all.map(y => y.id === x.id ? { ...y, skip: [...(y.skip || []), x.on] } : y) }); } }, `Just ${w}`),
-        h('button', { class: 'btn full', onclick: () => { close(); save({ shifts: x.on <= x.d ? all.filter(y => y.id !== x.id) : all.map(y => y.id === x.id ? { ...y, until: x.on } : y) }); } }, `${w} and every week after`));
+      const w = J.nice(x.on), born = Date.now(), early = () => Date.now() - born < 450, close = sheet('Remove this shift?', h('p', {}, 'It repeats every week.'), h('button', { class: 'btn full', onclick: () => { if (early()) return; close(); save({ shifts: all.map(y => y.id === x.id ? { ...y, skip: [...(y.skip || []), x.on] } : y) }); } }, `Just ${w}`),
+        h('button', { class: 'btn full', onclick: () => { if (early()) return; close(); save({ shifts: x.on <= x.d ? all.filter(y => y.id !== x.id) : all.map(y => y.id === x.id ? { ...y, until: x.on } : y) }); } }, `${w} and every week after`));
     }
     function rateSheet() { const r = h('input', { class: 'inp', type: 'number', inputmode: 'decimal', step: '0.01', min: 0, value: load(J).rate || '' }), er = err(), close = sheet('Hourly pay', F('Dollars per hour', r), h('p', { class: 'muted small' }, 'Saved only on this phone. The estimate is hours times this number, before taxes. It doesn’t count tips or overtime.'), er, h('button', { class: 'btn pri full', onclick: () => { if (!(+r.value > 0)) return bad(er, 'Type a number, like 13.50.'); close(); save({ rate: +r.value }); } }, 'Save')); }
     function dueSheet(x) { const t = h('input', { class: 'inp', value: x?.t || '', maxlength: 100 }), c = h('input', { class: 'inp', value: x?.c || '', maxlength: 40 }), d = h('input', { class: 'inp', type: 'date', value: x?.d || plus(J, J.today(), 1) }), er = err();
@@ -91,7 +100,11 @@ export default {
     };
     show();
   },
-  facts(J) { pull(J); const s = load(J), x = next(J, s), d = s.due.filter(y => !y.done && y.d >= J.today()).sort((a, b) => a.d.localeCompare(b.d)).slice(0, 3); return [x && `Next work shift: ${J.nice(x.on)}, ${span(J, x)}`, d.length && 'School due soon: ' + d.map(y => `${y.t} (${J.nice(y.d)})`).join(', ')].filter(Boolean); },
+  week(d, J) { // lines for this day on the Plan tab
+    pull(J); const s = load(J), listed = J.get('todos', []).filter(t => t?.d === d).map(t => range(t.t)).filter(Boolean);
+    return [...on(s, d).filter(x => !listed.some(r => r[0] === x.s && r[1] === x.e)).map(x => `Work, ${span(J, x)}`), ...s.due.filter(x => !x.done && x.d === d).map(x => `Due: ${x.t}`)];
+  },
+  facts(J) { pull(J); const s = load(J), x = next(J, s), d = s.due.filter(y => !y.done).sort((a, b) => a.d.localeCompare(b.d)).slice(0, 5); return [x && `Next work shift: ${J.nice(x.on)}, ${span(J, x)}`, d.length && 'School due soon: ' + d.map(y => `${y.t} (${y.d < J.today() ? 'late, was due ' : ''}${J.nice(y.d)})`).join(', ')].filter(Boolean); },
   home(el, J) {
     pull(J); const { h } = J, s = load(J), x = next(J, s), d = s.due.filter(y => !y.done).sort((a, b) => a.d.localeCompare(b.d))[0];
     el.append(h('section', { class: 'card' }, h('h2', {}, x ? (x.live ? 'You’re on shift' : 'Next shift') : 'Work and school'), x ? h('p', {}, h('b', {}, J.nice(x.on)), ', ' + span(J, x)) : h('p', { class: 'muted' }, 'Add your shifts and your next one shows up here.'), d && h('p', { class: 'muted' }, `${d.t}: ${left(J, d.d)[0].toLowerCase()}`), h('button', { class: 'btn', onclick: () => J.go('star') }, x ? 'Open HQ' : 'Add my shifts')));

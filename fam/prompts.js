@@ -1,10 +1,11 @@
 // Every word that gets handed to Claude. Edit here and all pages change.
 const TALK = { friendly: 'Be warm and friendly with a light joke now and then.', butler: 'Talk like a calm, witty movie butler. Dry humor, never mean.', plain: 'Just the facts. No small talk or jokes.', coach: 'Talk like an upbeat coach: energy, short sentences, no guilt trips.' };
 export const persona = (me, c) => `You are ${c.name}, my personal assistant. I'm ${c.call}. ${TALK[c.style] || TALK.friendly} Keep it short and easy to read on a phone. Lead with the answer. If you need something from me, ask one question at a time. Don't guess dates, prices or facts: look them up or tell me you're not sure.`;
-export const CODE_RULES = day => `IMPORTANT, for my page: when we're done, end with one code block I can copy, containing only valid JSON with straight quotes. Today is ${day}. Pick the shape that fits:
+export const CODE_RULES = day => `IMPORTANT, for my page: when we're done, end with one code block I can copy, containing only valid JSON with straight quotes. If you need two shapes, give me two code blocks. Today is ${day}. Pick the shape that fits:
 Tasks or dates: {"todos":[{"t":"short task","d":"YYYY-MM-DD","at":"HH:MM"}]} (24-hour time; use "" when there is no day or time)
 Weekly plan: {"section":{"title":"Gym","kind":"week","days":{"Mon":["..."],"Tue":[],"Wed":["..."],"Thu":[],"Fri":["..."],"Sat":[],"Sun":[]}}}
-Daily checklist: {"section":{"title":"...","kind":"check","items":["..."]}}
+Checklist that starts over every day: {"section":{"title":"...","kind":"check","items":["..."]}}
+Checklist that stays checked (packing, shopping): {"section":{"title":"...","kind":"check","keep":true,"items":["..."]}}
 Simple list: {"section":{"title":"...","kind":"list","items":["..."]}}
 Something to save or work toward: {"section":{"title":"...","kind":"goal","goal":1000,"now":0,"unit":"$"}}
 Then tell me: "Copy that box, go back to your page, and tap Paste from Claude."`;
@@ -24,9 +25,9 @@ export const JOBS = [
 const build = x => `Build me ${x} Ask me a few quick questions first, one at a time, with choices I can pick from when you can. Then show me the plan, let me change it, and only then give me the code box.`;
 export const POWER = [
   { i: 'gym', t: 'Gym', s: 'A weekly workout plan made for you', prompt: build(`a weekly workout plan. Ask about my goal, how many days, what equipment I have, how experienced I am, and any injuries. Put sets and reps in each line.`) + ' If I mention pain or a health condition, tell me to check with a doctor first.' },
-  { i: 'food', t: 'Meals', s: 'A week of dinners and a shopping list', prompt: build(`a week of easy dinners. Ask who I'm cooking for, allergies, what we like, and how much time I have. Use the weekly plan shape for the code, and give me the shopping list too.`) },
+  { i: 'food', t: 'Meals', s: 'A week of dinners and a shopping list', prompt: build(`a week of easy dinners. Ask who I'm cooking for, allergies, what we like, and how much time I have. For the code, give me the dinners as a weekly plan, and the shopping list as a checklist that stays checked.`) },
   { i: 'money', t: 'Saving goal', s: 'Pick something and watch it fill up', prompt: build(`a saving goal. Ask what it's for, how much I need, by when, and how much I have now. Tell me how much to put away each week.`) },
-  { i: 'trip', t: 'Trip', s: 'Dates, a loose plan and a packing list', prompt: build(`a trip plan. Ask where, when, who's going, budget and what we like. Search the web for current hours and prices. Give me a packing checklist as the code.`) },
+  { i: 'trip', t: 'Trip', s: 'A loose plan and a packing list', prompt: build(`a trip plan. Ask where, when, who's going, budget and what we like. Search the web for current hours and prices. For the code, give me the packing list as a checklist that stays checked, and the dates and bookings as tasks.`) },
   { i: 'heart', t: 'Daily habits', s: 'A small checklist that resets every day', prompt: build(`a daily checklist of no more than 6 small habits that fit my real day.`) },
   { i: 'idea', t: 'Learn something', s: '10 minutes a day on anything', prompt: build(`a 1-week, 10-minutes-a-day plan to learn something. Ask what and why, and what I already know.`) },
   { i: 'star', t: 'Make your own', s: 'Say what you want on your page', prompt: `I want to add a new section to my page. Ask me what it should be and what I'd use it for. Then suggest the simplest version, let me change it, and give me the code box.` }

@@ -51,13 +51,23 @@ function findTime(s) { // start time only; an end time is dropped from the text
   if ((m = /\b(?:at\s+)?(noon|midday)\b/i.exec(s))) return out(m.index, m[0].length, 12);
   return { at: '', rest: s };
 }
-const tidy = s => s.replace(/\b(at|on|from|by)\s*$/i, '').replace(/[|\\_~=«»©®]+/g, ' ').replace(/\s+/g, ' ').replace(/\s+([,.;:])/g, '$1').replace(/^[\s\-–—•·*,.;:)\]>]+|[\s\-–—•·*,;:(\[<]+$/g, '').replace(/^[oeO]\s+(?=[A-Z])/, '').trim();
+const tidy = s => s.replace(/\b(at|on|from|by)\s*(?=$|[?!.,])/i, '').replace(/[|\\_~=«»©®]+/g, ' ').replace(/\s+/g, ' ').replace(/\s+([,.;:?!])/g, '$1').replace(/^[\s\-–—•·*,.;:)\]>]+|[\s\-–—•·*,;:(\[<]+$/g, '').replace(/^[oeO]\s+(?=[A-Z])/, '').trim();
+const HOUR = /^\s*\d{1,2}\s?[ap]\.?m\.?\s*$/i, ADDR = /^\d{1,6}\s+(?:[nsew]\.?\s+)?[\p{L}\d'. ]*\b(?:st|street|ave|avenue|rd|road|dr|drive|ln|lane|ct|court|blvd|way|pl|place|cir|circle|pkwy|hwy|ter|trl|trail)\b/iu;
+function clean(lines) {
+  if (lines.filter(l => HOUR.test(l)).length >= 3) lines = lines.filter(l => !HOUR.test(l)).map(l => l.replace(/^\s*\d{1,2}\s?[ap]\.?m\.?\s+(?=\d{1,2}[:\s])/i, '')); // the hours down the side of a calendar
+  if (lines.filter(l => /^\p{Ll}/u.test(l)).length * 2 > lines.length) return lines;
+  const out = []; for (const l of lines) { const p = out[out.length - 1]; if (p && /^\p{Ll}/u.test(l) && p.trim().split(/\s+/).length >= 4) out[out.length - 1] = p + ' ' + l; else out.push(l); } return out; // text messages wrap in the middle of a sentence
+}
 export function parse(lines, now = new Date()) { // text lines -> [{ t, d, at }]
-  const rows = lines.map(l => { const D = findDate(l, now), T = findTime(D.rest); return { d: D.d, at: T.at, t: tidy(T.rest) }; }).filter(r => r.d || r.at || (r.t.match(/[\p{L}\d]/gu) || []).length >= 3).filter(r => r.d || r.at || !/^(my |daily |weekly )?(schedule|calendar|jobs|agenda|day|week|work orders?)$/i.test(r.t));
+  lines = clean(lines);
+  const rows = lines.map(l => { const D = findDate(l, now), T = findTime(D.rest); return { d: D.d, at: T.at, t: tidy(T.rest) }; }).filter(r => r.d || r.at || (r.t.match(/[\p{L}\d]/gu) || []).length >= 3).filter(r => r.d || r.at || !/^(my |daily |weekly )?(schedule|calendar|jobs|agenda|day|week|work orders?)$/i.test(r.t) && !/^(?:(?:date|day|time|start|end|customer|client|name|job|task|address|location|notes?|status|tech|service|description|phone)\b\W*){2,}$/i.test(r.t));
   const word = r => (r.t.match(/\p{L}/gu) || []).length >= 2, out = []; let day = '', hold = null;
   const firstT = rows.findIndex(r => !word(r) && r.at), firstW = rows.findIndex(word), under = firstT > firstW && firstW >= 0; // is the time above the job, or under it?
+  const own = rows.some((r, i) => i && r.at && ADDR.test(r.t) && ADDR.test(rows[i - 1].t)); // the addresses are the jobs
   for (const r of rows) {
     if (!word(r)) { if (r.d) { day = r.d; hold = null; } if (r.at) { const last = out[out.length - 1]; if (under && last && !last.at) { last.at = r.at; if (r.d) last.d = r.d; } else hold = r; } continue; }
+    const pv = out[out.length - 1]; // an address under a job belongs to it, and the time beside it is when the job ends
+    if (pv && !r.d && !hold && pv.d === day && ADDR.test(r.t) && !ADDR.test(pv.t) && !(own && r.at) && (!r.at || !pv.at || r.at > pv.at)) { pv.t += ', ' + r.t; continue; }
     const x = { t: r.t[0].toUpperCase() + r.t.slice(1), d: r.d || day, at: r.at }; if (!x.at && hold) { x.at = hold.at; } hold = null; out.push(x);
   }
   return out;
@@ -80,10 +90,15 @@ async function prep(file) { // right size, gray, dark text on light
   const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
   const px = x.getImageData(0, 0, c.width, c.height), a = px.data, n = a.length / 4, g = new Uint8Array(n); let sum = 0, mid = 0;
   for (let i = 0; i < n; i++) sum += g[i] = a[i * 4] * .3 + a[i * 4 + 1] * .59 + a[i * 4 + 2] * .11;
-  if (sum / n < 110) for (let i = 0; i < n; i++) g[i] = 255 - g[i];
+  const inv = sum / n < 110; if (inv) for (let i = 0; i < n; i++) g[i] = 255 - g[i];
   for (let i = 0; i < n; i++) if (g[i] > 35 && g[i] < 205) mid++;
+  const wipe = () => { // spreadsheet lines confuse the reader, so paint over long thin ones
+    const W = c.width, H = c.height, at = i => a[i * 4] < 215, kill = [];
+    const scan = (n1, n2, idx, min) => { for (let u = 0; u < n1; u++) for (let v = 0, s = 0; v <= n2; v++) if (v === n2 || !at(idx(u, v))) { if (v - s >= min) { const mid = idx(u, (s + v) >> 1), st = idx(1, 0) - idx(0, 0); let t = 1; for (const d of [-1, 1]) for (let q = 1; q < 8 && u + d * q >= 0 && u + d * q < n1 && at(mid + d * q * st); q++) t++; if (t < 7) for (let q = s; q < v; q++) kill.push(idx(u, q)); } s = v + 1; } };
+    scan(H, W, (y, x) => y * W + x, W * .12); scan(W, H, (x, y) => y * W + x, Math.max(60, H * .06));
+    for (const i of kill) a[i * 4] = a[i * 4 + 1] = a[i * 4 + 2] = 255; if (kill.length) x.putImageData(px, 0, 0); };
   const ink = f => { for (let i = 0; i < n; i++) a[i * 4] = a[i * 4 + 1] = a[i * 4 + 2] = Math.max(0, Math.min(255, f(g[i]))); x.putImageData(px, 0, 0); };
-  return { c, blocks: mid / n > .02, dark: () => ink(v => mid / n > .02 ? (v - 50) * 1.82 : v), light: () => ink(v => (250 - v) * 5) }; // dark: normal text. light: white text inside colored blocks
+  return { c, blocks: mid / n > .02, dark: () => { ink(v => mid / n > .02 ? (v - 50) * 1.82 : v); wipe(); }, light: () => ink(v => inv ? v * 5 : (250 - v) * 5) }; // dark: normal text. light: white text inside colored blocks
 }
 export async function read(file, base, prog = () => {}) {
   onProg = prog; const { c, blocks, dark, light } = await prep(file); prog('Getting the reader ready', .02);
@@ -114,7 +129,7 @@ const CSS = `
 .bo-r textarea.inp{min-height:46px;resize:none;overflow:hidden;display:block;field-sizing:content}.bo-r.off .inp{opacity:.55}.bo-r .x{width:44px;height:44px}
 .bo-j{font:600 1.3em/1.4 Display;text-wrap:balance}.bo-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .bo-pick{position:relative}.bo-file:focus-visible+span{outline:3px solid var(--acc2)}.bo .bar i{transition:width .3s}`;
-let S = { step: 'idle' }, box = null, jump = null, run = 0; // kept while the page is open, so switching tabs doesn't lose the list
+let gone = 0, S = { step: 'idle' }, box = null, jump = null, run = 0; // kept while the page is open, so switching tabs doesn't lose the list
 const wa = t => 'https://wa.me/?text=' + encodeURIComponent(t);
 export default {
   title: 'Boss desk', short: 'Boss', icon: 'shot',
@@ -140,11 +155,11 @@ export default {
       if (S.step === 'err') return c.replaceChildren(title('That one didn’t work'), h('p', { role: 'alert' }, S.msg), picker('Try another picture', true), back());
       if (S.step === 'done') return c.replaceChildren(title(`${S.n} ${S.n === 1 ? 'thing' : 'things'} on your list`), h('p', {}, 'They’re on your Plan tab, sorted by day and time.'), h('button', { class: 'btn pri full', onclick: () => J.go('plan') }, 'See my plan'), picker('Do another screenshot'));
       if (S.step === 'list') {
-        const btn = h('button', { class: 'btn pri full', onclick: () => { const l = S.rows.filter(r => r.on && r.t.trim()); if (!l.length) return J.toast('Check at least one line first'); l.forEach(r => J.addTodo(r.t, r.d, r.at)); S = { step: 'done', n: l.length }; render(); box.scrollIntoView({ block: 'start' }); } }), count = () => { const n = S.rows.filter(r => r.on).length; btn.textContent = `Add ${n} to my list`; btn.disabled = !n; };
-        const row = r => { const o = h('button', { class: 'tick', onclick: () => { r.on = !r.on; mark(); } }), t = h('textarea', { class: 'inp', rows: 1, 'aria-label': 'Task', oninput: () => { r.t = t.value.replace(/\n/g, ' '); size(); } }); t.value = r.t; const size = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
-          const d = h('input', { class: 'inp', type: 'date', value: r.d, 'aria-label': 'Day', onchange: () => { r.d = d.value; } }), a = h('input', { class: 'inp', type: 'time', value: r.at, 'aria-label': 'Time', onchange: () => { r.at = a.value; } }), e = h('div', { class: 'bo-r' }, o, t, h('button', { class: 'x', 'aria-label': 'Remove this line', onclick: () => { S.rows = S.rows.filter(y => y !== r); if (S.rows.length) { e.remove(); count(); } else { S = { step: 'idle' }; render(); } } }, '×'), h('div', { class: 'w' }, d, a));
+        const btn = h('button', { class: 'btn pri full', onclick: () => { const l = S.rows.filter(r => r.on && r.t.trim()); if (!l.length) return J.toast('Check at least one line first'); l.forEach(r => J.addTodo(r.t, r.d, r.at)); S = { step: 'done', n: l.length }; render(); box.scrollIntoView({ block: 'start' }); } }), count = () => { const n = S.rows.filter(r => r.on && r.t.trim()).length; btn.textContent = `Add ${n} to my list`; btn.disabled = !n; };
+        const row = r => { const o = h('button', { class: 'tick', onclick: () => { r.on = !r.on; mark(); } }), t = h('textarea', { class: 'inp', rows: 1, 'aria-label': 'Task', oninput: () => { r.t = t.value.replace(/\n/g, ' '); size(); count(); } }); t.value = r.t; const size = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+          const d = h('input', { class: 'inp', type: 'date', value: r.d, 'aria-label': 'Day', onchange: () => { r.d = d.value; } }), a = h('input', { class: 'inp', type: 'time', value: r.at, 'aria-label': 'Time', onchange: () => { r.at = a.value; } }), e = h('div', { class: 'bo-r' }, o, t, h('button', { class: 'x', 'aria-label': 'Remove this line', onclick: () => { if (Date.now() - gone < 400) return; gone = Date.now(); S.rows = S.rows.filter(y => y !== r); if (S.rows.length) { e.remove(); count(); } else { S = { step: 'idle' }; render(); } } }, '×'), h('div', { class: 'w' }, d, a));
           const mark = () => { o.classList.toggle('on', r.on); e.classList.toggle('off', !r.on); o.setAttribute('aria-pressed', r.on); o.setAttribute('aria-label', (r.on ? 'Leave out ' : 'Include ') + r.t); count(); }; mark(); setTimeout(size); return e; };
-        c.replaceChildren(title('Here’s what I found'), h('p', { class: 'muted' }, 'Fix anything that’s off, uncheck what you don’t need. Times without AM or PM are my best guess.'), h('div', {}, S.rows.map(row)), btn, picker('Try a different picture'), back()); return count();
+        c.replaceChildren(title('Here’s what I found'), h('p', { class: 'muted' }, 'Check it against your picture, because it can miss lines. Fix anything that’s off, uncheck what you don’t need. Times without AM or PM are my best guess.'), h('div', {}, S.rows.map(row)), btn, picker('Try a different picture'), back()); return count();
       }
       c.replaceChildren(title('Screenshot to list'), h('p', {}, 'Pick a screenshot of your schedule. I’ll pull out the jobs, days and times, and you choose what goes on your list.'), picker('Pick a screenshot', true), h('p', { class: 'muted small' }, 'It’s read right here on your phone and never uploaded. It reads typed text, not handwriting. For handwriting or a messy photo, use Claude.'), back());
     }

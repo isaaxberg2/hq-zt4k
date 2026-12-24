@@ -9,7 +9,8 @@ const T = {
     ask: 'Ask a question', askSub: 'About anything', letter: 'Help me with a letter or photo', letterSub: 'Take a photo and it explains', phone: 'Help me with my phone', phoneSub: 'Slow, easy steps', helpNote: 'This opens Claude, a computer helper. It can make mistakes. For health or money, call the family too.',
     askTip: 'Press the big button. Then type your question and press send.', letterTip: 'Press the big button. In Claude, press + and add the photo. First cover any bank or Social Security numbers.', phoneTip: 'Press the big button. Then say what is not working and press send.',
     noFamily: 'No names here yet. Press Change to add someone.', change: 'Change', done: 'Done', add: 'Add a person', name: 'Name', number: 'Phone number', save: 'Save', remove: 'Remove', sure: 'Press again to remove', needName: 'Write a name first', badNumber: 'Check the phone number', saved: 'Saved', private: 'The names and numbers stay only on this phone.',
-    colors: 'Colors', auto: 'Bright by day, dark at night', light: 'Bright', dark: 'Dark'
+    colors: 'Colors', auto: 'Bright by day, dark at night', light: 'Bright', dark: 'Dark',
+    mine: 'My things', note: 'Read my note again', backup: 'Copy my names and numbers', backupSub: 'Paste the copy into Notes to keep it safe', restore: 'Put my copy back', restoreSub: 'For a new phone'
   },
   ar: {
     listen: 'اسمعي بالإنجليزية', morning: 'صباح الخير', afternoon: 'مساء الخير', evening: 'مساء الخير', back: 'رجوع', cook: 'طبخة اليوم', verse: 'آية اليوم', games: 'ألعاب', help: 'أريد مساعدة', call: 'اتصلي بالعائلة', settings: 'الإعدادات',
@@ -19,12 +20,16 @@ const T = {
     ask: 'عندي سؤال', askSub: 'عن أي شيء', letter: 'ساعدني في رسالة أو صورة', letterSub: 'صوّري الورقة وهو يشرحها', phone: 'ساعدني في الهاتف', phoneSub: 'خطوات سهلة وبطيئة', helpNote: 'هذا يفتح Claude، وهو مساعد على الكمبيوتر. قد يخطئ أحياناً. في أمور الصحة أو المال، اسألي العائلة أيضاً.',
     askTip: 'اضغطي على الزر الكبير. ثم اكتبي سؤالك واضغطي إرسال.', letterTip: 'اضغطي على الزر الكبير. في Claude اضغطي على + وأضيفي الصورة. قبل ذلك غطّي أرقام البنك والأرقام الخاصة.', phoneTip: 'اضغطي على الزر الكبير. ثم اكتبي ما هي المشكلة واضغطي إرسال.',
     noFamily: 'لا توجد أسماء بعد. اضغطي على "تعديل" لإضافة شخص.', change: 'تعديل', done: 'تم', add: 'إضافة شخص', name: 'الاسم', number: 'رقم الهاتف', save: 'حفظ', remove: 'حذف', sure: 'اضغطي مرة ثانية للحذف', needName: 'اكتبي الاسم أولاً', badNumber: 'تأكدي من رقم الهاتف', saved: 'تم الحفظ', private: 'الأسماء والأرقام محفوظة على هذا الهاتف فقط.',
-    colors: 'الألوان', auto: 'فاتح في النهار وداكن في الليل', light: 'فاتح', dark: 'داكن'
+    colors: 'الألوان', auto: 'فاتح في النهار وداكن في الليل', light: 'فاتح', dark: 'داكن',
+    mine: 'أشيائي', note: 'اقرئي رسالتي مرة ثانية', backup: 'انسخي الأسماء والأرقام', backupSub: 'الصقي النسخة في الملاحظات لحفظها', restore: 'استرجاع النسخة', restoreSub: 'إذا كان عندك هاتف جديد'
   }
 };
 const WX = { Sunny: 'مشمس', 'Partly cloudy': 'غائم جزئياً', Cloudy: 'غائم', Fog: 'ضباب', Drizzle: 'مطر خفيف', Rain: 'مطر', Snow: 'ثلج', 'Rain or snow': 'مطر أو ثلج', Showers: 'زخات مطر', 'Snow showers': 'زخات ثلج', Storms: 'عواصف رعدية' };
 // The shared "open Claude" window is in English, so its few phrases are swapped here.
-const CORE = { 'Copy and open Claude': 'انسخي وافتحي Claude', 'Check it, add anything you want, then press send. If the box is empty, paste.': 'اضغطي إرسال في Claude. إذا كان المربع فارغاً، اضغطي مطولاً ثم اختاري "لصق".', 'Copied. If the box in Claude is empty, paste it.': 'تم النسخ. إذا كان المربع فارغاً في Claude، الصقي النص.', 'Opening Claude': 'يتم فتح Claude' };
+const CORE = { 'Copy and open Claude': 'انسخي وافتحي Claude', 'Check it, add anything you want, then press send. If the box is empty, paste.': 'اضغطي إرسال في Claude. إذا كان المربع فارغاً، اضغطي مطولاً ثم اختاري "لصق".', 'Copied. If the box in Claude is empty, paste it.': 'تم النسخ. إذا كان المربع فارغاً في Claude، الصقي النص.', 'Opening Claude': 'يتم فتح Claude',
+  'Could not play. Check your internet and that your phone is not on silent.': 'لم يعمل الصوت. تأكدي من الإنترنت وأن الهاتف ليس صامتاً.', 'Copied. Paste it into your Notes app.': 'تم النسخ. الصقي النسخة في تطبيق الملاحظات.', 'Could not copy on this phone': 'لم يتم النسخ على هذا الهاتف.',
+  'Restore a backup': 'استرجاع النسخة', 'Restore': 'استرجاع', 'Paste your backup here': 'الصقي النسخة هنا', 'Restored': 'تم الاسترجاع', 'That is not a full backup. Copy all of it and try again.': 'هذه النسخة غير كاملة. انسخيها كلها وحاولي مرة ثانية.', 'Close': 'إغلاق' };
+const PARENT = { cook: 'home', need: 'cook', step: 'cook', verse: 'home', games: 'home', pairs: 'games', help: 'home', call: 'home', person: 'call', settings: 'home' };
 const PROMPT = {
   en: { base: 'Hi. I am an older person and I want simple help. Please answer in English. Use short sentences and easy words. Give me one step at a time in large, clear steps, and wait for me to say "done" before the next one. Do not use computer words without explaining them. Never ask me for passwords, bank numbers or my Social Security number. If something looks like a trick, or someone wants money or a code from me, tell me to stop and call my family first. For health questions, tell me when to call my doctor or 911.',
     ask: 'Ask me what my question is, then help me.', letter: 'I am adding a photo of a letter or a picture. First tell me in one sentence what it is. Then tell me what it wants from me, by what date, and if it costs money. If you cannot read part of it, say so. Do not guess. If it could be a scam, tell me clearly.', phone: 'I need help with my phone. Ask me what kind of phone it is and what I am trying to do. Then help me slowly.' },
@@ -49,7 +54,8 @@ const CSS = `body.tt main{max-width:640px;padding-bottom:calc(32px + env(safe-ar
 .tt #toast{bottom:calc(28px + env(safe-area-inset-bottom));font-size:20px;width:max-content}
 .tt .sheet{font-size:22px}.tt .sheet>details,.tt .sheet>.row:last-child{display:none}.tt .sheet .small,.tt .muted{font-size:20px}.tt .sheet .x{width:64px;height:64px;font-size:40px}`;
 const cleanTel = s => { s = String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim(); const v = (/^[^\d]*\+/.test(s) ? '+' : '') + s.replace(/\D/g, ''); return v.replace('+', '').length >= 3 && v.length <= 16 ? v : ''; };
-let stopOld;
+let stopOld, moving = 0; // moving: a trip back through the phone's history has started and not landed yet
+const travel = n => { if (Date.now() - moving < 600) return; moving = Date.now(); history.go(-n); };
 
 function full(main, J) {
   const { h } = J, root = document.documentElement; stopOld?.();
@@ -57,18 +63,36 @@ function full(main, J) {
   if (!document.getElementById('tt-css')) document.head.append(h('style', { id: 'tt-css' }, CSS));
   document.body.classList.add('tt');
   const colors = () => { const m = J.cfg().mode, hr = new Date().getHours(); root.dataset.mode = m === 'auto' ? (hr < 7 || hr >= 19 ? 'dark' : 'light') : m; };
-  const go = s => { screen = s; clearTimeout(timer); J.hush(); root.lang = L; root.dir = ar() ? 'rtl' : 'ltr'; main.replaceChildren(h('div', { class: 'stack' }, S[s]())); scrollTo(0, 0); };
+  let shown = 0;
+  // Every screen is a real step in the phone's history, so its Back button does the same as ours.
+  const go = s => {
+    const at = history.state?.n || 0, mark = n => ({ tt: s, n });
+    if (s !== screen) {
+      if (s === PARENT[screen] && at > 0) return travel(1);
+      if (screen === PARENT[s]) history.pushState(mark(at + 1), ''); else if (PARENT[s] === PARENT[screen]) history.replaceState(mark(at), '');
+    }
+    show(s);
+  };
+  const show = s => { if ((s === 'need' || s === 'step') && !r) s = 'cook'; if (s !== screen) shown = Date.now(); screen = s; clearTimeout(timer); J.hush(); root.lang = L; root.dir = ar() ? 'rtl' : 'ltr'; main.replaceChildren(h('div', { class: 'stack' }, S[s]())); scrollTo(0, 0); };
   const top = (title, to = 'home') => [h('button', { class: 'btn pri full tt-back', onclick: () => go(to) }, (ar() ? '→ ' : '← ') + t('back')), title && h('h1', {}, title)];
   const big = (ic, label, fn, sub) => h('button', { class: 'tt-go', onclick: fn }, h('i', { html: J.icon(ic) }), h('span', { class: 'grow' }, label, sub && h('small', {}, sub)));
 
   /* Recipe: name, then what you need, then one step at a time */
   let list, r, n = 0, editing = false, wait;
   const need = () => { if (r) return true; if (!wait) { wait = loadRecipes(J).then(l => { list = l.filter(x => x.ingAr && x.stepsAr); r = list[J.dayNo() % list.length]; }).catch(() => { wait = 'bad'; }).then(() => { if (screen === 'cook') go('cook'); }); } return false; };
-  const ask = k => {
-    J.ask(PROMPT[L].base + '\n\n' + PROMPT[L][k], { title: t(k), tip: t(k + 'Tip'), raw: true });
-    if (!ar()) return; const d = [...document.querySelectorAll('dialog')].pop(); if (!d) return;
-    d.querySelectorAll('a,p,button').forEach(e => { const x = CORE[e.textContent.trim()]; if (x) e.textContent = x; }); d.querySelector('.x')?.setAttribute('aria-label', 'إغلاق');
+  // Opens one of the shared English windows, translates its few words, and lets the phone's Back button close it.
+  const pop = open => {
+    const had = document.querySelectorAll('dialog[open]').length; open(); const d = [...document.querySelectorAll('dialog[open]')]; if (d.length <= had) return; const w = d.pop();
+    history.pushState({ tt: screen, n: (history.state?.n || 0) + 1, d: 1 }, ''); w.addEventListener('close', () => { if (history.state?.d) travel(1); });
+    if (!ar()) return; w.querySelectorAll('h2,a,p,button').forEach(e => { const x = CORE[e.textContent.trim()]; if (x) e.textContent = x; }); w.querySelector('.x')?.setAttribute('aria-label', CORE.Close); w.setAttribute('aria-label', w.querySelector('h2')?.textContent || '');
+    const ta = w.querySelector('textarea'); if (ta) { ta.placeholder = CORE[ta.placeholder] || ta.placeholder; ta.setAttribute('aria-label', ta.placeholder); }
   };
+  const ask = k => pop(() => J.ask(PROMPT[L].base + '\n\n' + PROMPT[L][k], { title: t(k), tip: t(k + 'Tip'), raw: true }));
+  const note = () => { history.pushState({ tt: screen, n: (history.state?.n || 0) + 1, d: 1 }, ''); J.note(); const b = [...document.querySelectorAll('.gift .btn')].pop(); if (b && ar()) b.textContent = CORE[b.textContent] || b.textContent; };
+  /* Verses come with the page; if they did not load, this fetches them again */
+  let mine; const verse = () => todayVerse(J) || (mine && todayVerse({ verses: mine, dayNo: J.dayNo }));
+  const getVerse = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = t('loading'); try { const x = await fetch(J.base + 'data/verses.json'); if (x.ok) mine = await x.json(); } catch { } if (screen === 'verse') go('verse'); };
+  const stopWord = () => ar() ? 'إيقاف' : null;
   /* Matching pairs */
   let deck, open = [], hits = [];
   const deal = () => { deck = PICS.flatMap((_, i) => [i, i]); for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } open = []; hits = []; };
@@ -76,9 +100,9 @@ function full(main, J) {
   const S = {
     home() {
       const now = new Date(), hr = now.getHours(), d = J.data.weather?.[J.cfg().city || J.me.city]?.days?.find(x => x.k === J.today());
-      return [h('div', { class: 'tt-lang', role: 'group', 'aria-label': 'Language, اللغة' }, [['en', 'English'], ['ar', 'العربية']].map(([k, l]) => h('button', { class: L === k ? 'on' : '', lang: k, 'aria-pressed': String(L === k), onclick: () => { L = k; J.set('lang', k); go('home'); } }, l))),
+      return [h('div', { class: 'tt-lang', role: 'group', 'aria-label': 'Language, اللغة' }, [['en', 'English'], ['ar', 'العربية']].map(([k, l]) => h('button', { class: L === k ? 'on' : '', lang: k, 'aria-pressed': String(L === k), onclick: () => { if (Date.now() - shown < 400) return; L = k; J.set('lang', k); go('home'); } }, l))),
         h('div', {}, h('h1', {}, `${t(hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening')}${ar() ? ' يا تاتا' : ', ' + J.me.name}`), h('p', {}, now.toLocaleDateString(ar() ? 'ar-JO-u-nu-latn' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })), d && h('p', {}, ar() ? `${WX[d.txt] || ''}${WX[d.txt] ? '، ' : ''}${t('high')} \u2066${d.hi}°\u2069، ${t('low')} \u2066${d.lo}°\u2069` : `${d.txt}. High ${d.hi}°, low ${d.lo}°`)),
-        h('button', { class: 'btn pri full', onclick: e => J.say([`hi-tata-${hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening'}`, `day-${now.getDay()}`, ...(d ? [`hi-t${d.hi}`, 'wx-' + d.txt.toLowerCase().replace(/ /g, '-')] : []), ...(todayVerse(J) ? ['verse', J.vkey(todayVerse(J).r)] : []), 'bye-tata'], e.currentTarget) }, t('listen')),
+        h('button', { class: 'btn pri full', 'data-stop': stopWord(), onclick: e => J.say([`hi-tata-${hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening'}`, `day-${now.getDay()}`, ...(d ? [`hi-t${d.hi}`, 'wx-' + d.txt.toLowerCase().replace(/ /g, '-')] : []), ...(verse() ? ['verse', J.vkey(verse().r)] : []), 'bye-tata'], e.currentTarget) }, t('listen')),
         big('food', t('cook'), () => go('cook')), big('sun', t('verse'), () => go('verse')), big('star', t('games'), () => go('games')), big('help', t('help'), () => go('help')), big('heart', t('call'), () => go('call')),
         h('button', { class: 'btn tt-small', onclick: () => go('settings') }, t('settings'))];
     },
@@ -91,7 +115,7 @@ function full(main, J) {
       const s = ar() ? r.stepsAr : r.steps, end = n === s.length - 1;
       return [top(null, 'cook'), h('section', { class: 'card' }, h('h2', {}, `${t('step')} ${n + 1} ${t('of')} ${s.length}`), h('p', { class: 'tt-step' }, s[n])), h('button', { class: 'btn pri full', onclick: () => { if (end) { J.toast(t('finish')); go('cook'); } else { n++; go('step'); } } }, end ? t('finished') : t('next')), n > 0 && h('button', { class: 'btn full', onclick: () => { n--; go('step'); } }, t('prev'))];
     },
-    verse() { const v = todayVerse(J); return [top(t('verse')), h('section', { class: 'card' }, v ? [h('p', { class: 'tt-verse' }, ar() ? v.ar : v.t), h('p', { class: 'muted' }, ar() ? v.arr : v.r), h('button', { class: 'btn pri full', onclick: e => J.say([J.vkey(v.r)], e.currentTarget) }, t('listen'))] : h('p', {}, t('failed')))]; },
+    verse() { const v = verse(); return [top(t('verse')), h('section', { class: 'card' }, v ? [h('p', { class: 'tt-verse' }, ar() ? v.ar : v.t), h('p', { class: 'muted' }, ar() ? v.arr : v.r), h('button', { class: 'btn pri full', 'data-stop': stopWord(), onclick: e => J.say([J.vkey(v.r)], e.currentTarget) }, t('listen'))] : [h('p', { role: 'alert' }, t('failed')), h('button', { class: 'btn full', onclick: getVerse }, t('again'))])]; },
     games: () => [top(t('games')), big('heart', t('pairs'), () => { deal(); go('pairs'); }), h('p', {}, t('online')), GAMES.map(([g, u]) => h('a', { class: 'btn full', href: u, target: '_blank', rel: 'noopener', lang: 'en', dir: 'ltr' }, g))],
     pairs() {
       if (!deck) deal(); const won = h('p', { role: 'status', style: 'font-weight:700' }), grid = h('div', { class: 'tt-cards' });
@@ -103,7 +127,7 @@ function full(main, J) {
     help: () => [top(t('help')), big('help', t('ask'), () => ask('ask'), t('askSub')), big('mail', t('letter'), () => ask('letter'), t('letterSub')), big('shot', t('phone'), () => ask('phone'), t('phoneSub')), h('p', {}, t('helpNote'))],
     call() {
       const l = J.get('family', []);
-      return [top(t('call')), l.length ? l.map(p => editing ? h('section', { class: 'card' }, h('h2', { dir: 'auto' }, p.n), h('p', { dir: 'ltr', style: 'text-align:start' }, p.p), h('button', { class: 'btn full', onclick: e => { const b = e.currentTarget; if (b.dataset.sure) { J.set('family', J.get('family', []).filter(x => x.id !== p.id)); go('call'); } else { b.dataset.sure = 1; b.textContent = t('sure'); } } }, t('remove'))) : h('a', { class: 'tt-go', href: 'tel:' + cleanTel(p.p) }, h('i', { html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.500 4.500 5c0 8 6.500 14.500 14.500 14.500l1.500-2.500-4-3-2 1.500c-2.500-1-4-2.500-5-5L11 8.500z"/></svg>' }), h('span', { class: 'grow', dir: 'auto' }, p.n))) : h('p', {}, t('noFamily')),
+      return [top(t('call')), l.length ? l.map(p => editing ? h('section', { class: 'card' }, h('h2', { dir: 'auto' }, p.n), h('p', { dir: 'ltr', style: 'text-align:start' }, p.p), h('button', { class: 'btn full', onclick: e => { const b = e.currentTarget; if (b.dataset.sure) { if (Date.now() - b.dataset.sure < 800) return; J.set('family', J.get('family', []).filter(x => x.id !== p.id)); go('call'); } else { b.dataset.sure = Date.now(); b.textContent = t('sure'); } } }, t('remove'))) : h('a', { class: 'tt-go', href: 'tel:' + cleanTel(p.p) }, h('i', { html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.500 4.500 5c0 8 6.500 14.500 14.500 14.500l1.500-2.500-4-3-2 1.500c-2.500-1-4-2.500-5-5L11 8.500z"/></svg>' }), h('span', { class: 'grow', dir: 'auto' }, p.n))) : h('p', {}, t('noFamily')),
         editing && h('button', { class: 'btn pri full', onclick: () => go('person') }, t('add')), editing && h('p', { class: 'muted' }, t('private')),
         h('button', { class: 'btn tt-small', onclick: () => { editing = !editing; go('call'); } }, editing ? t('done') : t('change'))];
     },
@@ -111,7 +135,8 @@ function full(main, J) {
       const nm = h('input', { class: 'inp', dir: 'auto', autocomplete: 'off' }), ph = h('input', { class: 'inp', type: 'tel', dir: 'ltr', autocomplete: 'off' }), err = h('p', { role: 'alert', style: 'color:var(--warn);font-weight:700' });
       return [top(t('add'), 'call'), h('form', { class: 'stack', novalidate: true, onsubmit: e => { e.preventDefault(); const p = cleanTel(ph.value); if (!nm.value.trim()) { err.textContent = t('needName'); return nm.focus(); } if (!p) { err.textContent = t('badNumber'); return ph.focus(); } J.set('family', [...J.get('family', []), { id: Math.random().toString(36).slice(2, 9), n: nm.value.trim(), p }]); editing = false; go('call'); J.toast(t('saved')); } }, h('label', { class: 'f' }, t('name'), nm), h('label', { class: 'f' }, t('number'), ph), err, h('button', { class: 'btn pri full' }, t('save')))];
     },
-    settings: () => [top(t('settings')), h('h2', {}, t('colors')), ['light', 'dark', 'auto'].map(m => { const on = J.cfg().mode === m; return h('button', { class: 'btn full' + (on ? ' pri' : ''), 'aria-pressed': String(on), onclick: () => { J.set('cfg', { ...J.get('cfg', {}), mode: m }); colors(); go('settings'); } }, (on ? '✓ ' : '') + t(m)); })]
+    settings: () => [top(t('settings')), h('h2', {}, t('colors')), ['light', 'dark', 'auto'].map(m => { const on = J.cfg().mode === m; return h('button', { class: 'btn full' + (on ? ' pri' : ''), 'aria-pressed': String(on), onclick: () => { J.set('cfg', { ...J.get('cfg', {}), mode: m }); colors(); go('settings'); } }, (on ? '✓ ' : '') + t(m)); }),
+      (J.note || J.backup) && h('h2', {}, t('mine')), J.note && big('heart', t('note'), note), J.backup && big('shot', t('backup'), () => J.backup(), t('backupSub')), J.restore && big('reply', t('restore'), () => pop(() => J.restore()), t('restoreSub'))]
   };
 
   // Leaving "Call my family" always closes editing, so names cannot be removed by accident.
@@ -120,7 +145,13 @@ function full(main, J) {
   // A new day brings a new greeting, weather and recipe, but never while she is in the middle of something.
   let day = J.today(); const wake = () => { if (document.hidden) return; if (day !== J.today()) { day = J.today(); if (list) r = list[J.dayNo() % list.length]; } if (screen === 'home' && !document.querySelector('dialog[open],.gift')) setTimeout(() => screen === 'home' && go('home'), 1200); };
   document.addEventListener('visibilitychange', wake);
-  stopOld = () => { document.removeEventListener('visibilitychange', wake); mo.disconnect(); clearTimeout(timer); };
-  go('home');
+  const landed = e => {
+    moving = 0; const s = e.state?.tt || 'home', d = [...document.querySelectorAll('dialog[open]')], g = document.querySelector('.gift .btn');
+    if (g) return g.click(); if (d.length) { d.forEach(x => x.querySelector('.x')?.click()); if (s === screen) return; }
+    if (e.state?.d) return travel(1); if (s !== screen) show(s);
+  };
+  addEventListener('popstate', landed);
+  stopOld = () => { removeEventListener('popstate', landed); document.removeEventListener('visibilitychange', wake); mo.disconnect(); clearTimeout(timer); };
+  show('home'); if (history.state?.tt && history.state.n) travel(history.state.n); else history.replaceState({ tt: 'home', n: 0 }, '');
 }
 export default { title: 'Tata', short: 'Home', icon: 'today', full };
