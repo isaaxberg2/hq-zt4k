@@ -31,14 +31,14 @@ let tT; export function toast(m, undo) {
   t.offsetWidth; t.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('on'), undo ? 6000 : 3200);
 }
 // The page can rebuild itself between the two taps of a double tap. Drop the second one if it lands in the same spot, so it can't hit whatever moved there.
-let drawnAt = -1e4, tapAt = [0, 0]; const settled = () => { drawnAt = performance.now(); };
+let drawnAt = -1e4, tapAt = [0, 0]; const opens = new Set(), drafts = {}; const settled = () => { drawnAt = performance.now(); };
 document.addEventListener('click', e => { if (!e.detail) return; const near = Math.hypot(e.clientX - tapAt[0], e.clientY - tapAt[1]) < 44; tapAt = [e.clientX, e.clientY]; if (near && performance.now() - drawnAt < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
 const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || ''), busy = () => typing() || !!document.querySelector('dialog[open],.gift');
 export function sheet(title, ...body) {
   const d = h('dialog', { 'aria-label': title }); const close = () => { if (d.contains(toastEl)) document.body.append(toastEl); d.close(); d.remove(); settled(); }; let down = null;
   d.append(h('div', { class: 'sheet' }, h('div', { class: 'row between' }, h('h2', { class: 'grow' }, title), h('button', { class: 'x', 'aria-label': 'Close', onclick: close }, '×')), ...body));
   d.addEventListener('pointerdown', e => { down = e.target; }); d.addEventListener('click', e => { if (e.target === d && down === d) close(); }); d.addEventListener('cancel', e => { e.preventDefault(); close(); });
-  document.body.append(d); d.showModal(); return close;
+  document.body.append(d); d.showModal(); arm(); return close;
 }
 const pad = n => String(n).padStart(2, '0');
 export const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -71,8 +71,8 @@ function ask(prompt, { title = 'Ask Claude', tip = '', raw = false, code = false
 
 /* ---- Paste-back codes from Claude ---- */
 const time24 = v => { const m = /^\s*(\d{1,2})(?::(\d\d))?\s*([ap])?\.?m?\.?\s*$/i.exec(v || ''); if (!m) return ''; let hr = +m[1]; const a = (m[3] || '').toLowerCase(); if (!m[2] && !a) return ''; if (a === 'p' && hr < 12) hr += 12; if (a === 'a' && hr === 12) hr = 0; return hr < 24 && +(m[2] || 0) < 60 ? pad(hr) + ':' + (m[2] || '00') : ''; };
-const realDay = v => { if (!/^\d{4}-\d\d-\d\d$/.test(v || '')) return ''; const d = new Date(v + 'T12:00'); return !isNaN(d) && ymd(d) === v ? v : ''; };
-const amount = v => typeof v === 'number' ? v : +String(v ?? '').replace(/[^\d.]/g, '') * (/\d\s*k\b/i.test(v) ? 1000 : 1) || 0;
+const realDay = v => { const u = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(v || '').trim()); if (u) v = `${u[3]}-${u[1].padStart(2, '0')}-${u[2].padStart(2, '0')}`; if (!/^\d{4}-\d\d-\d\d$/.test(v || '')) return ''; const d = new Date(v + 'T12:00'); return !isNaN(d) && ymd(d) === v ? v : ''; };
+const amount = v => typeof v === 'number' ? v : (m => m ? +m[1].replace(/,/g, '') * (m[2] ? 1000 : 1) : 0)(/(\d[\d,]*(?:\.\d+)?)\s*(k\b)?/i.exec(String(v ?? '')));
 export function readCode(txt) { // returns a list: every usable box in what was pasted
   const raw = String(txt).replace(/\u00a0/g, ' '), fix = s => s.replace(/[\u201c\u201d\u201e]/g, '"').replace(/[\u2018\u2019]/g, "'"), found = [];
   const tryP = s => { for (const v of [s, fix(s)]) for (const w of [v, v.replace(/,\s*([}\]])/g, '$1').replace(/[\r\n]+/g, ' ')]) try { return JSON.parse(w); } catch { } };
@@ -102,6 +102,7 @@ function paste() {
     const said = []; let next = 'today';
     for (const r of readCode(ta.value)) {
       if (r.kind === 'todos') { const have = new Set(todos().filter(x => !x.done).map(x => [x.t.toLowerCase(), x.d || '', x.at || ''].join('|'))), add = r.list.filter(x => { const k = [x.t.toLowerCase(), x.d || '', x.at || ''].join('|'); return !have.has(k) && have.add(k); }); set('todos', [...todos(), ...add.map(x => ({ id: Math.random().toString(36).slice(2, 9), ...x }))]); said.push(add.length ? `Added ${add.length} to your list` : 'Those are already on your list'); next = 'plan'; }
+      else if (r.kind === 'section' && r.sec.kind === 'week' && cfg().gym && /gym|workout|lift/i.test(r.sec.title)) { set('gym', { ...get('gym', GYM), days: r.sec.days }); said.push('Your workout plan is updated'); }
       else if (r.kind === 'section') { set('secs', [...get('secs', []), r.sec]); said.push(`Added ${r.sec.title}`); }
       else if (feat?.paste) { said.push(feat.paste(r.json, J) || 'Added'); next = 'star'; }
       else throw new Error('That code is for a different page. Ask Claude for a weekly plan section instead.');
@@ -121,7 +122,7 @@ function todoRow(x) {
   const late = x.d && x.d < today() && !x.done;
   return h('li', { class: 'item' }, h('button', { class: 'tick' + (x.done ? ' on' : ''), 'aria-label': (x.done ? 'Undo ' : 'Finish ') + x.t, onclick: () => up({ done: x.done ? 0 : Date.now() }) }),
     h('span', { class: 'grow' + (x.done ? ' done' : ''), dir: 'auto' }, x.t, (x.d || x.at) && h('small', late ? { style: 'color:var(--warn)' } : {}, [late ? 'From ' + nice(x.d) : nice(x.d), clock(x.at)].filter(Boolean).join(', '))),
-    h('button', { class: 'x', 'aria-label': 'Delete ' + x.t, onclick: () => { const was = todos(); set('todos', was.filter(y => y.id !== x.id)); draw(true); toast('Deleted', () => { set('todos', was); draw(true); }); } }, '×'));
+    h('button', { class: 'x', 'aria-label': 'Delete ' + x.t, onclick: () => { const was = todos(); set('todos', was.filter(y => y.id !== x.id)); draw(true); toast('Deleted', () => { const now = todos(); if (!now.some(y => y.id === x.id)) now.splice(was.findIndex(y => y.id === x.id), 0, x); set('todos', now); draw(true); }); } }, '×'));
 }
 let draft = ''; // half-typed text survives a redraw
 function adder() {
@@ -160,9 +161,9 @@ function secCard(s, save, del) {
   const flip = i => { set(tk, { day: today(), on: on.includes(i) ? on.filter(x => x !== i) : [...on, i] }); draw(true); };
   const chk = t => h('li', { class: 'item' }, h('button', { class: 'tick' + (on.includes(t) ? ' on' : ''), 'aria-label': 'Check ' + t, onclick: () => flip(t) }), h('span', { class: 'grow' + (on.includes(t) ? ' done' : ''), dir: 'auto' }, t));
   const c = h('section', { class: 'card' }, h('h2', {}, h('span', { dir: 'auto' }, s.title), h('button', { class: 'btn sm', onclick: () => editSec(s, save, del) }, 'Edit')));
-  if (s.kind === 'week') { const d = DW[new Date().getDay()], l = s.days[d] || []; c.append(l.length ? h('ul', { class: 'list' }, l.map(chk)) : h('p', { class: 'muted' }, s.id === 'gym' ? 'Rest day. Nothing planned.' : 'Nothing planned for today.')); c.append(h('details', {}, h('summary', { style: 'font-weight:600;padding:10px 0;cursor:pointer' }, 'See the whole week'), h('ul', { class: 'list' }, WK.map(k => h('li', { class: 'item' }, h('b', { style: 'flex:none;width:3em' }, k), h('span', { class: 'grow', dir: 'auto' }, (s.days[k] || []).join(', ') || (s.id === 'gym' ? 'Rest' : 'Open'))))))); }
-  else if (s.kind === 'goal') { const f = n => (s.unit === '$' ? '$' : '') + n.toLocaleString('en-US', n % 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {}) + (s.unit && s.unit !== '$' ? ' ' + s.unit : ''); const n = h('input', { class: 'inp grow', type: 'number', inputmode: 'decimal', step: 'any', placeholder: 'Add an amount', 'aria-label': 'Amount', style: 'width:auto' });
-    c.append(h('p', {}, h('b', {}, f(s.now)), ` of ${f(s.goal)}`), h('div', { class: 'bar' }, h('i', { style: `width:${Math.max(0, Math.min(100, s.now / s.goal * 100))}%` })), h('form', { class: 'row', style: 'flex-wrap:nowrap', onsubmit: e => { e.preventDefault(); if (+n.value) { save({ ...s, now: Math.max(0, Math.round((s.now + +n.value) * 100) / 100) }); draw(true); } } }, n, h('button', { class: 'btn' }, 'Add'))); }
+  if (s.kind === 'week') { const d = DW[new Date().getDay()], l = s.days[d] || []; c.append(l.length ? h('ul', { class: 'list' }, l.map(chk)) : h('p', { class: 'muted' }, s.id === 'gym' ? 'Rest day. Nothing planned.' : 'Nothing planned for today.')); c.append(h('details', { open: opens.has(s.id), ontoggle: e => opens[e.target.open ? 'add' : 'delete'](s.id) }, h('summary', { style: 'font-weight:600;padding:10px 0;cursor:pointer' }, 'See the whole week'), h('ul', { class: 'list' }, WK.map(k => h('li', { class: 'item' }, h('b', { style: 'flex:none;width:3em' }, k), h('span', { class: 'grow', dir: 'auto' }, (s.days[k] || []).join(', ') || (s.id === 'gym' ? 'Rest' : 'Open'))))))); }
+  else if (s.kind === 'goal') { const f = n => (s.unit === '$' ? '$' : '') + n.toLocaleString('en-US', n % 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {}) + (s.unit && s.unit !== '$' ? ' ' + s.unit : ''); const n = h('input', { class: 'inp grow', value: drafts[s.id] || '', oninput: () => { drafts[s.id] = n.value; }, type: 'number', inputmode: 'decimal', step: 'any', placeholder: 'Add an amount', 'aria-label': 'Amount', style: 'width:auto' });
+    c.append(h('p', {}, h('b', {}, f(s.now)), ` of ${f(s.goal)}`), h('div', { class: 'bar' }, h('i', { style: `width:${Math.max(0, Math.min(100, s.now / s.goal * 100))}%` })), h('form', { class: 'row', style: 'flex-wrap:nowrap', onsubmit: e => { e.preventDefault(); if (+n.value) { delete drafts[s.id]; save({ ...s, now: Math.max(0, Math.round((s.now + +n.value) * 100) / 100) }); draw(true); } } }, n, h('button', { class: 'btn' }, 'Add'))); }
   else if (!s.items.length) c.append(h('p', { class: 'muted' }, 'Nothing in here yet. Tap Edit to add lines.'));
   else c.append(h('ul', { class: 'list' }, s.items.map((t, i) => s.kind === 'check' ? chk(t) : h('li', { class: 'item' }, h('span', { class: 'grow', dir: 'auto' }, t)))));
   return c;
@@ -175,8 +176,8 @@ function editSec(s, save, del) {
   else area('items', 'One per line', s.items);
   const lines = e => e.value.split('\n').map(x => x.trim()).filter(Boolean);
   const close = sheet('Edit ' + s.title, h('label', { class: 'f' }, 'Name', title), s.kind === 'week' && h('p', { class: 'muted small' }, 'One thing per line. Leave a day empty to rest.'), body,
-    h('button', { class: 'btn pri full', onclick: () => { const n = { ...s, title: title.value.trim() || s.title }; if (s.kind === 'week') { n.days = {}; for (const d in f) n.days[d] = lines(f[d]); } else if (s.kind === 'goal') { n.goal = Math.max(1, +f.goal.value || 1); n.now = Math.max(0, +f.now.value || 0); } else n.items = lines(f.items); save(n); close(); draw(); } }, 'Save'),
-    h('button', { class: 'btn full', onclick: () => { const keep = [get('secs', []), get('cfg', {})]; del(); close(); draw(true); toast(`Removed ${s.title}`, () => { set('secs', keep[0]); set('cfg', keep[1]); draw(true); }); } }, 'Remove this section'));
+    h('button', { class: 'btn pri full', onclick: () => { const n = { ...s, title: title.value.trim() || s.title }; if (s.kind === 'week') { n.days = {}; for (const d in f) n.days[d] = lines(f[d]); } else if (s.kind === 'goal') { n.goal = +f.goal.value > 0 ? +f.goal.value : s.goal; n.now = Math.max(0, +f.now.value || 0); } else n.items = lines(f.items); save(n); close(); draw(); } }, 'Save'),
+    h('button', { class: 'btn full', onclick: () => { const at = get('secs', []).findIndex(x => x?.id === s.id); del(); close(); draw(true); toast(`Removed ${s.title}`, () => { if (s.id === 'gym') setCfg({ gym: true }); else { const l = get('secs', []); l.splice(at, 0, s); set('secs', l); } draw(true); }); } }, 'Remove this section'));
 }
 const GYM = { id: 'gym', title: 'Today’s workout', kind: 'week', days: me.gym || { Mon: ['Full body, 30 minutes'], Wed: ['Walk, 30 minutes'], Fri: ['Full body, 30 minutes'] } };
 const secs = () => { const out = []; if (cfg().gym) out.push(secCard(get('gym', GYM), s => set('gym', s), () => setCfg({ gym: false }))); for (const s of get('secs', []).filter(x => x && x.kind)) { const del = () => set('secs', get('secs', []).filter(x => x && x.id !== s.id)); try { out.push(secCard(s, n => set('secs', get('secs', []).map(x => x && x.id === s.id ? n : x)), del)); } catch { out.push(h('section', { class: 'card' }, h('p', {}, 'One of your sections is damaged.'), h('button', { class: 'btn', onclick: () => { del(); draw(true); } }, 'Remove it'))); } } return out; };
@@ -198,6 +199,7 @@ export async function say(keys, btn, main) {
   const p = playing; if (p && p.btn === btn && btn) { if (performance.now() - p.t0 > 500) stopSay(); return; } // the second half of a double tap does not cancel
   stopSay(); const me2 = playing = { src: [], btn, main, label: btn && btn.textContent, t0: performance.now() }; if (btn) btn.textContent = btn.dataset.stop || 'Stop';
   try {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { } // so an iPhone on silent still reads out loud after a tap
     AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); // inside the tap, or iPhones stay silent
     const bufs = (await Promise.all(keys.map(k => fetch(new URL(`lib/voice/${cfg().voice === 'w' ? 'w' : 'g'}/${k}.m4a`, import.meta.url)).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).catch(() => null)))).filter(Boolean);
     if (playing !== me2) return; if (!bufs.length) throw 0;
@@ -218,9 +220,10 @@ export function dayFacts() { // what the "plan my day" prompt knows
   return [`Today is ${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}, and it's ${clock(pad(new Date().getHours()) + ':' + pad(new Date().getMinutes()))} now.`, w && `Weather: ${w.txt}, high ${w.hi}, low ${w.lo}, ${w.rain ?? 0}% chance of rain or snow.`, t.length ? 'On my list:\n' + t.map(x => `- ${cut(x.t)}${x.at ? ' at ' + clock(x.at) : ''}${x.d && x.d < today() ? ' (left over)' : ''}`).join('\n') : 'My list is empty so far.', g.length && 'Games today: ' + g.map(x => `${x.name} ${x.next.home ? 'vs' : 'at'} ${x.next.opp}, ${gTime(x.next)}`).join('; '), cfg().gym && wo().length && 'Workout planned: ' + wo().join(', '), ...extra()].filter(Boolean).join('\n');
 }
 function featDay(k) { try { return [].concat(feat?.week?.(k, J) || []).filter(Boolean); } catch { return []; } }
+const weekly = d => { const n = DW[d.getDay()], out = []; if (cfg().gym && get('gym', GYM).days?.[n]?.length) out.push('Workout: ' + get('gym', GYM).days[n].join(', ')); for (const s of get('secs', [])) if (s?.kind === 'week' && s.days?.[n]?.length) out.push(`${s.title}: ${s.days[n].join(', ')}`); return out; };
 function weekFacts() {
   const all = todos().filter(x => !x.done).sort(sortT), w = wx(), any = all.filter(x => !x.d || x.d < today()).slice(0, 12);
-  return [`Today is ${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}. My next 7 days so far:`, ...[0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(i), k = ymd(d), ww = w?.days?.find(x => x.k === k), ev = [...all.filter(x => x.d === k).slice(0, 8).map(x => cut(x.t) + (x.at ? ' at ' + clock(x.at) : '')), ...featDay(k), ...games().filter(g => g.next && gDay(g.next) === k).map(g => `${g.name} game, ${gTime(g.next)}`)]; return `- ${d.toLocaleDateString('en-US', { weekday: 'long' })} ${k}${ww ? ` (${ww.txt}, high ${ww.hi})` : ''}: ${ev.join('; ') || 'open'}`; }), any.length && 'No day set yet, or left over: ' + any.map(x => cut(x.t)).join('; ')].filter(Boolean).join('\n');
+  return [`Today is ${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}. My next 7 days so far:`, ...[0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(i), k = ymd(d), ww = w?.days?.find(x => x.k === k), ev = [...all.filter(x => x.d === k).slice(0, 8).map(x => cut(x.t) + (x.at ? ' at ' + clock(x.at) : '')), ...weekly(d), ...featDay(k), ...games().filter(g => g.next && gDay(g.next) === k).map(g => `${g.name} game, ${gTime(g.next)}`)]; return `- ${d.toLocaleDateString('en-US', { weekday: 'long' })} ${k}${ww ? ` (${ww.txt}, high ${ww.hi})` : ''}: ${ev.join('; ') || 'open'}`; }), any.length && 'No day set yet, or left over: ' + any.map(x => cut(x.t)).join('; ')].filter(Boolean).join('\n');
 }
 const wo = () => get('gym', GYM).days?.[DW[new Date().getDay()]] || [];
 function hero() {
@@ -297,20 +300,22 @@ function setup() {
     h('button', { class: 'btn pri full', onclick: () => { set('setup', 1); close(); draw(); } }, 'Done'));
 }
 function gift(again) {
-  const box = h('div', { class: 'gift' }), inn = h('div', { class: 'in' }); box.append(inn); document.body.append(box); document.body.style.overflow = 'hidden';
+  const box = h('div', { class: 'gift', 'data-again': !!again }), inn = h('div', { class: 'in' }); box.append(inn); document.body.append(box); document.body.style.overflow = 'hidden';
   const end = () => { set('opened', 1); box.remove(); document.body.style.overflow = ''; look(); draw(); };
-  const note = () => inn.replaceChildren(h('div', { class: 'note', dir: 'auto' }, me.note), h('button', { class: 'btn pri full', onclick: again ? end : home }, again ? 'Close' : 'See my gift'));
-  const home = () => { if (standalone() || isPC) return pick(); inn.replaceChildren(...[h('h1', {}, 'First, keep it handy'), h('section', { class: 'card' }, isIOS ? h('ol', { class: 'steps' }, h('li', {}, h('span', {}, 'Tap the ', h('b', {}, 'Share'), ' button in Safari. It’s the square with an arrow pointing up. If you don’t see Share, tap the … button first.')), h('li', {}, h('span', {}, 'Scroll and tap ', h('b', {}, 'Add to Home Screen'), ', then Add.')), h('li', {}, h('span', {}, 'Open it from the new icon and finish there.'))) : h('ol', { class: 'steps' }, h('li', {}, h('span', {}, 'Tap the ', h('b', {}, '⋮'), ' menu in Chrome.')), h('li', {}, h('span', {}, 'Tap ', h('b', {}, 'Add to Home screen'), ', then Install or Add.'))), h('p', { class: 'muted small' }, 'Now your assistant is one tap away, like an app.')), isIOS ? h('button', { class: 'btn full', onclick: pick }, 'Just look around here') : h('button', { class: 'btn pri full', onclick: pick }, 'Next'), isIOS && h('p', { class: 'small', style: 'text-align:center' }, 'What you type here won’t carry over to the home screen version.')].filter(Boolean)); };
-  const pick = () => { if (me.layout === 'full') return end(); const n = h('input', { class: 'inp', value: cfg().name, maxlength: 24 }); let s = cfg().style; const row = h('div', { class: 'row' }, STYLES.map(([v, l]) => h('button', { class: 'chip' + (s === v ? ' on' : ''), onclick: e => { s = v; row.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === e.target)); } }, l)));
+  if (again) { box.end = end; arm(); box.addEventListener('keydown', e => e.key === 'Escape' && end()); }
+  const note = () => (settled(), inn).replaceChildren(h('div', { class: 'note', dir: 'auto' }, me.note), h('button', { class: 'btn pri full', onclick: again ? end : home }, again ? 'Close' : 'See my gift'));
+  const home = () => { if (standalone() || isPC) return pick(); settled(); inn.replaceChildren(...[h('h1', {}, 'First, keep it handy'), h('section', { class: 'card' }, isIOS ? h('ol', { class: 'steps' }, h('li', {}, h('span', {}, 'Tap the ', h('b', {}, 'Share'), ' button in Safari. It’s the square with an arrow pointing up. If you don’t see Share, tap the … button first.')), h('li', {}, h('span', {}, 'Scroll and tap ', h('b', {}, 'Add to Home Screen'), ', then Add.')), h('li', {}, h('span', {}, 'Open it from the new icon and finish there.'))) : h('ol', { class: 'steps' }, h('li', {}, h('span', {}, 'Tap the ', h('b', {}, '⋮'), ' menu in Chrome.')), h('li', {}, h('span', {}, 'Tap ', h('b', {}, 'Add to Home screen'), ', then Install or Add.'))), h('p', { class: 'muted small' }, 'Now your assistant is one tap away, like an app.')), isIOS ? h('button', { class: 'btn full', onclick: pick }, 'Just look around here') : h('button', { class: 'btn pri full', onclick: pick }, 'Next'), isIOS && h('p', { class: 'small', style: 'text-align:center' }, 'What you type here won’t carry over to the home screen version.')].filter(Boolean)); };
+  const pick = () => { if (me.layout === 'full') return end(); settled(); const n = h('input', { class: 'inp', value: cfg().name, maxlength: 24 }); let s = cfg().style; const row = h('div', { class: 'row' }, STYLES.map(([v, l]) => h('button', { class: 'chip' + (s === v ? ' on' : ''), onclick: e => { s = v; row.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === e.target)); } }, l)));
     inn.replaceChildren(h('h1', {}, `Make it yours, ${cfg().call}`), h('section', { class: 'card' }, h('label', { class: 'f' }, 'Name your assistant', n), h('h3', {}, 'How should it talk to you?'), row), h('button', { class: 'btn pri full', onclick: () => { setCfg({ name: n.value.trim() || 'Jarvis', style: s }); end(); } }, 'Start')); };
   if (again) return note();
   const b = h('button', { class: 'box', 'aria-label': 'Open your gift', onclick: () => { if (b.classList.contains('open')) return; b.classList.add('open'); setTimeout(note, 750); }, html: `<svg viewBox="0 0 200 210"><g><rect x="22" y="88" width="156" height="112" rx="10" fill="var(--acc)"/><rect x="88" y="88" width="24" height="112" fill="var(--acc2)"/></g><g class="lid"><rect x="12" y="62" width="176" height="34" rx="9" fill="var(--acc)"/><rect x="12" y="88" width="176" height="8" fill="rgba(0,0,0,.14)"/><rect x="88" y="62" width="24" height="34" fill="var(--acc2)"/><path d="M100 62C70 62 44 50 52 30c8-18 38-8 48 32zM100 62c30 0 56-12 48-32-8-18-38-8-48 32z" fill="var(--acc2)"/></g></svg>` });
   inn.replaceChildren(h('h1', { style: 'text-align:center' }, `Merry Christmas, ${me.name}`), b, h('p', { style: 'text-align:center;font-weight:600' }, 'Tap to open'));
 }
+const arm = () => { if (me.layout !== 'full' && !history.state?.fam) try { history.pushState({ fam: 1 }, ''); } catch { } };
 // The phone's Back button returns to Today first, instead of leaving the page.
-const go = t => { stopSay(); if (tab === 'today' && t !== 'today') try { history.pushState({ fam: 1 }, ''); } catch { } tab = t; draw(); };
+const go = t => { stopSay(); if (t !== 'today') arm(); tab = t; draw(); };
 if (history.state?.fam) history.replaceState(null, '');
-addEventListener('popstate', e => { if (me.layout === 'full' || e.state?.fam) return; const d = [...document.querySelectorAll('dialog[open]')].pop(); if (d) { d.dispatchEvent(new Event('cancel')); try { history.pushState({ fam: 1 }, ''); } catch { } return; } if (tab !== 'today') { stopSay(); tab = 'today'; draw(); } });
+addEventListener('popstate', e => { if (me.layout === 'full' || e.state?.fam) return; const d = [...document.querySelectorAll('dialog[open]')].pop(); if (d) { d.dispatchEvent(new Event('cancel')); if (tab !== 'today' || document.querySelector('dialog[open]')) arm(); return; } const n = document.querySelector('.gift[data-again]'); if (n) { n.end(); if (tab !== 'today') arm(); return; } if (tab !== 'today') { stopSay(); tab = 'today'; draw(); } else history.back(); });
 function draw(stay) {
   settled();
   if (me.layout === 'full' && feat) { document.querySelector('nav')?.remove(); return feat.full(document.querySelector('main'), J); }

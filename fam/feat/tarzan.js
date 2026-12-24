@@ -331,7 +331,7 @@ const portrait = (cv, wear) => { const k = Math.min(2, devicePixelRatio || 1); c
 const NOTE = { jump: [420, 620, .1], jump2: [560, 860, .11], treat: [880, 1180, .07], tennis: [660, 1320, .16], heart: [520, 1040, .22], hit: [240, 120, .2], splash: [300, 90, .28], spring: [300, 900, .2], flag: [660, 990, .2] };
 function audio() {
   let ac; const quiet = p => p?.catch?.(() => { });
-  return { on() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); quiet(ac.resume()); } catch { } }, off() { quiet(ac?.suspend()); }, stop() { quiet(ac?.close()); ac = null; },
+  return { on() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { } try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); quiet(ac.resume()); } catch { } }, off() { quiet(ac?.suspend()); }, stop() { quiet(ac?.close()); ac = null; },
     play(k) { if (!ac) return; const seq = k === 'win' ? [[523, 523, .12, 0], [659, 659, .12, .12], [784, 784, .12, .24], [1047, 1047, .3, .36]] : NOTE[k] ? [[...NOTE[k], 0]] : []; for (const [a, b, d, at] of seq) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = 'triangle'; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.11, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .03); } } };
 }
 

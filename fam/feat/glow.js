@@ -90,9 +90,9 @@ export default {
   mount(el, J) {
     const { h } = J; if (!document.getElementById('gl-css')) document.head.append(h('style', { id: 'gl-css' }, CSS));
     const box = h('div', { class: 'stack' }); el.append(box); let hypeAt = null, tapped = 0;
-    const twice = () => { const n = Date.now(), d = n - tapped < 500; if (!d) tapped = n; return d; }; // a double tap counts once
+    let last; const twice = id => { const n = Date.now(), d = n - tapped < 500 && last === id; if (!d) { tapped = n; last = id; } return d; }; // a double tap counts once
     const stay = () => { const y = scrollY; show(); scrollTo(0, y); };
-    const finish = id => { if (twice()) return; const r = toggle(J, id); stay(); if (r.stale) return J.toast('It’s a new day, so here are new quests');
+    const finish = id => { if (twice(id)) return; const r = toggle(J, id); stay(); if (r.stale) return J.toast('It’s a new day, so here are new quests');
       if (r.up) { const i = levelOf(r.s.xp); return void J.sheet(`Level ${i + 1}: ${LEVELS[i][1]}`, h('p', { class: 'gl-say' }, HYPE[unlocked(r.s) - 1]), h('p', { class: 'muted' }, `${r.s.xp} XP so far, all of it earned.`)); }
       J.toast(!r.on ? 'Undone. It’s back on your list.' : `+${r.xp} XP` + (r.badge ? '. New badge!' : r.hype ? '. New message unlocked.' : r.s.fin.length === 3 ? '. That’s all three today.' : '')); };
     const swap = id => { if (twice()) return; const s = load(J); if (s.rr || !s.q.includes(id)) return stay(); const others = Object.keys(CATS).filter(c => !s.q.some(x => ALL[x].c === c)), nid = pick(s, rnd(others)); s.q = s.q.map(x => x === id ? nid : x); s.rr = 1; s.recent = [...s.recent, nid].slice(-24); J.set('glow', s); stay(); J.toast('Swapped. You get another swap tomorrow.'); };

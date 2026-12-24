@@ -140,6 +140,7 @@ const CSS = `
 .va-idea{display:flex;flex-direction:column;gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}.va-idea:last-child{border:0}`;
 let view = 'make', cur = null, editing = null, fil = { p: '', c: 'x' }, seed = 0;
 
+const an = n => (/^(8|11|18)/.test(n) ? 'an ' : 'a ') + n;
 export default {
   title: 'Bracelet studio', short: 'Studio', icon: 'heart',
   mount(el, J) {
@@ -160,7 +161,7 @@ export default {
       const paint = () => {
         J.set('vault:cur', cur); stage.innerHTML = draw(cur);
         const p = plan(cur), inch = p.mm / 25.4, over = p.mm - p.target > 9;
-        info.replaceChildren(h('p', {}, h('b', {}, `About ${inch.toFixed(1)} inches, ${p.beads.length} beads. `), over ? h('span', { style: 'color:var(--warn);font-weight:600' }, `That’s long for a ${cur.wrist} inch wrist. Shorten the words or take off a charm.`) : `Made for a ${cur.wrist} inch wrist with a little room. Bead sizes vary, so try it on before you tie it.`), RTL.test(p.words) ? h('p', { class: 'muted small' }, 'Arabic letters go on from right to left, just like the picture.') : '');
+        info.replaceChildren(h('p', {}, h('b', {}, `About ${inch.toFixed(1)} inches, ${p.beads.length} beads. `), over ? h('span', { style: 'color:var(--warn);font-weight:600' }, `That’s long for ${an(cur.wrist)} inch wrist. Shorten the words or take off a charm.`) : `Made for ${an(cur.wrist)} inch wrist with a little room. Bead sizes vary, so try it on before you tie it.`), RTL.test(p.words) ? h('p', { class: 'muted small' }, 'Arabic letters go on from right to left, just like the picture.') : '');
         const cord = `about ${Math.ceil(inch + 6)} inches`;
         list.replaceChildren(h('h2', {}, 'Bead count'), h('ul', { class: 'va-count' }, p.count.map(([k, n]) => h('li', {}, h('span', {}, k), h('b', {}, n)))), h('p', { class: 'muted small' }, `Plus ${cord} of stretch cord, which leaves room to tie. Based on 7 mm letters, 6 mm beads (3 mm for discs) and 3 to 4 mm spacers.`),
           h('button', { class: 'btn', onclick: async () => J.toast(await J.copy(`Bracelet: ${p.words}\n` + p.count.map(([k, n]) => `${n} x ${k}`).join('\n') + `\nStretch cord, ${cord}`) ? 'Bead list copied' : 'Could not copy on this phone') }, 'Copy the bead list'));

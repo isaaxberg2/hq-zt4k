@@ -68,7 +68,7 @@ export default {
           const u = cleanUrl(o.url); if (!o.name.trim()) { err.textContent = 'Give it a name so you can tell them apart.'; return; } if (u === null) { err.textContent = 'That link does not look right. Copy it again from the listing, or leave it empty.'; return; }
           const v = { ...o, name: o.name.trim(), url: u, price: num(o.price), miles: num(o.miles), note: o.note.trim() }; hold.t = Date.now() + 450; J.set('carFinds', f ? finds().map(x => x.id === f.id ? v : x) : [...finds(), v]); close(); draw(); J.toast('Saved');
         } }, 'Save'),
-        f && h('button', { class: 'btn full', onclick: () => { if (Date.now() - born < 450) return; hold.t = Date.now() + 450; J.set('carFinds', finds().filter(x => x.id !== f.id)); picked = picked.filter(x => x !== f.id); J.set('carPick', picked); close(); draw(); J.toast('Deleted'); } }, 'Delete this car'));
+        f && h('button', { class: 'btn full', onclick: () => { if (Date.now() - born < 450) return; hold.t = Date.now() + 450; J.set('carFinds', finds().filter(x => x.id !== f.id)); picked = picked.filter(x => x !== f.id); J.set('carPick', picked); close(); draw(); J.toast('Deleted', () => { J.set('carFinds', [...finds(), f]); draw(); }); } }, 'Delete this car'));
     };
     const draw = () => {
       const l = finds(), cmp = l.filter(f => picked.includes(f.id));
@@ -84,7 +84,7 @@ export default {
     };
 
     /* Payment */
-    const terms = () => ({ price: num(calc.price), tax: num(calc.tax), fees: num(calc.fees), down: num(calc.down), apr: num(calc.apr), months: num(calc.months) || 60 });
+    const terms = () => ({ price: num(calc.price), tax: num(calc.tax), fees: num(calc.fees), down: num(calc.down), apr: num(calc.apr), months: (num(calc.months) || 60) * (/y/i.test(calc.months) ? 12 : 1) });
     const out = h('div', { 'aria-live': 'polite' });
     const show = () => { const t = terms(), p = payment(t); out.replaceChildren(...(t.price ? [h('p', { class: 'ch-pay' }, usd(p.pay)), h('p', { class: 'muted', style: 'margin-top:8px' }, `a month for ${t.months} months. You borrow ${usd(p.loan)} and pay ${usd(p.interest)} in interest.`)] : [h('p', { class: 'muted' }, 'Put in a price to see the monthly payment.')])); draw(); };
     const cf = (k, l, a = {}) => field(calc, 'carCalc', k, l, { inputmode: 'decimal', ...a, after: show });
@@ -93,7 +93,7 @@ export default {
     /* Inspection */
     const insp = h('section', { class: 'card' });
     const drawI = () => { const on = J.get('carCheck', []), all = CHECK.flatMap(c => c[1]).length; insp.replaceChildren(h('h2', {}, 'Before you buy'), h('p', { class: 'muted' }, `${on.length} of ${all} checked`), ...CHECK.map(([t, l]) => h('div', {}, h('h3', {}, t), h('ul', { class: 'list' }, l.map(x => h('li', { class: 'item' }, h('button', { class: 'tick' + (on.includes(x) ? ' on' : ''), role: 'checkbox', 'aria-checked': String(on.includes(x)), 'aria-label': x, onclick: () => { J.set('carCheck', on.includes(x) ? on.filter(y => y !== x) : [...on, x]); drawI(); } }), h('span', { class: 'grow' }, x)))))),
-      h('div', { class: 'row' }, h('a', { class: 'btn', href: 'https://www.nhtsa.gov/recalls', target: '_blank', rel: 'noopener' }, 'Look up recalls'), h('button', { class: 'btn', onclick: () => { J.set('carCheck', []); drawI(); } }, 'Start over for a new car'))); };
+      h('div', { class: 'row' }, h('a', { class: 'btn', href: 'https://www.nhtsa.gov/recalls', target: '_blank', rel: 'noopener' }, 'Look up recalls'), h('button', { class: 'btn', onclick: () => { const was = J.get('carCheck', []); J.set('carCheck', []); drawI(); if (was.length) J.toast('Checks cleared', () => { J.set('carCheck', was); drawI(); }); } }, 'Start over for a new car'))); };
     const hold = { t: 0 }; guard(el, hold); show(); drawI();
     el.append(h('div', { class: 'cols' }, h('div', { class: 'stack' }, form, box), h('div', { class: 'stack' }, pay, insp)));
   }

@@ -94,3 +94,4 @@ main,dialog,.gift{overflow-wrap:anywhere}h1,h2,h3{min-width:0}
 .sheet>.row:first-child{position:sticky;top:-22px;z-index:2;background:var(--solid);margin:-22px -20px 0;padding:16px 20px 8px;flex-wrap:nowrap}
 #toast.act{pointer-events:auto;display:flex;align-items:center;gap:14px;padding:6px 8px 6px 20px}#toast button{font:700 16px Body,Arabic;min-height:44px;padding:0 16px;border:0;border-radius:18px;background:rgba(255,255,255,.18);color:#fff;cursor:pointer}
 @media(min-width:820px){.week{grid-auto-columns:minmax(0,1fr)}}
+.card>h2>.btn,.va-count b{flex:none}.btn{overflow-wrap:normal}
