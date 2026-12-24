@@ -22,19 +22,19 @@ function add(J, names) {
 const IDEAS = ['Stretch for 5 minutes', 'Go outside', 'Read a few pages', 'Take my vitamins', 'Text someone I love', 'Tidy one small thing'];
 const CSS = `.hb-nav{display:flex;align-items:center;gap:8px}.hb-nav b{flex:1;text-align:center;font:700 18px/1.2 Display,Arabic,system-ui}.hb-nav .btn,.hb-w .btn{width:50px;min-height:50px;padding:0;font-size:24px}
 .hb-w{display:flex;align-items:center;gap:14px}.hb-w p{flex:1;text-align:center;min-width:0}.hb-w b{font:700 34px/1 Display,Arabic;margin-inline-end:8px}
-.hb-cups{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.hb-cups i{width:16px;height:20px;border-radius:3px 3px 7px 7px;background:var(--acc)}
+.hb-cups{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.hb-cups i{width:16px;height:20px;border-radius:3px 3px 7px 7px;background:var(--accl,var(--acc))}
 .hb-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.hb-two .btn{padding:11px 8px}.hb-two label{min-width:0}.hb-two input{min-width:0;padding-inline:10px;-webkit-appearance:none;appearance:none}
 .hb-big{font:700 28px/1.1 Display,Arabic}
 .hb-n{flex:1;min-width:0;min-height:44px;border:0;background:none;color:inherit;font:inherit;text-align:start;padding:0;cursor:pointer}
 .hb-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;align-items:end}.hb-g>*{min-width:0}.hb-g button{border:0;background:none;color:inherit;font:600 14px/1 Body,Arabic,system-ui;min-height:44px;padding:0;border-radius:12px;cursor:pointer}.hb-g button.on{background:var(--card2)}
-.hb-g span{font-size:14px;min-height:20px;line-height:20px}.hb-row{display:flex;flex-direction:column;gap:6px}.hb-dot{justify-self:center;width:16px;height:16px;min-height:0!important;border-radius:50%;border:2px solid var(--mut);opacity:.75}.hb-dot.on{background:var(--acc);border-color:var(--acc);opacity:1}`;
+.hb-g span{font-size:14px;min-height:20px;line-height:20px}.hb-row{display:flex;flex-direction:column;gap:6px}.hb-dot{justify-self:center;width:16px;height:16px;min-height:0!important;border-radius:50%;border:2px solid var(--mut);opacity:.75}.hb-dot.on{background:var(--accl,var(--acc));border-color:var(--accl,var(--acc));opacity:1}`;
 const style = () => { if (!document.getElementById('hb-css')) { const s = document.createElement('style'); s.id = 'hb-css'; s.textContent = CSS; document.head.append(s); } };
 let view = '', viewOn = '', half = '', times = null; // open day and half-typed text only
 const dayOf = J => { if (viewOn !== J.today()) { viewOn = J.today(); view = viewOn; times = null; } return view; };
 
 function waterBox(J, d) {
   const { h } = J, n = cups(J, d);
-  return [h('div', { class: 'hb-w' }, h('button', { class: 'btn', 'aria-label': 'One cup less', disabled: !n, onclick: () => setCups(J, d, cups(J, d) - 1) }, '−'), h('p', { 'aria-live': 'polite' }, h('b', {}, String(n)), n === 1 ? 'cup of water' : 'cups of water'), h('button', { class: 'btn pri', 'aria-label': 'One cup more', onclick: () => setCups(J, d, cups(J, d) + 1) }, '+'))];
+  return [h('div', { class: 'hb-w' }, h('button', { class: 'btn', 'data-rapid': '', 'aria-label': 'One cup less', disabled: !n, onclick: () => setCups(J, d, cups(J, d) - 1) }, '−'), h('p', { 'aria-live': 'polite' }, h('b', {}, String(n)), n === 1 ? 'cup of water' : 'cups of water'), h('button', { class: 'btn pri', 'data-rapid': '', 'aria-label': 'One cup more', onclick: () => setCups(J, d, cups(J, d) + 1) }, '+'))];
 }
 const habitRow = (J, d, x, edit) => { const on = did(J, d).includes(x.id); return J.h('li', { class: 'item' }, J.h('button', { class: 'tick' + (on ? ' on' : ''), role: 'checkbox', 'aria-checked': String(on), 'aria-label': x.t, onclick: () => toggle(J, d, x.id) }), J.h('button', { class: 'hb-n', dir: 'auto', onclick: () => edit ? editSheet(J, x.id) : toggle(J, d, x.id), 'aria-label': edit ? 'Edit ' + x.t : x.t }, x.t), edit && J.h('button', { class: 'x', 'aria-label': 'Delete ' + x.t, onclick: () => drop(J, x.id) }, '×')); };
 function drop(J, id) {
@@ -46,10 +46,10 @@ function editSheet(J, id) {
   const { h } = J, l = list(J), i = l.findIndex(x => x.id === id); if (i < 0) return;
   const t = h('input', { class: 'inp', value: l[i].t, maxlength: 80 }), err = h('p', { role: 'alert', style: 'font-weight:600' });
   const move = n => { const a = list(J), k = a.findIndex(x => x.id === id), [x] = a.splice(k, 1); a.splice(k + n, 0, x); J.set('hbList', a); close(); J.redraw(); };
-  const close = J.sheet('Edit habit', h('form', { class: 'stack', onsubmit: e => { e.preventDefault(); const v = t.value.trim(); if (!v) { err.textContent = 'Type a name first.'; return t.focus(); } J.set('hbList', list(J).map(x => x.id === id ? { ...x, t: v } : x)); close(); J.redraw(); J.toast('Saved'); } }, h('label', { class: 'f' }, 'Name', t), err, h('button', { class: 'btn pri full' }, 'Save')),
+  const close = J.sheet('Edit habit', h('form', { class: 'stack', onsubmit: e => { e.preventDefault(); const v = t.value.trim(); if (!v) { err.textContent = 'Type a name first.'; return t.focus(); } if (list(J).some(x => x.id !== id && norm(x.t) === norm(v))) { err.textContent = 'That one is already on your list.'; return t.focus(); } J.set('hbList', list(J).map(x => x.id === id ? { ...x, t: v } : x)); close(); J.redraw(); J.toast('Saved'); } }, h('label', { class: 'f' }, 'Name', t), err, h('button', { class: 'btn pri full' }, 'Save')),
     h('div', { class: 'hb-two' }, i > 0 && h('button', { class: 'btn', onclick: () => move(-1) }, 'Move up'), i < l.length - 1 && h('button', { class: 'btn', onclick: () => move(1) }, 'Move down')), h('button', { class: 'btn full', onclick: () => { close(); drop(J, id); } }, 'Delete'));
 }
-const PROMPT = `Help me pick 3 to 5 small daily habits that fit my life. Ask me up to 3 short questions first and wait for my answers. Keep each habit tiny, a few minutes at most, and something I would enjoy or feel better after. Be gentle: no guilt, no streaks, and nothing about dieting, calories or losing weight. When I am happy with them, finish with one code box in exactly this shape:
+const PROMPT = `Help me pick 3 to 5 small daily habits that fit my life. Ask me up to 3 short questions first, one at a time, and wait for my answers. Keep each habit tiny, a few minutes at most, and something I would enjoy or feel better after. Be gentle: no guilt, no streaks, and nothing about dieting, calories or losing weight. When I am happy with them, finish with one code box in exactly this shape:
 {"habits":["Stretch for 5 minutes","Go outside after lunch"]}`;
 // Late evening counts toward the next morning, after midnight toward the same one.
 const nightOf = J => new Date().getHours() >= 12 ? shift(J, J.today(), 1) : J.today();

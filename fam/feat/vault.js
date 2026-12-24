@@ -172,6 +172,7 @@ export default {
 
     function make() {
       const stage = h('div', { class: 'va-stage' }), info = h('div'), opts = h('div', { class: 'stack', style: 'gap:18px' }), saved = h('section', { class: 'card' }), list = h('section', { class: 'card' });
+      let typing = false; // a run of typing is one Undo step, not one for each letter
       const paint = () => {
         quiet(J, keepCur); stage.innerHTML = draw(cur);
         const p = plan(cur), inch = p.mm / 25.4, over = p.mm - p.target > 9;
@@ -180,14 +181,14 @@ export default {
         list.replaceChildren(h('h2', {}, 'Bead count'), h('ul', { class: 'va-count' }, p.count.map(([k, n]) => h('li', {}, h('span', {}, k), h('b', {}, n)))), h('p', { class: 'muted small' }, `Plus ${cord} of stretch cord, which leaves room to tie. Based on 7 mm letters, 6 mm beads (3 mm for discs) and 3 to 4 mm spacers.`),
           h('button', { class: 'btn', onclick: async () => J.toast(await J.copy(`Bracelet: ${p.words}\n` + p.count.map(([k, n]) => `${n} x ${k}`).join('\n') + `\nStretch cord, ${cord}`) ? 'Bead list copied' : 'Could not copy on this phone') }, 'Copy the bead list'));
       };
-      const upd = o => { Object.assign(cur, o); paint(); options(); };
+      const upd = o => { Object.assign(cur, o); typing = false; keepCur(); paint(); options(); }; // a tap on a bead counts for Undo
       const options = () => opts.replaceChildren(
         chips('Colors', Object.entries(PALS).map(([k, [n, cs]]) => [k, h('span', { class: 'va-pal' }, h('span', { class: 'va-sw' }, cs.slice(0, 4).map(c => h('i', { style: 'background:' + c[1] }))), n)]), cur.pal, k => upd({ pal: k })),
         chips('Pattern beads', SHAPES, cur.shape, k => upd({ shape: k })), chips('Pattern', PATS, cur.pat, k => upd({ pat: k })),
         chips('Letter beads', { white: 'White', black: 'Black', candy: 'Colorful' }, cur.let, k => upd({ let: k })), chips('Letter shape', { round: 'Round', square: 'Square' }, cur.lshape, k => upd({ lshape: k })),
         h('div', { class: 'stack', style: 'gap:8px' }, h('h3', {}, `Charms (${cur.charms.length} of 6)`), h('div', { class: 'row', style: 'gap:8px' }, Object.entries(CHARMS).map(([k, v]) => h('button', { class: 'chip', 'aria-label': `Add a ${v.toLowerCase()} charm`, onclick: () => cur.charms.length < 6 ? upd({ charms: [...cur.charms, k] }) : J.toast('Six is the most that fits. Take one off first.') }, '+ ' + v)), cur.charms.length > 0 && h('button', { class: 'chip', onclick: () => upd({ charms: cur.charms.slice(0, -1) }) }, 'Take one off'))),
         chips('Wrist size', [5.5, 6, 6.5, 7, 7.5, 8].map(n => [n, n + ' in']), cur.wrist, k => upd({ wrist: k })));
-      const txt = h('input', { class: 'inp', value: cur.text, maxlength: 24, autocomplete: 'off', enterkeyhint: 'done', oninput: () => { cur.text = txt.value; paint(); } });
+      const txt = h('input', { class: 'inp', value: cur.text, maxlength: 24, autocomplete: 'off', enterkeyhint: 'done', oninput: () => { cur.text = txt.value; if (!typing) keepCur(); typing = true; paint(); }, onchange: () => { typing = false; } });
       const drawSaved = () => { const ds = J.get('vault:designs', []);
         saved.replaceChildren(h('h2', {}, 'Saved designs'), ds.length ? h('div', { class: 'va-saved' }, ds.map(d => h('div', {}, h('button', { class: 'o', 'aria-label': 'Open ' + d.text, onclick: once(() => { const { id, ...r } = d; cur = { ...blank(), ...r, charms: [...r.charms] }; editing = id; keepCur(); show(); scrollTo(0, 0); }) }, h('span', { html: draw(d) }), d.text || 'No words'), h('button', { class: 'x', 'aria-label': 'Delete ' + d.text, onclick: once(() => { const was = J.get('vault:designs', []); J.set('vault:designs', was.filter(x => x.id !== d.id)); if (editing === d.id) editing = null; stay(); J.toast('Design deleted', () => { J.set('vault:designs', back(J.get('vault:designs', []), was, d.id)); if (el.isConnected) stay(); }); }) }, '×')))) : h('p', { class: 'muted' }, 'Nothing saved yet. Make one you like and tap Save design.')); };
       const save = asNew => { const ds = J.get('vault:designs', []), old = !asNew && ds.some(x => x.id === editing), rec = { ...cur, charms: [...cur.charms], id: old ? editing : Date.now().toString(36) };

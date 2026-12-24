@@ -48,6 +48,7 @@ export function runs(rows) { const out = []; for (const r of rows) { const l = o
 
 const CSS = `.fm-wrap [hidden]{display:none!important}.fm-wrap{position:relative;height:clamp(330px,56dvh,560px);border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--solid);isolation:isolate}
 .fm-map{position:absolute;inset:0;background:#4b5a45;font:500 14px Body,system-ui}
+.fm-wrap{scroll-margin:calc(70px + env(safe-area-inset-top)) 0 calc(100px + env(safe-area-inset-bottom))}
 .fm-wrap.full{position:fixed;inset:0;z-index:15;height:auto;border:0;border-radius:0}
 .fm-wrap.full .fm-map,.fm-wrap.full .fm-ui{bottom:calc(88px + env(safe-area-inset-bottom))}
 @media(min-width:820px){.fm-wrap.full .fm-map,.fm-wrap.full .fm-ui{bottom:0}.fm-wrap.full .fm-ui{padding-left:116px}}
@@ -114,15 +115,22 @@ export default {
     const twice = (label, fn) => { let armed = 0, last = Date.now(); const b = h('button', { class: 'btn full', onclick: () => { const n = Date.now(), quick = n - last < 450; last = n; if (quick) return; if (armed) { calm(); return fn(); } armed = 1; b.textContent = 'Tap again to delete'; setTimeout(() => { armed = 0; b.textContent = label; }, 4000); } }, label); return b; };
 
     function setFull(on) {
-      full = on; wrap.classList.toggle('full', on); bigBtn.textContent = on ? 'Close map' : 'Full map'; bigBtn.hidden = !!mode;
+      const was = full; full = on; wrap.classList.toggle('full', on); bigBtn.textContent = on ? 'Close map' : 'Full map'; bigBtn.hidden = !!mode;
       if (!map) return;
       map.invalidateSize({ animate: false }); map.dragging[on || !touch ? 'enable' : 'disable'](); map.scrollWheelZoom[on ? 'enable' : 'disable']();
-      if (!on) wrap.scrollIntoView({ block: 'nearest' });
+      if (!on && was) wrap.scrollIntoView({ block: 'nearest' });
     }
     /* ---- Drawing and editing share one tool: a list of corners you can tap, drag and undo ---- */
     function begin(m) { mode = m; mode.wasFull = full; wrap.classList.add('fm-busy'); map.doubleClickZoom.disable(); setFull(true); tools(); }
-    function end() { const w = mode?.wasFull; mode = null; edit.clearLayers(); wrap.classList.remove('fm-busy'); map.doubleClickZoom.enable(); setFull(w); paint(); tools(); }
+    function end() { const w = mode?.wasFull; mode = null; stash(); edit.clearLayers(); wrap.classList.remove('fm-busy'); map.doubleClickZoom.enable(); setFull(w); paint(); tools(); }
     const draw = f => { begin({ kind: 'shape', f, pts: f ? f.pts.map(p => [...p]) : [], hist: [], sel: -1 }); shape(); };
+    // Corners are saved as they go, so leaving the page (the phone's Back button too) doesn't lose the drawing.
+    function stash() { const on = mode?.kind === 'shape' && mode.pts.length && (mode.hist.length || mode.back); if (on || get('farm:draft')) quiet(J, () => set('farm:draft', on ? { id: mode.f?.id || '', pts: mode.pts, hist: mode.hist.slice(-30) } : null)); }
+    function pickUp() {
+      const d = get('farm:draft'), f = d?.id && fields().find(x => x.id === d.id); if (!d) return;
+      if (!Array.isArray(d.pts) || !d.pts.length || !d.pts.every(okPt) || (d.id && !f)) return stash();
+      begin({ kind: 'shape', f: f || undefined, pts: d.pts.map(p => [...p]), hist: Array.isArray(d.hist) ? d.hist : [], sel: -1, back: true }); if (!map.getBounds().contains(d.pts)) map.fitBounds(d.pts, { padding: [70, 70], maxZoom: 18, animate: false }); paint(); shape(); toast('Your drawing is still here');
+    }
     const keep = () => { mode.hist.push(mode.pts.map(p => [...p])); };
     function shape() {
       edit.clearLayers(); const p = mode.pts, st = { color: '#fff', weight: 3, dashArray: '7 6', fillColor: mode.f?.color || '#f4c430', fillOpacity: .3, interactive: false };
@@ -130,7 +138,7 @@ export default {
       const mk = (at, cls, size) => L.marker(at, { draggable: true, autoPan: true, keyboard: false, icon: L.divIcon({ className: 'fm-corner ' + cls, html: '<i></i>', iconSize: [size, size] }) }).addTo(edit);
       p.forEach((q, i) => { const m = mk(q, i === mode.sel ? 'on' : '', 40); m.on('click', () => { mode.sel = mode.sel === i ? -1 : i; shape(); }); m.on('dragstart', keep); m.on('drag', () => { const c = m.getLatLng(); p[i] = [c.lat, c.lng]; poly.setLatLngs(p); told(); }); m.on('dragend', () => { mode.sel = i; shape(); }); });
       if (mode.f) p.forEach((q, i) => { const n = p[(i + 1) % p.length], m = mk([(q[0] + n[0]) / 2, (q[1] + n[1]) / 2], 'mid', 34); let at = -1; const add = () => { keep(); const c = m.getLatLng(); p.splice(at = i + 1, 0, [c.lat, c.lng]); }; m.on('click', () => { add(); mode.sel = at; shape(); }); m.on('dragstart', add); m.on('drag', () => { const c = m.getLatLng(); p[at] = [c.lat, c.lng]; poly.setLatLngs(p); told(); }); m.on('dragend', () => { mode.sel = at; shape(); }); });
-      told(); tools();
+      told(); tools(); stash();
     }
     function told() { const n = mode.pts.length; say.textContent = !n ? 'Tap each corner of the field' : n < 3 ? `${n} ${n === 1 ? 'corner' : 'corners'}. Tap ${3 - n} more` : `${num(acres(mode.pts))} acres` + (crosses(mode.pts) ? '. Lines cross, so drag a corner to fix it' : ''); }
     function tools() {
@@ -158,7 +166,7 @@ export default {
     }
     function locate(cb) {
       if (!navigator.geolocation) return toast('This browser cannot find your location. Move the map by hand.');
-      toast('Finding you'); navigator.geolocation.getCurrentPosition(g => { if (el.isConnected) cb([g.coords.latitude, g.coords.longitude], g.coords.accuracy); }, e => toast(e.code === 1 ? 'Location is off for this page. Allow it in your phone’s browser settings, or move the map by hand.' : 'Could not find you. Step outside or try again in a minute.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+      toast('Finding you'); navigator.geolocation.getCurrentPosition(g => { J.tap?.(); if (el.isConnected) cb([g.coords.latitude, g.coords.longitude], g.coords.accuracy); }, e => toast(e.code === 1 ? 'Location is off for this page. Allow it in your phone’s browser settings, or move the map by hand.' : 'Could not find you. Step outside or try again in a minute.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
     }
     const findMe = () => locate((at, acc) => { meDot?.remove(); meDot = L.layerGroup([L.circle(at, { radius: acc, color: '#1a73e8', weight: 1, fillOpacity: .12, interactive: false }), L.marker(at, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'fm-me', html: '<i></i>', iconSize: [20, 20] }) })]).addTo(map); map.setView(at, Math.max(map.getZoom(), 16)); toast(`You are here, within about ${Math.round(acc * 3.281)} feet`); });
 
@@ -233,7 +241,7 @@ export default {
       let s0, hint; box.addEventListener('touchstart', e => { s0 = e.touches.length === 1 && [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
       box.addEventListener('touchmove', e => { if (full || !s0 || e.touches.length > 1) return; const dx = Math.abs(e.touches[0].clientX - s0[0]), dy = Math.abs(e.touches[0].clientY - s0[1]); if (dx > 7 && dx > dy * 1.5) { say.textContent = 'Use two fingers to move, or open the full map'; clearTimeout(hint); hint = setTimeout(() => { if (!mode) say.textContent = ''; }, 2500); } }, { passive: true });
       const ro = new ResizeObserver(() => { if (el.isConnected) map.invalidateSize({ animate: false }); else { ro.disconnect(); map.remove(); } }); ro.observe(box);
-      setFull(false); paint(); tools(); drawLists();
+      setFull(false); paint(); tools(); drawLists(); pickUp();
     }
     start();
   }

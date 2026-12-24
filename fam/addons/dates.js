@@ -13,7 +13,8 @@ const next = (x, now) => { if (x.kind === 'countdown') return inYear(x, x.y); co
 const nth = (x, on) => x.y && x.kind !== 'countdown' && +on.slice(0, 4) > x.y ? +on.slice(0, 4) - x.y : 0;
 const long = s => { const [y, m, d] = s.split('-').map(Number); return `${new Date(y, m - 1, d, 12).toLocaleDateString('en-US', { weekday: 'long' })}, ${MON[m - 1]} ${d}`; };
 const poss = t => t + (/s$/i.test(t) ? '’' : '’s');
-const label = x => x.kind !== 'birthday' || /birthday|b-?day/i.test(x.t) ? x.t : poss(x.t) + ' birthday';
+const rtl = t => /[\u0590-\u08ff]/.test(t); // an English ’s scrambles next to Arabic, so those read "Birthday: name"
+const label = x => x.kind !== 'birthday' || /birthday|b-?day|عيد ميلاد/i.test(x.t) ? x.t : rtl(x.t) ? 'Birthday: ' + x.t : poss(x.t) + ' birthday';
 const extra = (x, on) => { const n = nth(x, on); return !n ? '' : x.kind === 'birthday' ? `turning ${n}` : `${n} year${n === 1 ? '' : 's'}`; };
 const left = n => n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `${n} days`;
 const line = (x, now) => { const d = next(x, now); return [long(d) + (d.slice(0, 4) !== now.slice(0, 4) && x.kind === 'countdown' ? `, ${d.slice(0, 4)}` : ''), extra(x, d)].filter(Boolean).join(', '); };
@@ -77,7 +78,7 @@ function detail(J, x) {
     x.kind !== 'countdown' && h('button', { class: 'btn pri full', onclick: then(() => askText(J, x)) }, x.kind === 'birthday' ? 'Write a birthday text' : 'Write an anniversary text'), n >= 0 && h('button', { class: 'btn full', onclick: then(() => calSheet(J, x)) }, 'Add to my calendar'), h('button', { class: 'btn full', onclick: then(() => form(J, x)) }, x.gift || x.kind === 'countdown' ? 'Edit' : 'Edit or add gift ideas'), h('button', { class: 'btn full', onclick: then(() => drop(J, x)) }, 'Delete'));
 }
 const row = (J, { x, n }) => { const { h } = J, now = J.today(); return h('li', {}, h('button', { class: 'dt-r', onclick: () => detail(J, x) }, h('span', { class: 'dt-n' + (n === 0 ? ' now' : '') }, n === 0 ? 'Today' : n < 0 ? 'Past' : [h('b', {}, n), n === 1 ? 'day' : 'days']), h('span', { class: 'grow', dir: 'auto' }, h('b', {}, label(x)), h('span', { class: 'muted small', style: 'display:block' }, line(x, now)), x.gift && h('span', { class: 'muted small', style: 'display:block' }, x.kind === 'countdown' ? 'Has notes' : 'Has gift ideas')))); };
-const big = o => o.x.kind === 'birthday' ? `Today is ${label(o.x)}` : o.x.kind === 'countdown' ? `It’s here: ${o.x.t}` : `Today: ${o.x.t}`;
+const big = o => o.x.kind === 'birthday' && rtl(o.x.t) ? `Birthday today: ${o.x.t}` : o.x.kind === 'birthday' ? `Today is ${label(o.x)}` : o.x.kind === 'countdown' ? `It’s here: ${o.x.t}` : `Today: ${o.x.t}`;
 
 export default {
   id: 'dates', title: 'Birthdays and countdowns', icon: 'gift', s: 'Who has a birthday next and how many days until the fun stuff', code: 'dates',
@@ -115,5 +116,5 @@ export default {
     'Next up': 'Everything you’ve added, soonest first. Tap one for gift ideas, a birthday text, your calendar, or to change it. A February 29 birthday shows on February 28 in most years.',
     'Already happened': 'Countdowns that are over. Tap one to delete it, or edit it with a new day.',
     'Add a lot at once': 'Opens your free Claude to turn a messy list into dates. Copy the code box it gives you and tap Paste from Claude.'
-  }[t] || (/^(Today is |Today: |It’s here: )/.test(t) ? 'This one is today. Tap the button if you want help with what to say.' : undefined); }
+  }[t] || (/^(Today is |Today: |Birthday today: |It’s here: )/.test(t) ? 'This one is today. Tap the button if you want help with what to say.' : undefined); }
 };

@@ -13,7 +13,10 @@ const anyDay = (v, now) => { v = String(v ?? '').trim(); let m = /^(\d{1,2})[/-]
 const amount = v => { if (typeof v === 'number') return isFinite(v) ? cents(Math.abs(v)) : 0; const m = /(\d[\d,]*(?:\.\d+)?|\.\d+)\s*(k\b)?/i.exec(String(v ?? '')); return m ? cents(+m[1].replace(/,/g, '') * (m[2] ? 1000 : 1)) : 0; };
 const okAmt = n => n > 0 && n < 1e7;
 // Long digit runs and "ending in 1234" are account or card numbers. They are never kept.
-const NUMS = /(?:\b(?:ending|ends|acct|account|card)\b(?:\s+(?:in|with|no\.?|number))?[\s:#.]*[x*•.\s-]*\d{3,}[\d\s-]*)|[x*•]{2,}[\s-]*\d{2,}|\d(?:[ -]?\d){7,}/gi;
+const NUMS = /(?:\b(?:ending|ends)\s+(?:in|with)\b|\b(?:ending|ends)\b(?!\s+20\d\d\b)|\b(?:acct|account)\b(?:\s+(?:no\.?|number))?(?=\D*\p{Nd}{3})|\bcard\b(?:\s+(?:no\.?|number))?)[\s:#.]*[x*•.\s-]*\p{Nd}{3,}(?<=\p{Nd}{4}|\b(?:acct|account)\b.*)[\p{Nd}\s-]*|[x*•]{2,}[\s-]*\p{Nd}{2,}|\bx\p{Nd}{4}\b|\p{Nd}(?:[\s.-]{0,3}\p{Nd}){7,}|\p{Nd}(?:[\s.\/-]{0,3}\p{Nd}){11,}/giu;
+// Digits in groups, or 8 or more in a row, are a card number typed in the wrong box, not a price.
+const CARDY = /\p{Nd}[\s-]+\p{Nd}|\p{Nd}{8,}|\p{Nd}\.\p{Nd}+\.\p{Nd}/u;
+const amtBad = v => { v = String(v ?? '').trim(); return CARDY.test(v) ? 'Type only the amount, like 60. Leave out account and card numbers.' : /^[$\s]*[-−–(]/.test(v) ? 'Type the amount without a minus sign.' : ''; };
 const hasNum = s => s.search(NUMS) >= 0;
 const clean = (v, n = 60) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '').replace(NUMS, ' ').replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 const NONUM = 'Leave out account and card numbers. A name like "Phone" is enough.';
@@ -74,10 +77,10 @@ function billForm(J, b) {
   const close = J.sheet(b ? 'Edit bill' : 'Add a bill', h('form', { class: 'stack', onsubmit: e => {
     e.preventDefault(); const bad = (m, f) => { err.textContent = m; f.focus(); }, name = t.value.trim();
     if (!name) return bad('Give the bill a name first.', t); if (hasNum(name)) return bad(NONUM, t);
-    const n = amount(a.value); if (!okAmt(n)) return bad('Type how much it is, like 60 or 60.50.', a);
+    const n = amount(a.value), no = amtBad(a.value); if (no) return bad(no, a); if (!okAmt(n)) return bad('Type how much it is, like 60 or 60.50.', a);
     if (every === 'year' && +yd.value > dim(2024, +mo.value)) return bad(`${MON[mo.value - 1]} has only ${dim(2024, +mo.value)} days. Pick another day.`, yd);
     if (every === 'once' && !realDay(d.value)) return bad('Pick the day it is due.', d);
-    const s = load(J), n2 = { id: b?.id || rid(), t: name, amt: n, every, from: b?.from || now, paid: b && b.every === every ? b.paid || {} : {} };
+    const s = load(J), n2 = { id: b?.id || rid(), t: name, amt: n, every, from: b?.from || now, paid: b && b.every === every && (every !== 'once' || b.d === d.value) ? b.paid || {} : {} };
     if (every === 'month') n2.day = +day.value; else if (every === 'year') { n2.mo = +mo.value; n2.day = +yd.value; } else n2.d = d.value;
     s.list = b ? s.list.map(x => x.id === b.id ? n2 : x) : [...s.list, n2]; save(J, s); close(); J.redraw(); J.toast(b ? 'Saved' : `Added ${name}`);
   } }, h('label', { class: 'f' }, 'What is it', t), h('label', { class: 'f' }, 'Amount in dollars', a), chips, box, err, h('p', { class: 'muted small' }, 'Never type an account or card number here. This page doesn’t pay anything, it only reminds you.'), h('button', { class: 'btn pri full' }, b ? 'Save' : 'Add bill')),
@@ -86,21 +89,21 @@ function billForm(J, b) {
 function drop(J, key, x) { const s = load(J), at = s[key].findIndex(y => y.id === x.id); if (at < 0) return; const [gone] = s[key].splice(at, 1); save(J, s); J.redraw(); J.toast(`Deleted ${gone.t}`, () => { const s = load(J); if (!s[key].some(y => y.id === gone.id)) { s[key].splice(at, 0, gone); save(J, s); J.redraw(); } }); }
 function inForm(J, ym) {
   const { h } = J, a = h('input', { class: 'inp', inputmode: 'decimal', value: income(load(J), ym) ?? '', placeholder: '2500' }), err = h('p', { class: 'bl-bad', role: 'alert' });
-  const close = J.sheet('Money in', h('form', { class: 'stack', onsubmit: e => { e.preventDefault(); const v = a.value.trim(), n = amount(v); if (!/\d/.test(v) || n >= 1e7) { err.textContent = 'Type a number, like 2500.'; return a.focus(); } const s = load(J); s.inn = { ...s.inn, [ym]: n }; save(J, s); close(); J.redraw(); J.toast('Saved'); } }, h('label', { class: 'f' }, `Take-home money for ${ymName(ym)}`, a), h('p', { class: 'muted small' }, 'Paychecks after taxes, plus anything else coming in. Later months use the same number until you change it.'), err, h('button', { class: 'btn pri full' }, 'Save')));
+  const close = J.sheet('Money in', h('form', { class: 'stack', onsubmit: e => { e.preventDefault(); const v = a.value.trim(), n = amount(v), no = amtBad(v); if (no) { err.textContent = no; return a.focus(); } if (!/\d/.test(v) || n >= 1e7) { err.textContent = 'Type a number, like 2500.'; return a.focus(); } const s = load(J); s.inn = { ...s.inn, [ym]: n }; save(J, s); close(); J.redraw(); J.toast('Saved'); } }, h('label', { class: 'f' }, `Take-home money for ${ymName(ym)}`, a), h('p', { class: 'muted small' }, 'Paychecks after taxes, plus anything else coming in. Later months use the same number until you change it.'), err, h('button', { class: 'btn pri full' }, 'Save')));
 }
 function catForm(J, c) {
   const { h } = J, t = h('input', { class: 'inp', value: c?.t || '', maxlength: 40, placeholder: 'Food, gas, fun' }), a = h('input', { class: 'inp', inputmode: 'decimal', value: c?.lim || '', placeholder: '300' }), err = h('p', { class: 'bl-bad', role: 'alert' });
   const close = J.sheet(c ? 'Edit category' : 'Add a category', h('form', { class: 'stack', onsubmit: e => {
     e.preventDefault(); const name = t.value.trim(), s = load(J); if (!name) { err.textContent = 'Give it a name first.'; return t.focus(); } if (hasNum(name)) { err.textContent = NONUM; return t.focus(); }
     if (s.cats.some(x => x.id !== c?.id && x.t.toLowerCase() === name.toLowerCase())) { err.textContent = 'You already have that one.'; return t.focus(); }
-    const lim = amount(a.value); if ((a.value.trim() && !/\d/.test(a.value)) || lim >= 1e7) { err.textContent = 'Type the limit as a number, like 300.'; return a.focus(); }
+    const lim = amount(a.value), no = amtBad(a.value); if (no) { err.textContent = no; return a.focus(); } if ((a.value.trim() && !/\d/.test(a.value)) || lim >= 1e7) { err.textContent = 'Type the limit as a number, like 300.'; return a.focus(); }
     const n = { id: c?.id || rid(), t: name, lim }; s.cats = c ? s.cats.map(x => x.id === c.id ? n : x) : [...s.cats, n]; save(J, s); close(); J.redraw(); J.toast('Saved');
   } }, h('label', { class: 'f' }, 'Name', t), h('label', { class: 'f' }, 'Limit for a month, in dollars', a), err, h('button', { class: 'btn pri full' }, 'Save')),
     c && h('button', { class: 'btn full', onclick: () => { close(); drop(J, 'cats', c); } }, 'Delete this category'));
 }
 function spendForm(J, x) {
   const { h } = J, s0 = load(J), t = h('input', { class: 'inp', value: x.t, maxlength: 60 }), a = h('input', { class: 'inp', inputmode: 'decimal', value: x.amt }), d = h('input', { class: 'inp', type: 'date', value: x.d }), c = catPick(J, s0, s0.cats.some(y => y.id === x.cat) ? x.cat : ''), err = h('p', { class: 'bl-bad', role: 'alert' });
-  const close = J.sheet('Edit spending', h('form', { class: 'stack', onsubmit: e => { e.preventDefault(); const n = amount(a.value), m = !t.value.trim() ? 'Say what it was for.' : hasNum(t.value) ? NONUM : !okAmt(n) ? 'Type how much it was, like 40.' : !realDay(d.value) ? 'Pick a day.' : ''; if (m) { err.textContent = m; return; } const s = load(J); s.spend = s.spend.map(y => y.id === x.id ? { ...y, t: t.value.trim(), amt: n, d: d.value, cat: c.value } : y); save(J, s); close(); J.redraw(); J.toast('Saved'); } },
+  const close = J.sheet('Edit spending', h('form', { class: 'stack', onsubmit: e => { e.preventDefault(); const n = amount(a.value), m = !t.value.trim() ? 'Say what it was for.' : hasNum(t.value) ? NONUM : amtBad(a.value) ? amtBad(a.value) : !okAmt(n) ? 'Type how much it was, like 40.' : !realDay(d.value) ? 'Pick a day.' : ''; if (m) { err.textContent = m; return; } const s = load(J); s.spend = s.spend.map(y => y.id === x.id ? { ...y, t: t.value.trim(), amt: n, d: d.value, cat: c.value } : y); save(J, s); close(); J.redraw(); J.toast('Saved'); } },
     h('label', { class: 'f' }, 'What for', t), h('label', { class: 'f' }, 'Amount in dollars', a), h('label', { class: 'f' }, 'Category', c), h('label', { class: 'f' }, 'Day', d), err, h('button', { class: 'btn pri full' }, 'Save')), h('button', { class: 'btn full', onclick: () => { close(); drop(J, 'spend', x); } }, 'Delete this spending'));
 }
 const catPick = (J, s, v, on) => { const { h } = J, e = h('select', { class: 'inp', onchange: on }, h('option', { value: '' }, 'No category'), s.cats.map(c => h('option', { value: c.id }, c.t))); e.value = v; if (e.selectedIndex < 0) e.value = ''; return e; };
@@ -109,7 +112,7 @@ function quickAdd(J, s) {
   const a = h('input', { class: 'inp', inputmode: 'decimal', placeholder: '40', value: draft.amt, oninput: () => { draft.amt = a.value; } }), t = h('input', { class: 'inp', placeholder: 'Gas', maxlength: 60, value: draft.t, oninput: () => { draft.t = t.value; } });
   const c = catPick(J, s, draft.cat, () => { draft.cat = c.value; }), d = h('input', { class: 'inp', type: 'date', value: draft.d || base, onchange: () => { draft.d = d.value; } });
   return h('form', { class: 'stack', onsubmit: e => {
-    e.preventDefault(); const n = amount(a.value); if (!okAmt(n)) { err.textContent = 'Type how much you spent, like 40.'; return a.focus(); } if (hasNum(t.value)) { err.textContent = NONUM; return t.focus(); } if (!realDay(d.value)) { err.textContent = 'Pick a day.'; return d.focus(); }
+    e.preventDefault(); const n = amount(a.value), no = amtBad(a.value); if (no) { err.textContent = no; return a.focus(); } if (!okAmt(n)) { err.textContent = 'Type how much you spent, like 40.'; return a.focus(); } if (hasNum(t.value)) { err.textContent = NONUM; return t.focus(); } if (!realDay(d.value)) { err.textContent = 'Pick a day.'; return d.focus(); }
     const s = load(J), cat = s.cats.find(x => x.id === c.value); s.spend.push({ id: rid(), t: t.value.trim() || cat?.t || 'Spending', amt: n, cat: cat?.id || '', d: d.value }); draft = { t: '', amt: '', cat: draft.cat, d: '' }; save(J, s); J.redraw();
     J.toast(`Added ${usd(n)}` + (d.value.slice(0, 7) !== ym ? ` to ${ymName(d.value.slice(0, 7))}` : ''));
   } }, h('div', { class: 'bl-two' }, h('label', { class: 'f' }, 'Spent', a), h('label', { class: 'f' }, 'What for', t), h('label', { class: 'f' }, 'Category', c), h('label', { class: 'f' }, 'Day', d)), err, h('button', { class: 'btn pri full' }, 'Add spending'));
@@ -162,19 +165,22 @@ export default {
   },
   paste(json, J) {
     const s = load(J), now = J.today(), skip = [], n = { b: 0, up: 0, sp: 0, same: 0 }, arr = x => (Array.isArray(x) ? x : x && typeof x === 'object' ? [x] : []).slice(0, 100);
+    const price = v => typeof v === 'string' && CARDY.test(v) ? 0 : amount(v);
     const had = new Set(s.spend.map(x => [x.t.toLowerCase(), x.amt, x.d].join('|')));
     for (const x of arr(json?.bills)) {
-      if (!x || typeof x !== 'object') continue; const t = clean(x.t ?? x.name ?? x.title), a = amount(x.amt ?? x.amount), miss = () => skip.push(t || 'one with no name');
+      if (!x || typeof x !== 'object') continue; const t = clean(x.t ?? x.name ?? x.title), a = price(x.amt ?? x.amount), miss = () => skip.push(t || 'one with no name');
       if (!t || !okAmt(a)) { miss(); continue; }
       const e = String(x.every ?? 'month').toLowerCase(), every = /^(one|once|single)/.test(e) ? 'once' : /^(year|annual)/.test(e) ? 'year' : /^(month|$)/.test(e) ? 'month' : ''; if (!every) { miss(); continue; }
-      const full = anyDay(x.d ?? x.date ?? x.day, now), dn = +(/^\s*(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\s*$/i.exec(String(x.day ?? ''))?.[1] || 0), b = { id: rid(), t, amt: a, every, from: now, paid: {} };
+      const raw = String(x.d ?? x.date ?? x.day ?? '').trim(), noYear = /^\d{1,2}[/-]\d{1,2}$/.test(raw); let full = anyDay(raw, noYear && every === 'year' ? '2024' : now);
+      if (noYear && every === 'once' && full < plus(now, -45)) full = anyDay(raw, String(+now.slice(0, 4) + 1)); // "1/5" in December means next January
+      const dn = +(/^\s*(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\s*$/i.exec(String(x.day ?? ''))?.[1] || 0), b = { id: rid(), t, amt: a, every, from: now, paid: {} };
       if (every === 'month') { b.day = dn || +full.slice(8) || 0; if (b.day < 1 || b.day > 31) { miss(); continue; } }
       else if (!full) { miss(); continue; } else if (every === 'year') { b.mo = +full.slice(5, 7); b.day = +full.slice(8); } else b.d = full;
       const same = s.list.find(y => y.t.toLowerCase() === t.toLowerCase() && y.every === every && y.day === b.day && y.mo === b.mo && y.d === b.d);
       if (same) { if (same.amt !== a) { same.amt = a; n.up++; } else n.same++; } else { s.list.push(b); n.b++; }
     }
     for (const x of arr(json?.spend)) {
-      if (!x || typeof x !== 'object') continue; const cat = clean(x.cat ?? x.category, 40), t = clean(x.t ?? x.name) || cat, a = amount(x.amt ?? x.amount), dv = x.d ?? x.date, d = dv ? anyDay(dv, now) : now;
+      if (!x || typeof x !== 'object') continue; const cat = clean(x.cat ?? x.category, 40), t = clean(x.t ?? x.name) || cat, a = price(x.amt ?? x.amount), dv = x.d ?? x.date, d = dv ? anyDay(dv, now) : now;
       if (!t || !okAmt(a) || !d) { skip.push(t || 'one with no name'); continue; } if (had.has([t.toLowerCase(), a, d].join('|'))) { n.same++; continue; }
       let c = cat && s.cats.find(y => y.t.toLowerCase() === cat.toLowerCase()); if (cat && !c) s.cats.push(c = { id: rid(), t: cat, lim: 0 });
       s.spend.push({ id: rid(), t, amt: a, cat: c ? c.id : '', d }); n.sp++;

@@ -1,5 +1,5 @@
 // Training HQ. The log, records and rest timer come from the Workout log add-on and use its storage keys. The weekly plan is the same one the Today page shows (key: gym).
-import lifts, { load, cfg, best, choose, known, every, mmss, signal, wakeSound, alerts, style, hold, quiet, rid, facts as liftFacts, paste as liftPaste, pickEx } from '../addons/lifts.js';
+import lifts, { days, parse, load, cfg, best, choose, known, every, mmss, signal, wakeSound, alerts, style, hold, quiet, rid, facts as liftFacts, paste as liftPaste, pickEx } from '../addons/lifts.js';
 const WK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], FULL = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
 const wd = d => WK[(new Date(d + 'T12:00').getDay() + 6) % 7], gap = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
 const START = {
@@ -22,7 +22,6 @@ const CH = [
 ];
 const EV = [['jump', 'Standing long jump', 'Best of 3 tries, in inches.', 'inches', 1], ['push', 'Push-ups', 'As many as you can in 2 minutes.', 'push-ups', 1], ['carry', 'Loaded carry', 'Carry two weights for 200 yards, as fast as you can walk.', 'time', -1], ['core', 'Plank', 'Hold until your form breaks.', 'time', 1], ['run', '2-mile run', 'Time for the whole thing.', 'time', -1]];
 const ch = id => CH.find(c => c.id === id);
-const days = J => { const g = J.get('gym'), d = (g && g.days) || J.me.gym || {}; return Object.fromEntries(WK.map(k => [k, [].concat(d[k] || []).filter(x => typeof x === 'string' && x.trim())])); };
 const setDays = (J, d) => J.set('gym', { id: 'gym', title: 'Today’s workout', kind: 'week', ...(J.get('gym') || {}), days: d });
 const res = J => J.get('train:res', []).filter(x => x && ch(x.ch)), goals = J => J.get('train:goals', []).filter(x => x && x.t);
 const ui = J => J.get('train:ui', {}), setUi = (J, o) => quiet(J, () => J.set('train:ui', { ...ui(J), ...o }));
@@ -30,8 +29,6 @@ const passed = c => (c?.acc || 0) + (c?.t0 ? Date.now() - c.t0 : 0); // millisec
 const clk = (J, k) => J.get('train:clk:' + k, {}), setClk = (J, k, v) => quiet(J, () => J.set('train:clk:' + k, v));
 const toggle = (J, k) => { const c = clk(J, k); wakeSound(J); setClk(J, k, c.t0 ? { ...c, acc: passed(c), t0: 0 } : { ...c, acc: c.acc || 0, t0: Date.now() }); };
 const some = (n, a, b) => `${n} ${n === 1 ? a : b || a + 's'}`;
-/** "Bench press 4x8" or "Pull-ups 4 sets" as {n, sets, reps}; anything else is just something to check off. */
-export function parse(J, t) { const m = /^(.+?)[,:]?\s+(\d{1,2})\s*(?:[x×]|sets?\b(?:\s+of)?)\s*(\d+)?/i.exec(t), k = known(J, m ? m[1] : t); return m || k ? { n: k?.n || m[1].trim(), sets: m ? +m[2] : 0, reps: m?.[3] ? +m[3] : 0, same: !!k } : null; }
 const ticks = J => { const s = J.get('ck:gym', {}); return s.day === J.today() ? s.on || [] : []; }; // the same checkmarks as the Today page
 const swap = J => { const s = ui(J).swap; return s?.day === J.today() && WK.includes(s.use) ? s.use : wd(J.today()); };
 const better = (c, a, b) => c.t === 'time' ? a < b : a > b;
@@ -61,10 +58,10 @@ function session(J, redraw) {
   const { h } = J, d = days(J), k = swap(J), own = wd(J.today()), l = d[k], on = ticks(J), log = load(J).log.filter(x => x.day === J.today()), any = WK.some(x => d[x].length);
   const sel = h('select', { class: 'inp', onchange: () => { setUi(J, { swap: { day: J.today(), use: sel.value } }); redraw(); } }, WK.filter(x => d[x].length || x === own).map(x => h('option', { value: x }, `${FULL[x]}${x === own ? ' (today)' : ''}: ${d[x].length ? d[x].length === 1 ? d[x][0] : some(d[x].length, 'thing') : 'rest'}`))); sel.value = k;
   const flip = t => { J.set('ck:gym', { day: J.today(), on: on.includes(t) ? on.filter(x => x !== t) : [...on, t] }); redraw(); };
-  return h('section', { class: 'card' }, h('h2', {}, 'Today’s session', h('button', { class: 'btn sm', onclick: () => editPlan(J, redraw) }, 'Edit week')), any && F(h, 'Which day are you doing?', sel),
+  return h('section', { class: 'card' }, h('h2', {}, 'Today’s session', h('button', { class: 'btn sm', onclick: () => editPlan(J, redraw) }, 'Edit week')), any && F(h, 'Which day are you doing?', sel), k !== own && h('p', { class: 'muted small' }, `You’re doing ${FULL[k]}’s plan here. Your Today page still shows ${FULL[own]}.`),
     !any ? h('p', { class: 'muted' }, 'No plan yet. Tap Edit week to write one or start from a ready-made week, or let Claude build it for you.') : !l.length ? h('p', { class: 'muted' }, 'Rest day. Take it, or pick another day above.') : h('ul', { class: 'list' }, l.map(t => {
-      const p = parse(J, t), e = p && log.find(x => x.ex.toLowerCase() === p.n.toLowerCase()), n = e?.sets.length || 0, ok = on.includes(t) || (p?.sets > 0 && n >= p.sets);
-      return h('li', { class: 'item' }, h('button', { class: 'tick' + (ok ? ' on' : ''), 'aria-label': `${ok ? 'Uncheck' : 'Check'} ${t}`, 'aria-pressed': String(ok), onclick: () => ok && !on.includes(t) ? J.toast('This is checked because you logged every set') : flip(t) }), h('span', { class: 'grow' }, t, p && h('small', {}, n ? `${p.sets ? `${n} of ${p.sets}` : n} sets logged` : p.same && !t.toLowerCase().includes(p.n.toLowerCase()) ? `Logs as ${p.n}` : '')),
+      const p = parse(J, t), e = p && log.find(x => x.ex.toLowerCase() === p.n.toLowerCase()), n = e?.sets.length || 0, full = p?.sets > 0 && n >= p.sets, ok = on.includes(t) || full;
+      return h('li', { class: 'item' }, h('button', { class: 'tick' + (ok ? ' on' : ''), 'aria-label': `${ok ? 'Uncheck' : 'Check'} ${t}`, 'aria-pressed': String(ok), onclick: () => full ? J.toast('This is checked because you logged every set') : flip(t) }), h('span', { class: 'grow' }, t, p && h('small', {}, n ? `${p.sets ? `${n} of ${p.sets}` : n} sets logged` : p.same && !t.toLowerCase().includes(p.n.toLowerCase()) ? `Logs as ${p.n}` : '')),
         p && h('button', { class: 'btn sm', 'aria-label': `Log ${p.n}`, onclick: () => { choose(J, p.n); setUi(J, { v: 'log' }); redraw(true); } }, 'Log')); })),
     h('button', { class: 'btn full', onclick: () => { setUi(J, { v: 'claude' }); redraw(true); } }, 'Have Claude build my program'));
 }
@@ -91,7 +88,7 @@ function chPage(J, c, redraw) {
   const del = x => { const at = J.get('train:res', []).findIndex(y => y.id === x.id); J.set('train:res', res(J).filter(y => y.id !== x.id)); redraw(); J.toast('Deleted', () => { const l = res(J); if (!l.some(y => y.id === x.id)) l.splice(at, 0, x); J.set('train:res', l); redraw(); }); };
   return h('section', { class: 'card' }, h('h2', {}, c.n, h('button', { class: 'btn sm', onclick: () => { setUi(J, { ch: null, sc: null, ev: null }); setClk(J, 'ch', {}); awake(false); redraw(true); } }, 'All challenges')), h('ul', { class: 'tr-how' }, c.how.map(x => h('li', {}, x))),
     h('div', { class: 'row', role: 'group', 'aria-label': 'How hard' }, LV.map(([v, n]) => h('button', { class: 'chip' + (lv === v ? ' on' : ''), 'aria-pressed': String(lv === v), disabled: run && lv !== v, onclick: () => { setUi(J, { lv: v }); if (count) setClk(J, 'ch', {}); redraw(); } }, n))), h('p', {}, h('b', {}, c[lv])),
-    !day && h('p', { class: 'muted' }, b ? `Best: ${val(c, b.v)}${pace(b.v)}, ${J.nice(b.day)}` : 'No score yet at this level.'), clock, msg,
+    h('p', { class: 'small' }, 'Stop if you feel sharp pain, chest pain or dizziness, or can’t catch your breath.'), !day && h('p', { class: 'muted' }, b ? `Best: ${val(c, b.v)}${pace(b.v)}, ${J.nice(b.day)}` : 'No score yet at this level.'), clock, msg,
     h('div', { class: 'row tr-go' }, !over && btn(run ? 'Pause' : k.acc ? 'Keep going' : 'Start', () => { toggle(J, 'ch'); redraw(); }, !run), !day && !count && (run || k.acc > 0) && btn('Finish', () => stop(s => setUi(J, { sc: s })), true), (run || k.acc > 0) && btn('Reset', () => { setClk(J, 'ch', {}); awake(false); redraw(); })),
     day ? h('div', {}, EV.map(x => { const [id, n, how, unit, sign] = x, t = evTop(J, lv, id, sign), set = v => { ev[id] = +v || 0; setUi(J, { ev: { ...ev } }); }; return h('div', { class: 'tr-ev' }, h('h3', {}, n), h('p', { class: 'muted small' }, how + (t ? ` Best: ${evVal(x, t)}.` : '')), unit === 'time' ? [timeIn(J, ev[id], set), (run || k.acc > 0) && btn('Use the clock’s time', () => { stop(s => set(s)); setClk(J, 'ch', {}); redraw(); })] : num(ev[id], unit === 'inches' ? 'Inches' : 'How many', set)); }))
       : count ? num(sc, `How many ${c.unit}?`, v => { sc = v; setUi(J, { sc: +v || 0 }); }) : [h('h3', {}, 'Your time'), timeIn(J, sc, v => { sc = v; setUi(J, { sc: v }); })],
@@ -202,7 +199,7 @@ export default {
   facts(J) { const g = goals(J).filter(x => x.k === 'race' && x.d >= J.today()).sort((a, b) => a.d.localeCompare(b.d))[0], l = days(J)[wd(J.today())]; return [!J.cfg().gym && l.length && 'Workout planned: ' + l.join(', '), ...liftFacts(J), g && `Training for: ${g.t}, ${J.nice(g.d)} (${until(J, g.d).toLowerCase()})`].filter(Boolean); },
   week(d, J) { const l = days(J)[wd(d)]; return [l.length && 'Workout: ' + l.join(', '), ...goals(J).filter(g => g.k === 'race' && g.d === d).map(g => g.t)].filter(Boolean); }, // same wording as core's weekly(), so the two can be deduped
   home(el, J) {
-    style(J); const { h } = J, l = days(J)[swap(J)], g = goals(J).filter(x => x.k !== 'race' || x.d >= J.today()).sort((a, b) => (a.d || '9999').localeCompare(b.d || '9999'))[0], n = load(J).log.filter(x => x.day === J.today()).reduce((a, e) => a + e.sets.length, 0), go = v => { setUi(J, { v, ch: null }); J.go('star'); };
+    style(J); const { h } = J, l = days(J)[swap(J)], g = goals(J).filter(x => x.k !== 'race' || x.d >= J.today()).sort((a, b) => (a.d || '9999').localeCompare(b.d || '9999'))[0], n = load(J).log.filter(x => x.day === J.today()).reduce((a, e) => a + e.sets.length, 0), go = v => { const c = clk(J, 'ch'); setUi(J, v === 'ch' && (c.t0 || c.acc) ? { v } : v === 'ch' ? { v, ch: null } : { v }); J.go('star'); };
     el.append(h('section', { class: 'card' }, h('h2', {}, 'Training'), h('p', { class: n || l.length ? '' : 'muted' }, n ? `${some(n, 'set')} logged today.` : l.length ? `${some(l.length, 'thing')} on your plan today.` : 'Rest day. Nothing planned.'), g && h('p', { class: 'muted' }, g.k === 'race' ? `${g.t}: ${until(J, g.d).toLowerCase()}` : `${g.t}: ${goalNow(J, g)} of ${g.goal}${g.k === 'lift' ? ' ' + (g.u || 'lb') : ''}`), h('div', { class: 'row' }, h('button', { class: 'btn pri', onclick: () => go('today') }, l.length ? n ? 'Keep going' : 'Start my session' : 'Open Training HQ'), h('button', { class: 'btn', onclick: () => go('ch') }, 'Take a challenge'))));
   },
   info: t => INFO[t] || (ch(t) || CH.find(c => c.n === t) ? 'Read the steps, pick a level and start the clock. Save your score and try to beat it next time.' : lifts.info[t])

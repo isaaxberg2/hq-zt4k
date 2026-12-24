@@ -29,9 +29,13 @@ const patch = (J, id, o) => { const n = load(J).find(x => x.id === id); if (n) {
 const drop = (J, n) => { const l = load(J), at = l.findIndex(x => x.id === n.id); if (at < 0) return; const [gone] = l.splice(at, 1); save(J, l); J.redraw(); J.toast('Deleted', () => { const l = load(J); if (!l.some(x => x.id === gone.id)) { l.splice(at, 0, gone); save(J, l); J.redraw(); } }); };
 
 function editor(J, note, start = {}) {
-  const { h } = J, id = note?.id || 'new', drafts = J.get('notes.draft', {}), kept = drafts[id], base = { t: '', body: '', list: [], pin: false, col: '', photo: '', ...note, ...start }, n = { ...base, ...(kept || {}) };
+  const { h } = J, id = note?.id || 'new', drafts = J.get('notes.draft', {}), kept = drafts[id], base = { t: '', body: '', list: [], pin: false, col: '', photo: '', ...note, ...start }, n = { ...base, ...(kept || {}) }, was = { list: base.list, pin: !!base.pin }; delete n.was;
+  // Text typed in the quick box joins an older draft instead of losing to it.
+  if (kept && start.body && !n.body.includes(start.body.trim())) n.body = [n.body.trimEnd(), start.body].filter(Boolean).join('\n');
+  // The list or pin changed on the card after this draft began: keep the newer one, plus any lines added in the draft.
+  if (note && kept?.was) { if (JSON.stringify(kept.was.list) !== JSON.stringify(base.list)) { const seen = new Set([...kept.was.list, ...base.list].map(i => i.t)); n.list = [...base.list, ...n.list.filter(i => !seen.has(i.t))]; } if (kept.was.pin !== was.pin) n.pin = was.pin; }
   // Half-typed notes are kept as you type, so closing by accident loses nothing.
-  let tm; const keep = () => { clearTimeout(tm); tm = 0; read(); J.quiet(() => J.set('notes.draft', { ...J.get('notes.draft', {}), [id]: { t: n.t, body: n.body, list: n.list, pin: n.pin, col: n.col, photo: n.photo } })); };
+  let tm; const keep = () => { clearTimeout(tm); tm = 0; read(); J.quiet(() => J.set('notes.draft', { ...J.get('notes.draft', {}), [id]: { t: n.t, body: n.body, list: n.list, pin: n.pin, col: n.col, photo: n.photo, was } })); };
   const soon = () => { clearTimeout(tm); tm = setTimeout(keep, 250); }, forget = () => { clearTimeout(tm); const d = J.get('notes.draft', {}); delete d[id]; J.quiet(() => J.set('notes.draft', d)); };
   const t = h('input', { class: 'inp', dir: 'auto', value: n.t, maxlength: 120, placeholder: 'Groceries', oninput: soon }), body = h('textarea', { class: 'inp', dir: 'auto', maxlength: 20000, oninput: soon }), list = h('textarea', { class: 'inp', dir: 'auto', placeholder: 'milk\neggs', oninput: soon });
   body.value = n.body; list.value = n.list.map(i => i.t).join('\n');

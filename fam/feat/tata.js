@@ -17,11 +17,14 @@ const T = {
       cook: ['This is something to cook today. Press What I need to see the food to buy.', 'Press How to make it to start cooking.'],
       need: ['These are the foods you need. Read the list before you start.', 'Then press How to make it.'],
       step: ['This shows one cooking step at a time. Do the step, then press Next.', 'Press Step before to go back one step.'],
+      step1: ['This shows one cooking step at a time. Do the step, then press Next.', 'Keep going like this until the last step.'],
+      stepEnd: ['This is the last step. Do it, then press Finished.', 'Press Step before to go back one step.'],
       verse: ['This is a Bible verse for today.', 'Press Read it to me to hear it.'],
       games: ['These are games to play. Press Matching pairs for the easy one.', 'The other games are in English and open on another page.'],
       pairs: ['Press two cards to turn them over. If the pictures are the same, they stay open.', 'Find all the pairs. Take your time.'],
       help: ['Here you can ask for help with anything. Press the button that fits.', 'It opens Claude, a computer helper. You write, and it answers.'],
       call: ['Press a name to call that person.', 'Press Change to add someone or take a name away.'],
+      edit: ['Press Add a person to put in a new name.', 'To take a name away, press Remove under it, then press it again. Press Done when you finish.'],
       person: ['Write the name and the phone number. Then press Save.', 'After that, you can call with one press.'],
       settings: ['Here you choose bright or dark colors.', 'You can also read your note again and keep a copy of your names and numbers.']
     }
@@ -42,11 +45,14 @@ const T = {
       cook: ['هذه طبخة لليوم. اضغطي على "المكونات" لتعرفي ماذا تحتاجين.', 'اضغطي على "طريقة التحضير" لتبدئي الطبخ.'],
       need: ['هذه هي المكونات التي تحتاجينها. اقرئي القائمة قبل أن تبدئي.', 'ثم اضغطي على "طريقة التحضير".'],
       step: ['هنا خطوة واحدة في كل مرة. اعملي الخطوة ثم اضغطي على "التالي".', 'اضغطي على "الخطوة السابقة" للرجوع خطوة.'],
+      step1: ['هنا خطوة واحدة في كل مرة. اعملي الخطوة ثم اضغطي على "التالي".', 'تابعي هكذا حتى آخر خطوة.'],
+      stepEnd: ['هذه آخر خطوة. اعمليها ثم اضغطي على "انتهيت".', 'اضغطي على "الخطوة السابقة" للرجوع خطوة.'],
       verse: ['هذه آية من الكتاب المقدس لهذا اليوم.', 'اضغطي على الزر لسماعها بالإنجليزية.'],
       games: ['هذه ألعاب للتسلية. اضغطي على "لعبة الصور المتشابهة" للعبة السهلة.', 'الألعاب الأخرى بالإنجليزية وتفتح في صفحة ثانية.'],
       pairs: ['اضغطي على بطاقتين لقلبهما. إذا كانت الصورتان متشابهتين، تبقيان مفتوحتين.', 'ابحثي عن كل الصور المتشابهة. خذي وقتك.'],
       help: ['هنا يمكنك طلب المساعدة في أي شيء. اضغطي على الزر المناسب.', 'يفتح Claude، وهو مساعد على الكمبيوتر. أنتِ تكتبين وهو يجيب.'],
       call: ['اضغطي على الاسم للاتصال بهذا الشخص.', 'اضغطي على "تعديل" لإضافة شخص أو حذف اسم.'],
+      edit: ['اضغطي على "إضافة شخص" لكتابة اسم جديد.', 'لحذف اسم، اضغطي على "حذف" تحته، ثم اضغطي مرة ثانية. عندما تنتهين اضغطي على "تم".'],
       person: ['اكتبي الاسم ورقم الهاتف. ثم اضغطي على "حفظ".', 'بعد ذلك يمكنك الاتصال بضغطة واحدة.'],
       settings: ['هنا تختارين الألوان الفاتحة أو الداكنة.', 'ويمكنك أيضاً قراءة رسالتك مرة ثانية ونسخ الأسماء والأرقام لحفظها.']
     }
@@ -108,8 +114,10 @@ function full(main, J) {
   const show = s => { if ((s === 'need' || s === 'step') && !r) s = 'cook'; if (s !== screen) shown = Date.now(); screen = s; clearTimeout(timer); J.hush(); root.lang = L; root.dir = ar() ? 'rtl' : 'ltr'; const k = S[s]().flat(9).filter(Boolean); k.splice(1, 0, tools(s)); main.replaceChildren(h('div', { class: 'stack' }, k)); canUndo(); scrollTo(0, 0); };
   // Under the first button of every screen: what this screen is for, and Undo when there is something to undo.
   const canUndo = () => { if (undoB) undoB.hidden = !J.canUndo?.(); };
-  const hold = () => { const m = resume = { s: screen, r, list, n, editing, deck, hits }; setTimeout(() => { if (resume === m) resume = null; }); };
-  const tools = s => h('div', { class: 'tt-tools' }, h('button', { class: 'btn', onclick: () => pop(() => { const close = J.sheet(t('what'), t('about')[s].map(x => h('p', { style: 'font-size:25px;line-height:1.6;font-weight:600' }, x)), h('button', { class: 'btn pri full', onclick: () => close() }, t('okay'))); }) }, t('what')),
+  const saved = () => ({ call: JSON.stringify(J.get('family', [])), settings: JSON.stringify(J.get('cfg', {})) });
+  const hold = () => { const m = resume = { s: screen, was: saved(), r, list, n, editing, deck, hits }; setTimeout(() => { if (resume === m) resume = null; }); };
+  const topic = s => s === 'call' && editing ? 'edit' : s !== 'step' ? s : n === 0 ? 'step1' : n === r.steps.length - 1 ? 'stepEnd' : s;
+  const tools = s => h('div', { class: 'tt-tools' }, h('button', { class: 'btn', onclick: () => pop(() => { const close = J.sheet(t('what'), t('about')[topic(s)].map(x => h('p', { style: 'font-size:25px;line-height:1.6;font-weight:600' }, x)), h('button', { class: 'btn pri full', onclick: () => close() }, t('okay'))); }) }, t('what')),
     undoB = h('button', { class: 'btn', hidden: true, onclick: () => { hold(); J.undo(); } }, '↶ ' + t('undo')));
   const top = (title, to = 'home') => [h('button', { class: 'btn pri full tt-back', onclick: () => go(to) }, (ar() ? '→ ' : '← ') + t('back')), title && h('h1', {}, title)];
   const big = (ic, label, fn, sub) => h('button', { class: 'tt-go', onclick: fn }, h('i', { html: J.icon(ic) }), h('span', { class: 'grow' }, label, sub && h('small', {}, sub)));
@@ -182,14 +190,20 @@ function full(main, J) {
   // A new day brings a new greeting, weather and recipe, but never while she is in the middle of something.
   let day = J.today(); const wake = () => { if (document.hidden) return; if (day !== J.today()) { day = J.today(); if (list) r = list[J.dayNo() % list.length]; } if (screen === 'home' && !document.querySelector('dialog[open],.gift')) setTimeout(() => screen === 'home' && go('home'), 1200); };
   document.addEventListener('visibilitychange', wake);
+  let jump = null;
   const landed = e => {
-    moving = 0; const s = e.state?.tt || 'home', d = [...document.querySelectorAll('dialog[open]')], g = document.querySelector('.gift .btn');
+    moving = 0; if (jump) { const s = jump; jump = null; history.replaceState({ tt: s, n: 1 }, ''); return; } const s = e.state?.tt || 'home', d = [...document.querySelectorAll('dialog[open]')], g = document.querySelector('.gift .btn');
     if (g) return g.click(); if (d.length) { d.forEach(x => x.querySelector('.x')?.click()); if (s === screen) return; }
     if (e.state?.d) return travel(1); if (s !== screen) show(s);
   };
   addEventListener('popstate', landed); document.addEventListener('undochange', canUndo);
   stopOld = () => { document.removeEventListener('undochange', canUndo); toastEl?.removeEventListener('click', redo, true); removeEventListener('popstate', landed); document.removeEventListener('visibilitychange', wake); mo.disconnect(); clearTimeout(timer); };
-  colors(); if (from) return show(from.s);
+  colors();
+  if (from) { // after Undo or Redo: open the screen where that change lives, so she sees what came back
+    const now = saved(), moved = Object.keys(now).filter(k => now[k] !== from.was[k]), to = moved.length === 1 && !history.state?.d ? moved[0] : from.s, at = history.state?.n || 0;
+    if (to !== from.s) { editing = false; if (at > 1) { jump = to; moving = Date.now(); history.go(1 - at); } else history[at ? 'replaceState' : 'pushState']({ tt: to, n: 1 }, ''); }
+    return show(to);
+  }
   show('home'); if (history.state?.tt && history.state.n) travel(history.state.n); else history.replaceState({ tt: 'home', n: 0 }, '');
 }
 export default {

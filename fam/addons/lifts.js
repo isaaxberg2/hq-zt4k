@@ -14,7 +14,7 @@ const LIST = {
   'Full body': 'Power clean|Hang clean|Clean and press|Trap bar deadlift|Kettlebell swing|Thruster|Burpee|*Farmer carry|*Sled push|*Battle ropes'
 };
 export const EX = Object.entries(LIST).flatMap(([m, l]) => l.split('|').map(n => ({ n: n.replace('*', ''), m, t: n[0] === '*' })));
-const ALIAS = { bench: 'Bench press', 'flat bench': 'Bench press', 'barbell bench press': 'Bench press', 'incline bench': 'Incline bench press', squat: 'Back squat', squats: 'Back squat', 'barbell squat': 'Back squat', 'shoulder press': 'Overhead press', 'military press': 'Overhead press', ohp: 'Overhead press', rdl: 'Romanian deadlift', rdls: 'Romanian deadlift', deadlifts: 'Deadlift', 'bent over row': 'Barbell row', 'bent-over row': 'Barbell row', 'cable row': 'Seated cable row', curls: 'Dumbbell curl', curl: 'Dumbbell curl', 'leg curl': 'Lying leg curl', 'lat pull down': 'Lat pulldown', pullups: 'Pull-up', 'pull ups': 'Pull-up', chinups: 'Chin-up', pushups: 'Push-up', 'push ups': 'Push-up', situps: 'Sit-up', 'sit ups': 'Sit-up', lunges: 'Walking lunge', 'calf raise': 'Standing calf raise', 'tricep pushdown': 'Triceps pushdown', skullcrusher: 'Skull crusher', rows: 'Barbell row', row: 'Barbell row', triceps: 'Triceps pushdown', calves: 'Standing calf raise', 'db bench press': 'Dumbbell bench press' };
+const ALIAS = { bench: 'Bench press', 'flat bench': 'Bench press', 'barbell bench press': 'Bench press', 'incline bench': 'Incline bench press', 'incline press': 'Incline bench press', squat: 'Back squat', squats: 'Back squat', 'barbell squat': 'Back squat', 'shoulder press': 'Overhead press', 'military press': 'Overhead press', ohp: 'Overhead press', rdl: 'Romanian deadlift', rdls: 'Romanian deadlift', deadlifts: 'Deadlift', 'bent over row': 'Barbell row', 'bent-over row': 'Barbell row', 'cable row': 'Seated cable row', curls: 'Dumbbell curl', curl: 'Dumbbell curl', 'leg curl': 'Lying leg curl', 'lat pull down': 'Lat pulldown', pullups: 'Pull-up', 'pull ups': 'Pull-up', chinups: 'Chin-up', pushups: 'Push-up', 'push ups': 'Push-up', situps: 'Sit-up', 'sit ups': 'Sit-up', lunges: 'Walking lunge', 'calf raise': 'Standing calf raise', 'tricep pushdown': 'Triceps pushdown', skullcrusher: 'Skull crusher', rows: 'Barbell row', row: 'Barbell row', triceps: 'Triceps pushdown', calves: 'Standing calf raise', 'dumbbell press': 'Dumbbell bench press', 'db bench press': 'Dumbbell bench press' };
 const MUS = [...Object.keys(LIST), 'Other'];
 export const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 export const quiet = (J, f) => J.quiet ? J.quiet(f) : f();
@@ -25,13 +25,24 @@ const some = (n, a, b) => `${n} ${n === 1 ? a : b || a + 's'}`;
 const low = s => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
 const clean = x => x && typeof x.ex === 'string' && typeof x.day === 'string' && Array.isArray(x.sets) && x.sets.length;
 export const load = J => { const s = J.get('lifts', {}); return { ...s, log: (Array.isArray(s.log) ? s.log : []).filter(clean), own: (Array.isArray(s.own) ? s.own : []).filter(x => x && x.n) }; };
-const save = (J, o) => J.set('lifts', { ...load(J), ...o });
+const save = (J, o) => { const was = load(J).log; J.set('lifts', { ...load(J), ...o }); if (o.log) tickPlan(J, was, o.log); };
+/* The weekly plan on the Today page (key: gym). When the last planned set of an exercise is logged, its line gets checked off there too; taking a set back unchecks it. */
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+export const days = J => { const g = J.get('gym'), d = (g && g.days) || J.me.gym || {}; return Object.fromEntries(WD.map(k => [k, [].concat(d[k] || []).filter(x => typeof x === 'string' && x.trim())])); };
+const count = (log, day, n) => log.reduce((a, x) => a + (x.day === day && low(x.ex) === low(n) ? x.sets.length : 0), 0);
+function tickPlan(J, was, now) {
+  const t = J.today(), d = days(J), sw = J.get('train:ui', {}).swap, own = WD[new Date(t + 'T12:00').getDay()], s = J.get('ck:gym', {}), old = s.day === t && Array.isArray(s.on) ? s.on : []; let on = old;
+  for (const l of new Set([...d[own], ...(sw?.day === t && d[sw.use] || [])])) { const p = parse(J, l); if (!p?.sets) continue; const a = count(was, t, p.n) >= p.sets, b = count(now, t, p.n) >= p.sets; if (!a && b && !on.includes(l)) on = [...on, l]; else if (a && !b) on = on.filter(x => x !== l); }
+  if (on !== old) J.set('ck:gym', { day: t, on });
+}
+/** "Bench press 4x8" or "Pull-ups 4 sets" as {n, sets, reps}; anything else is just something to check off. */
+export function parse(J, t) { const m = /^(.+?)[,:]?\s+(\d{1,2})\s*(?:[x×]|sets?\b(?:\s+of)?)\s*(\d+)?/i.exec(t), k = known(J, m ? m[1] : t) || (m && known(J, m[1].split(',')[0])); return m || k ? { n: k?.n || m[1].trim(), sets: m ? +m[2] : 0, reps: m?.[3] ? +m[3] : 0, same: !!k } : null; }
 export const cfg = J => ({ unit: 'lb', rest: 90, auto: true, vib: false, snd: false, bar: 0, ...J.get('lifts:cfg', {}) });
 export const setCfg = (J, o) => quiet(J, () => J.set('lifts:cfg', { ...cfg(J), ...o }));
 const cur = J => { const c = J.get('lifts:cur', {}); return c.on === J.today() ? c : { ...c, day: J.today(), note: '', w: undefined, r: undefined }; };
 const setCur = (J, o) => quiet(J, () => J.set('lifts:cur', { ...cur(J), on: J.today(), ...o }));
 const all = J => [...EX, ...load(J).own];
-export const known = (J, n) => { const k = low(n), l = all(J), f = v => l.find(x => low(x.n) === v); return f(k) || f(low(ALIAS[k] || '')) || f(k.replace(/s$/, '')) || f(k.replace(/es$/, '')); };
+export const known = (J, n) => { const k = low(n), l = all(J), f = v => l.find(x => low(x.n) === v); return f(k) || f(low(ALIAS[k] || ALIAS[k.replace(/s$/, '')] || '')) || f(k.replace(/s$/, '')) || f(k.replace(/es$/, '')); };
 const inf = (J, n) => known(J, n) || { n, m: 'Other' };
 /** Put an exercise on the entry form, so another page can send people straight to it. */
 export const choose = (J, n) => setCur(J, { ex: known(J, n)?.n || String(n).trim().slice(0, 60), day: J.today(), note: '', w: undefined, r: undefined });
@@ -234,7 +245,7 @@ export default {
   id: 'lifts', title: 'Workout log', icon: 'gym', s: 'Sets, records, rest timer and plate math', code: 'lifts',
   card(root, J) {
     style(J); const { h } = J, ex = cur(J).ex, u = cfg(J).unit, today = load(J).log.filter(x => x.day === J.today()), [w, r] = ex ? nextSet(J, ex, J.today()) : [], redraw = () => J.redraw(), n = today.reduce((a, e) => a + e.sets.length, 0), t = ex && setTxt(J, ex, w || 0, r || 0) + (w ? ' ' + u : '');
-    root.append(h('section', { class: 'card lf' }, h('h2', {}, 'Workout log'), h('p', { class: today.length ? '' : 'muted' }, today.length ? `${some(n, 'set')} today: ${today.map(x => x.ex).join(', ')}` : 'Nothing logged today.'), restLine(J, false, redraw),
+    root.append(h('section', { class: 'card lf' }, h('h2', {}, 'Workout log'), h('p', { class: today.length ? '' : 'muted' }, today.length ? `${some(n, 'set')} today: ${today.map(x => x.ex).join(', ')}` : 'Nothing logged today.'), days(J)[WD[new Date(J.today() + 'T12:00').getDay()]].length > 0 && J.cfg().gym && h('p', { class: 'muted small' }, 'Today’s workout is your plan. This is where you write down what you lifted.'), restLine(J, false, redraw),
       r && h('button', { class: 'btn full', onclick: () => { const m = addSet(J, ex, J.today(), w || 0, r); setCur(J, { day: J.today(), w: undefined, r: undefined }); if (cfg(J).auto) startRest(J, cfg(J).rest); J.redraw(); J.toast(m); } }, `Save ${ex}, ${t}`), h('button', { class: 'btn pri full', onclick: () => J.open?.('lifts') }, today.length ? 'Open the log' : 'Start logging')));
   },
   page(root, J) {

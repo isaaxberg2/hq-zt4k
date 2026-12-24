@@ -99,7 +99,7 @@ Tortilla, corn|2 small|105|3|21|1|
 Chicken breast, grilled|4 oz|187|35|0|4|
 Chicken thigh, roasted|4 oz|235|29|0|13|
 Rotisserie chicken|4 oz|215|29|0|10|roast
-Chicken wings|6 wings|430|37|0|31|
+Chicken wings|6 small wings|430|37|0|31|
 Chicken tenders|3 pieces|400|28|24|21|strips fried fast food
 Chicken nuggets|6 pieces|270|14|16|17|fast food
 Turkey breast|4 oz|153|34|0|1|
@@ -282,8 +282,13 @@ function num(v, k) {
   let n = null;
   if (typeof v === 'number') n = v;
   else if (typeof v === 'string') {
-    const s = v.replace(/(\d),(?=\d{3}\b)/g, '$1'), m = /(\d+(?:\.\d+)?)(?:\s*[a-z]*\s*(?:-|–|—|to)\s*(\d+(?:\.\d+)?))?/i.exec(s);
-    if (m && !/^\s*-/.test(s)) { n = m[2] ? (+m[1] + +m[2]) / 2 : +m[1]; if (k === 'cal' && /\bkj\b/i.test(s)) n /= 4.184; }
+    const s = v.replace(/(\d)[,\s](?=\d{3}(?!\d))/g, '$1').replace(/(\d+(?:\.\d+)?)(\s*(?:-|–|—|to)\s*)(\d+(?:\.\d+)?)\s*k(?![a-z])/gi, (_, a, sep, b) => (+a < 100 ? a * 1000 : a) + sep + b * 1000).replace(/(\d+(?:\.\d+)?)\s*k(?![a-z])/gi, (_, a) => String(a * 1000));
+    const N = '(\\d+(?:\\.\\d+)?)', R = N + '(?:\\s*[a-z]*\\s*(?:-|–|—|to)\\s*' + N + ')?', at = unit => new RegExp(R + unit, 'i').exec(s);
+    // A number with its own unit wins, so "1/2 cup, 200 cal" is 200 and "650 kcal (2720 kJ)" is 650.
+    let m = at(k === 'cal' ? '\\s*(?:k?cals?|(?:kilo)?calories?)(?![a-z])' : '\\s*(?:g|grams?)(?![a-z])'), kj = false;
+    if (!m && k === 'cal') { m = at('\\s*(?:kj|kilojoules?)(?![a-z])'); kj = !!m; }
+    m ||= at('');
+    if (m && !/^\s*-/.test(s)) { n = m[2] ? (+m[1] + +m[2]) / 2 : +m[1]; if (kj) n /= 4.184; }
   }
   return n != null && isFinite(n) && n >= 0 && n <= MAX[k] ? r1(n) : null;
 }
@@ -306,13 +311,13 @@ function line(e, m) {
 const put = (J, items, d, meal, extra) => save(J, [...all(J), ...items.map(x => ({ id: uid(), at: Date.now(), d, meal, ...core(x), ...(x.ph ? { ph: x.ph } : {}), ...extra }))]);
 
 const CSS = `.fd-nav{display:flex;align-items:center;gap:8px}.fd-nav b{flex:1;text-align:center;font:700 18px/1.2 Display,Arabic,system-ui}.fd-nav .btn{width:46px;padding:0;font-size:22px}
-.fd-tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.fd-tot>div{background:var(--card2);border-radius:16px;padding:12px;min-width:0}.fd-tot>.w{grid-column:1/-1}.fd-tot b{display:block;font:700 22px/1.15 Display,Arabic}.fd-tot .w b{font-size:34px}.fd-tot span{font-size:14px;color:var(--mut)}.fd-tot .bar{height:7px;margin-top:8px}
+.fd-tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.fd-tot>div{background:var(--card2);border-radius:16px;padding:12px;min-width:0}.fd-tot>.w{grid-column:1/-1}.fd-tot b{display:block;font:700 22px/1.15 Display,Arabic}.fd-tot .w b{font-size:34px}.fd-tot span{font-size:14px;color:var(--mut)}.fd-tot .bar{height:7px;margin-top:8px}.fd-tot .bar i{background:var(--accl,var(--acc))}
 .fd-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fd-two .btn{padding:11px 8px}.fd-two>:only-child,.fd-two .w{grid-column:1/-1}
 .fd-th{flex:none;width:56px;height:56px;border-radius:14px;background:var(--card2);overflow:hidden;display:grid;place-items:center;color:var(--mut)}.fd-th svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.fd-th img{width:100%;height:100%;object-fit:cover;display:block}
 .fd-big{width:100%;height:auto;min-height:120px;max-height:44dvh;border-radius:18px;place-self:center}.fd-big img{height:auto;max-height:44dvh;object-fit:contain}
 .fd-it{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:12px;border:0;background:none;color:inherit;font:inherit;text-align:start;padding:0;cursor:pointer}.fd-it>span:last-child{min-width:0}.fd-it small{line-height:1.35}
 .fd-meal{padding-top:6px}.fd-meal+.fd-meal{border-top:1px solid var(--line);padding-top:12px}.fd-meal .row{min-height:44px}
-.fd-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.fd-bars button{border:0;background:none;color:inherit;font:600 14px/1.2 Body,Arabic,system-ui;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;border-radius:12px;min-width:0}.fd-bars button.on{background:var(--card2)}.fd-bars em{font-style:normal;font-size:12.5px;min-height:16px}.fd-bars i{height:96px;width:62%;max-width:34px;display:flex;align-items:flex-end}.fd-bars i u{display:block;width:100%;background:var(--acc);border-radius:6px 6px 2px 2px}.fd-bars .fd-th{width:100%;height:auto;aspect-ratio:1;border-radius:10px}
+.fd-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.fd-bars button{border:0;background:none;color:inherit;font:600 14px/1.2 Body,Arabic,system-ui;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;border-radius:12px;min-width:0}.fd-bars button.on{background:var(--card2)}.fd-bars em{font-style:normal;font-size:12.5px;min-height:16px}.fd-bars i{height:96px;width:62%;max-width:34px;display:flex;align-items:flex-end}.fd-bars i u{display:block;width:100%;background:var(--accl,var(--acc));border-radius:6px 6px 2px 2px}.fd-bars .fd-th{width:100%;height:auto;aspect-ratio:1;border-radius:10px}
 .fd-meals{display:grid;grid-template-columns:repeat(4,auto);gap:6px}.fd-meals .chip{padding:12px 4px;font-size:14px;min-width:0}
 .fd-num{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fd-step{display:flex;align-items:center;gap:10px}.fd-step .btn{width:48px;padding:0;font-size:22px}.fd-step b{min-width:92px;text-align:center}
 .fd-radio{display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer}.fd-radio input{width:22px;height:22px;flex:none;accent-color:var(--acc);margin:0}
@@ -320,7 +325,7 @@ const CSS = `.fd-nav{display:flex;align-items:center;gap:8px}.fd-nav b{flex:1;te
 const style = () => { if (!document.getElementById('fd-css')) { const s = document.createElement('style'); s.id = 'fd-css'; s.textContent = CSS; document.head.append(s); } };
 
 // Which day is open. Goes back to today when the date changes.
-let view = '', viewOn = '', drafts = null;
+let view = '', viewOn = '', drafts = null, pasteFor = ''; // pasteFor: the photo whose own Paste button was tapped
 const dayOf = J => { if (viewOn !== J.today()) { viewOn = J.today(); view = viewOn; } return view; };
 const PICTURE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 3 2.500 4-4 4 4"/></svg>';
 function thumb(J, key, name, big) {
@@ -351,7 +356,7 @@ function photoButton(J, cls, meal) {
     const file = inp.files[0]; inp.value = ''; if (!file) return; lab.textContent = 'Saving…'; inp.disabled = true;
     let step = 'open';
     try {
-      const blob = await J.shrink(file, 900); step = 'save'; const key = 'food-' + uid(); await J.photos.put(key, blob);
+      const blob = await J.shrink(file, 900); step = 'save'; const key = 'food-' + uid(); await J.photos.put(key, blob); J.tap?.();
       quiet(J, () => J.set('foodPh', { ...J.get('foodPh', {}), [key]: 0 }));
       const c = conf(J), e = { id: uid(), at: Date.now(), d: dayOf(J), meal: meal || mealNow(), t: 'Photo', ph: key, ...(c.mode === 'photos' ? {} : { wait: true }) };
       save(J, [...all(J), e]); J.redraw(); photoSheet(J, e.id, blob);
@@ -366,7 +371,7 @@ export function prompt(meal, protein) {
   return `This is a photo of my ${m}. Help me write down a rough estimate of ${protein ? 'the protein' : 'what is in it'}. If you can't see a photo, ask me to add it first.
 
 1. Tell me in a line or two what you see.
-2. If you are not sure about the portion size, cooking oil, sauces or drinks, ask me up to 3 short questions and wait for my answers.
+2. If you are not sure about the portion size, cooking oil, sauces or drinks, ask me up to 3 short questions, one at a time, and wait for my answers.
 3. Then give an honest range for each food${protein ? ', in grams of protein. Leave calories out completely' : ', for calories, protein, carbs and fat'}. Say what you are least sure about. A photo can't show exact amounts.
 4. Finish with one code box in exactly this shape, one entry per food, plain numbers from the middle of each range:
 ${ex}
@@ -388,7 +393,7 @@ function claudePart(J, id, blob, shut) {
         J.copy(t); navigator.share({ files, text: t }).catch(e => { if (e?.name !== 'AbortError') fallback(); });
       } }, 'Send photo to Claude'),
       h('p', { class: 'muted small' }, files ? 'Pick Claude in the list that opens. The question is copied too, so if it’s missing in Claude, press and hold to paste it. When Claude answers, copy its code box and come back here.' : 'This opens your own free Claude with the question ready. Tap + there and add the same photo.'),
-      h('button', { class: 'btn full', onclick: () => { shut(); J.paste(); } }, 'Paste Claude’s answer')]);
+      h('button', { class: 'btn full', onclick: () => { shut(); pasteTo(J, id); } }, 'Paste Claude’s answer')]);
   };
   if (blob) draw(blob); else { box.append(h('p', { class: 'muted' }, 'Getting the photo…')); Promise.resolve(J.photos.get(all(J).find(x => x.id === id)?.ph)).catch(() => null).then(draw); }
   return box;
@@ -416,7 +421,7 @@ function tidy(J) {
 
 /* ---- Add and edit ---- */
 function form(J, id, start = {}) {
-  const { h } = J, m = conf(J).mode, old = id && all(J).find(e => e.id === id), e = old || { t: '', meal: start.meal || mealNow(), ...start }; let meal = e.meal, d = e.d || dayOf(J); const vals = core(e);
+  const { h } = J, m = conf(J).mode, old = id && all(J).find(e => e.id === id), e = old || { t: '', meal: start.meal || mealNow(), ...start }; let meal = e.meal, d = e.d || dayOf(J); const curDay = J.today(), vals = core(e);
   const name = h('input', { class: 'inp', value: e.t === 'Photo' ? '' : e.t, maxlength: 80, placeholder: 'Like: chicken and rice', autocomplete: 'off' }), err = h('p', { role: 'alert', style: 'font-weight:600' });
   const inps = {}, touched = new Set(), nums = keysFor(m).map(([k, n]) => h('label', { class: 'f' }, k === 'cal' ? n : n + ', grams', inps[k] = h('input', { class: 'inp', inputmode: 'decimal', autocomplete: 'off', value: vals[k] == null ? '' : String(Math.round(vals[k])), oninput: () => touched.add(k) })));
   const read = () => { for (const k of touched) { const s = inps[k].value.trim(), v = num(s, k); if (s && v == null) { inps[k].focus(); return `Check ${NUMS.find(x => x[0] === k)[1].toLowerCase()}. It should be a number up to ${show(MAX[k])}.`; } vals[k] = v; } touched.clear(); return ''; };
@@ -425,7 +430,7 @@ function form(J, id, start = {}) {
     const t = name.value.trim() || (old?.ph ? e.t : ''); if (!t) { err.textContent = 'Type what it was first.'; return name.focus(); }
     const o = { t, meal, d, n: vals.n, s: vals.s, cal: vals.cal, p: vals.p, c: vals.c, f: vals.f };
     if (old) { if (has(o)) o.wait = false; patch(J, id, o); } else save(J, [...all(J), { id: uid(), at: Date.now(), ...o }]);
-    close(); J.redraw(); J.toast(old ? 'Saved' : 'Added');
+    close(); if (curDay !== J.today() && d <= J.today()) { viewOn = J.today(); view = d; } J.redraw(); J.toast(old ? 'Saved' : 'Added');
   };
   const date = h('input', { class: 'inp', type: 'date', value: d, max: J.today(), onchange: () => { if (/^\d{4}-\d\d-\d\d$/.test(date.value)) d = date.value; } });
   const isFav = () => favs(J).some(x => byKey(x, e));
@@ -448,8 +453,8 @@ function drop(J, id) {
 }
 function copySheet(J, items, meal, title) {
   const { h } = J; let to = J.today(), m = meal;
-  const date = h('input', { class: 'inp', type: 'date', value: to, onchange: () => { if (/^\d{4}-\d\d-\d\d$/.test(date.value)) to = date.value; } });
-  const close = J.sheet('Copy ' + title, h('label', { class: 'f' }, 'To which day', date), chips(J, MEALS, m, 'Which meal', v => { m = v; }), h('button', { class: 'btn pri full', onclick: () => { put(J, items, to, m); close(); J.redraw(); J.toast(`Copied to ${J.nice(to)}`); } }, 'Copy'));
+  const date = h('input', { class: 'inp', type: 'date', value: to, max: J.today(), onchange: () => { if (/^\d{4}-\d\d-\d\d$/.test(date.value)) to = date.value; } }), err = h('p', { role: 'alert', style: 'font-weight:600' });
+  const close = J.sheet('Copy ' + title, h('label', { class: 'f' }, 'To which day', date), chips(J, MEALS, m, 'Which meal', v => { m = v; }), err, h('button', { class: 'btn pri full', onclick: () => { if (to > J.today()) { err.textContent = 'Pick today or a day before it.'; return date.focus(); } put(J, items, to, m); close(); J.redraw(); J.toast(`Copied to ${J.nice(to)}`); } }, 'Copy'));
 }
 function mealSheet(J, meal, d) {
   const { h } = J, l = all(J).filter(e => e.d === d && e.meal === meal), name = h('input', { class: 'inp', maxlength: 60, value: l.map(e => e.t).filter(t => t !== 'Photo').join(', ').slice(0, 60), placeholder: 'Like: usual breakfast' });
@@ -495,7 +500,18 @@ function savedSheet(J, meal0) {
   draw(); const close = J.sheet('Favorites and saved', box);
 }
 
+/* ---- Which photo an answer belongs to ---- */
+const waiting = J => { const when = e => e.sent || e.at || 0; return all(J).filter(e => e.wait && e.ph && Date.now() - when(e) < 1728e5).sort((a, b) => (!!b.sent - !!a.sent) || when(b) - when(a)); };
+// Remembered only while that paste box is open, so a later paste from somewhere else isn't tied to it.
+function pasteTo(J, id) { pasteFor = id; J.paste(); const d = [...document.querySelectorAll('dialog[open]')].pop(); if (d) new MutationObserver((_, o) => { if (!d.isConnected) { o.disconnect(); if (pasteFor === id) pasteFor = ''; } }).observe(document.body, { childList: true }); }
+function pasteAsk(J) {
+  const l = waiting(J), { h } = J; if (l.length < 2) return pasteTo(J, l[0]?.id || '');
+  const close = J.sheet('Which photo is the answer for?', h('ul', { class: 'list' }, l.map(e => h('li', { class: 'item' }, h('button', { class: 'fd-it', onclick: () => { close(); pasteTo(J, e.id); } }, thumb(J, e.ph, e.t), h('span', { dir: 'auto' }, e.t === 'Photo' ? e.meal : e.t, h('small', {}, [J.nice(e.d), new Date(e.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })].join(', '))))))));
+}
+
 /* ---- Cards ---- */
+// Only the numbers that are known are said out loud.
+const soFar = (t, m, n, short) => { const l = [m !== 'protein' && t.cal != null && `${show(t.cal)} calories`, (m === 'protein' || !short) && t.p != null && `${show(t.p)} g protein`].filter(Boolean); return l.length ? 'About ' + l.join(' and ') : `${n} logged`; };
 function buttons(J) {
   const m = conf(J).mode, { h } = J;
   return h('div', { class: 'fd-two' }, photoButton(J, 'pri w'), m !== 'photos' && h('button', { class: 'btn', onclick: () => searchSheet(J) }, 'Search foods'), h('button', { class: 'btn', onclick: () => form(J, null, {}) }, 'Type it in'), h('button', { class: 'btn' + (m === 'photos' ? '' : ' w'), onclick: () => savedSheet(J) }, m === 'photos' ? 'Saved' : 'Favorites and saved'));
@@ -503,7 +519,7 @@ function buttons(J) {
 function totals(J, l) {
   const { h } = J, c = conf(J), t = sum(l), none = l.filter(e => !has(e)).length;
   if (c.mode === 'photos') return null;
-  return [h('div', { class: 'fd-tot' }, keysFor(c.mode).map(([k, n]) => { const g = c.target[k]; return h('div', { class: k === 'cal' || c.mode === 'protein' ? 'w' : '' }, h('b', {}, show(t[k]) + (k === 'cal' ? '' : ' g')), h('span', {}, n + (g ? `, target ${show(g)}` : '')), g > 0 && h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, t[k] / g * 100)}%` }))); })),
+  return [h('div', { class: 'fd-tot' }, keysFor(c.mode).map(([k, n]) => { const g = c.target[k]; return h('div', { class: k === 'cal' || c.mode === 'protein' ? 'w' : '' }, h('b', {}, t[k] == null && l.length ? '–' : show(t[k]) + (k === 'cal' ? '' : ' g')), h('span', {}, n + (g ? `, target ${show(g)}` : '')), g > 0 && h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, t[k] / g * 100)}%` }))); })),
     h('p', { class: 'muted small' }, 'These are estimates, not exact amounts.' + (none ? ` ${none} ${none === 1 ? 'thing has' : 'things have'} no numbers.` : ''))];
 }
 const itemRow = (J, e) => { const m = conf(J).mode, sub = line(e, m); return J.h('li', { class: 'item' }, J.h('button', { class: 'fd-it', 'aria-label': 'Edit ' + e.t, onclick: () => form(J, e.id) }, e.ph && thumb(J, e.ph, e.t), J.h('span', { dir: 'auto' }, e.t, sub && J.h('small', {}, sub))), J.h('button', { class: 'x', 'aria-label': 'Delete ' + e.t, onclick: () => drop(J, e.id) }, '×')); };
@@ -512,7 +528,7 @@ export default {
   id: 'food', title: 'Food', icon: 'food', s: 'Log food with a photo or a quick search', code: 'food',
   card(root, J) {
     style(); const { h } = J, m = conf(J).mode, l = all(J).filter(e => e.d === J.today()), t = sum(l), pics = l.filter(e => e.ph).slice(-5), wait = m !== 'photos' && l.filter(e => e.wait).length;
-    const text = !l.length ? 'Nothing logged yet today. Start with a photo or a search.' : m === 'photos' || !l.some(has) ? `${l.length} logged today` : m === 'protein' ? `About ${show(t.p)} g protein so far today` : `About ${show(t.cal)} calories and ${show(t.p)} g protein so far today`;
+    const text = !l.length ? 'Nothing logged yet today. Start with a photo or a search.' : m === 'photos' || !l.some(has) ? `${l.length} logged today` : soFar(t, m, l.length) + ' so far today';
     // From the Today page everything goes on today, whatever day was open on the full page.
     const now = fn => () => { view = viewOn = J.today(); fn(); }, pic = photoButton(J, 'pri'); pic.addEventListener('click', now(() => { }), true);
     root.append(h('section', { class: 'card' }, h('h2', {}, 'Food', h('button', { class: 'btn sm', onclick: now(() => J.open('food')) }, 'Open')), h('p', { class: l.length ? '' : 'muted' }, text), pics.length > 0 && h('div', { class: 'row' }, pics.map(e => thumb(J, e.ph, e.t))), wait > 0 && h('p', { class: 'muted small' }, wait === 1 ? '1 photo is waiting for numbers.' : `${wait} photos are waiting for numbers.`),
@@ -521,7 +537,7 @@ export default {
   page(root, J) {
     style(); tidy(J); const { h } = J, d = dayOf(J), c = conf(J), m = c.mode, every = all(J), l = every.filter(e => e.d === d), y = shift(J, d, -1), to = x => { view = x; J.redraw(); };
     const main = h('section', { class: 'card' }, h('h2', {}, 'My day'), h('div', { class: 'fd-nav' }, h('button', { class: 'btn', 'aria-label': 'Day before', onclick: () => to(y) }, '‹'), h('b', {}, d === shift(J, J.today(), -1) ? 'Yesterday' : J.nice(d)), h('button', { class: 'btn', 'aria-label': 'Day after', disabled: d >= J.today(), onclick: () => to(shift(J, d, 1)) }, '›')),
-      d !== J.today() && h('button', { class: 'btn sm', onclick: () => to(J.today()) }, 'Back to today'), totals(J, l), buttons(J), every.some(e => e.wait) && m !== 'photos' && h('button', { class: 'btn full', onclick: () => J.paste() }, 'Paste Claude’s answer'));
+      d !== J.today() && h('button', { class: 'btn sm', onclick: () => to(J.today()) }, 'Back to today'), totals(J, l), buttons(J), every.some(e => e.wait) && m !== 'photos' && h('button', { class: 'btn full', onclick: () => pasteAsk(J) }, 'Paste Claude’s answer'));
     const ate = h('section', { class: 'card' }, h('h2', {}, 'What I ate'), !l.length && h('p', { class: 'muted' }, 'Nothing here yet. Add a photo, or tap Add beside a meal.'), MEALS.map(k => {
       const it = l.filter(e => e.meal === k), was = every.filter(e => e.d === y && e.meal === k);
       return h('div', { class: 'fd-meal' }, h('div', { class: 'row between' }, h('h3', { class: 'grow' }, k), it.length > 0 && h('button', { class: 'btn sm', 'aria-label': `Options for ${k.toLowerCase()}`, onclick: () => mealSheet(J, k, d) }, 'Options'), h('button', { class: 'btn sm', 'aria-label': `Add to ${k.toLowerCase()}`, onclick: () => m === 'photos' ? form(J, null, { meal: k }) : searchSheet(J, k) }, 'Add')),
@@ -544,7 +560,7 @@ export default {
     }).filter(Boolean);
     if (!items.length) throw new Error('There was no food in that code. Ask Claude to send the code box again.');
     if (!items.some(has)) throw new Error('That code has food names but no numbers I can read. Ask Claude to send the code box again with plain numbers.');
-    const list = all(J), when = e => e.sent || e.at || 0, wait = list.filter(e => e.wait && e.ph && Date.now() - when(e) < 1728e5).sort((a, b) => (!!b.sent - !!a.sent) || when(b) - when(a))[0];
+    const list = all(J), wait = list.find(e => e.id === pasteFor && e.wait && e.ph) || waiting(J)[0]; pasteFor = '';
     const fresh = x => ({ id: uid(), at: Date.now(), d: wait ? wait.d : J.today(), ...core(x), meal: wait ? wait.meal : x.meal || mealNow() });
     if (wait) { const i = list.indexOf(wait), [a, ...rest] = items; list.splice(i, 1, { ...wait, ...core(a), t: wait.t && wait.t !== 'Photo' && items.length === 1 ? wait.t : a.t, wait: false }, ...rest.map(fresh)); save(J, list); }
     else save(J, [...list, ...items.map(fresh)]);
@@ -556,7 +572,7 @@ export default {
   },
   week(d, J) {
     const l = all(J).filter(e => e.d === d), m = conf(J).mode; if (!l.length) return []; const t = sum(l);
-    return [m === 'photos' || !l.some(has) ? `Food: ${l.length} logged` : m === 'protein' ? `Food: about ${show(t.p)} g protein` : `Food: about ${show(t.cal)} calories`];
+    return [m === 'photos' || !l.some(has) ? `Food: ${l.length} logged` : `Food: ${soFar(t, m, l.length, true).replace(/^About/, 'about')}`];
   },
   info: {
     'Food': 'A simple log of what you eat. Add a photo or search for a food, then tap Open to see the whole day.',

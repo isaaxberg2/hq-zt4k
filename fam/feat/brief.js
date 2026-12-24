@@ -32,7 +32,7 @@ export default {
     'Weather': 'Today’s weather and a quick look at tomorrow. It updates by itself.',
     'Workout': 'What your workout plan says for today. Tap the button to go to Today and check it off.',
     'Your teams': 'The last score and the next game for each of your teams. It updates by itself.',
-    'Make it arrive by itself': 'Four quick steps to have Claude write this brief for you every morning. Pick a time first, then tap Set it up in Claude.'
+    'Make it arrive by itself': 'Five short steps to have Claude write this brief for you every morning. Pick a time first, then tap Set it up in Claude.'
   },
   mount(el, J) {
     const { h } = J, w = weather(J), i = w.findIndex(d => d.k === J.today()), d = w[i], n = w[i + 1];
