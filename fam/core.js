@@ -1,5 +1,5 @@
 // Shared assistant. Everything a person types stays in this browser (localStorage); nothing is uploaded.
-import { JOBS, POWER, persona, setupPrompt, CODE_RULES } from './prompts.js';
+import { JOBS, POWER, EXTRA, persona, setupPrompt, CODE_RULES } from './prompts.js';
 import { scene } from './scenes.js';
 const me = window.ME, root = document.documentElement;
 const K = 'fam:' + me.id + ':';
@@ -21,7 +21,8 @@ const I = {
   shot: '<rect x="6" y="2.500" width="12" height="19" rx="3"/><path d="M9.500 12l2 2 3.500-4"/>', reply: '<path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/>', eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.5 12 18.5 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/>', food: '<path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 1-3 4-3 7h3v11"/>', cart: '<path d="M3 4h2l2.500 11h10L20 7H6"/><circle cx="9" cy="19.500" r="1.300"/><circle cx="16" cy="19.500" r="1.300"/>', gym: '<path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/>', money: '<path d="M12 3v18M16.500 7.500C16 6 14 5.500 12 5.500c-2.500 0-4.500 1-4.500 3.200 0 4.300 9 2.300 9 6.600 0 2.200-2 3.200-4.500 3.200-2.200 0-4.200-.7-4.700-2.500"/>', trip: '<path d="M21 4 3 11l6 2.500L12 20z"/><path d="M9 13.500 21 4"/>', idea: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500.9 1.200.9 2.100h5.200c0-.9.300-1.600.9-2.100A6 6 0 0 0 12 3z"/>', gift: '<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M3 7h18v3H3zM12 7v13M12 7C9 7 7 6 7.500 4.300 8.300 2.500 11 3.500 12 7c1-3.500 3.700-4.500 4.500-2.700C17 6 15 7 12 7z"/>', pen: '<path d="M4 20l1-4L16.500 4.500l3 3L8 19z"/>', heart: '<path d="M12 20S4 15 4 9.200A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 8 2.200C20 15 12 20 12 20z"/>', ball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/>'
 };
 export const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n] || I.star}</svg>`;
-let tT; export function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('on'), 3200); }
+const toastEl = h('div', { id: 'toast', role: 'status' });
+let tT; export function toast(m) { const t = toastEl, d = [...document.querySelectorAll('dialog[open]')].pop(); (d || document.body).append(t); t.textContent = m; t.offsetWidth; t.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('on'), 3200); }
 export function sheet(title, ...body) {
   const d = h('dialog', { 'aria-label': title }); const close = () => { d.close(); d.remove(); };
   d.append(h('div', { class: 'sheet' }, h('div', { class: 'row between' }, h('h2', { class: 'grow' }, title), h('button', { class: 'x', 'aria-label': 'Close', onclick: close }, '×')), ...body));
@@ -35,7 +36,7 @@ const addDays = n => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(
 const nice = s => { if (!s) return ''; if (s === today()) return 'Today'; if (s === ymd(addDays(1))) return 'Tomorrow'; return new Date(s + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
 const clock = t => { if (!t) return ''; const [a, b] = t.split(':'); return `${(+a % 12) || 12}:${b} ${+a < 12 ? 'AM' : 'PM'}`; };
 const dayNo = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
-const cfg = () => ({ name: 'Jarvis', call: me.call || me.name, style: 'friendly', mode: 'auto', verse: me.verse !== false, gym: !!me.gym, games: true, ...get('cfg', {}) });
+const cfg = () => ({ name: 'Jarvis', call: me.call || me.name, style: 'friendly', voice: 'w', mode: 'auto', verse: me.verse !== false, gym: !!me.gym, games: true, ...get('cfg', {}) });
 const setCfg = o => { set('cfg', { ...cfg(), ...o }); look(); };
 function look() { const m = cfg().mode, hr = new Date().getHours(); root.dataset.mode = m === 'auto' ? (hr < 7 || hr >= 19 ? 'dark' : 'light') : m; document.title = cfg().name; }
 let data = { weather: {}, games: {} }, verses = [];
@@ -146,6 +147,31 @@ function editSec(s, save, del) {
 const GYM = { id: 'gym', title: 'Today’s workout', kind: 'week', days: me.gym || {} };
 const secs = () => { const out = []; if (cfg().gym) out.push(secCard(get('gym', me.gym ? GYM : { ...GYM, days: { Mon: ['Full body, 30 minutes'], Wed: ['Walk, 30 minutes'], Fri: ['Full body, 30 minutes'] } }), s => set('gym', s), () => setCfg({ gym: false }))); for (const s of get('secs', [])) out.push(secCard(s, n => set('secs', get('secs', []).map(x => x.id === s.id ? n : x)), () => set('secs', get('secs', []).filter(x => x.id !== s.id)))); return out; };
 
+/* ---- Read my day out loud: real recorded clips, only when tapped ---- */
+let AC, playing = null;
+const vkey = r => 'v-' + r.toLowerCase().replace(/ /g, '-').replace(/:/g, '-');
+function script() {
+  const n = new Date(), hr = n.getHours(), part = hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening', named = cfg().call === (me.call || me.name) && me.id !== 'tata', out = [`hi-${named ? me.id : 'any'}-${part}`, `day-${n.getDay()}`];
+  const d = wxDay(); if (d && d.hi >= -10 && d.hi <= 110) out.push(`hi-t${d.hi}`, 'wx-' + d.txt.toLowerCase().replace(/ /g, '-'));
+  const c = todos().filter(x => !x.done && (!x.d || x.d <= today())).length; out.push(c > 12 ? 'todo-more' : `todo-${c}`);
+  for (const g of games()) if (g.next) { const k = gDay(g.next), diff = Math.round((new Date(k + 'T12:00') - new Date(today() + 'T12:00')) / 864e5); if (diff >= 0 && diff < 7) out.push(`g-${g.k}-${diff === 0 ? 'today' : diff === 1 ? 'tomorrow' : ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][new Date(k + 'T12:00').getDay()]}`); }
+  const v = verses[dayNo() % (verses.length || 1)]; if (v && (cfg().verse || me.feat === 'bread')) out.push('verse', vkey(v.r));
+  out.push('bye-' + cfg().style); return out;
+}
+const stopSay = () => { if (!playing) return; const l = playing; playing = null; l.forEach(s => { try { s.stop(); } catch { } }); };
+export async function say(keys, btn) {
+  const was = playing && btn && btn.dataset.on; stopSay(); if (was) return;
+  const list = playing = [], label = btn && btn.textContent; if (btn) { btn.dataset.on = 1; btn.textContent = 'Stop'; }
+  const reset = () => { if (playing === list) playing = null; if (btn) { btn.textContent = label; delete btn.dataset.on; } };
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); // inside the tap, or iPhones stay silent
+    const bufs = (await Promise.all(keys.map(k => fetch(new URL(`lib/voice/${cfg().voice}/${k}.m4a`, import.meta.url)).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && new Promise((ok, no) => AC.decodeAudioData(b, ok, no))).catch(() => null)))).filter(Boolean);
+    if (playing !== list) return reset(); if (!bufs.length) throw 0;
+    let at = AC.currentTime + .08; for (const b of bufs) { const s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); s.start(at); at += b.duration + .18; list.push(s); }
+    list[list.length - 1].onended = reset;
+  } catch { reset(); toast('Could not play. Check your internet and that your phone is not on silent.'); }
+}
+
 /* ---- Pages ---- */
 let tab = 'today', feat = null;
 const wx = () => data.weather[cfg().city || me.city];
@@ -159,13 +185,13 @@ function hero() {
   const now = new Date(), hm = pad(now.getHours()) + ':' + pad(now.getMinutes());
   const t = todos().filter(x => !x.done).sort(sortT), timed = t.find(x => x.d > today() ? false : x.d === today() && x.at >= hm), due = t.find(x => x.d && x.d <= today());
   const g = games().filter(g => g.next && +new Date(g.next.at) > Date.now() - 4 * 36e5).sort((a, b) => a.next.at.localeCompare(b.next.at))[0];
-  const planBtn = h('div', {}, h('button', { class: 'btn', onclick: () => job('plan') }, 'Plan my day'));
+  const planBtn = h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => job('plan') }, 'Plan my day'), h('button', { class: 'btn', onclick: e => say(script(), e.currentTarget) }, 'Read it to me'));
   if (timed) return h('section', { class: 'card hero' }, h('p', {}, 'Next up at ' + clock(timed.at)), h('h2', { dir: 'auto' }, timed.t), planBtn);
   if (due) return h('section', { class: 'card hero' }, h('p', {}, due.d < today() ? 'Left over from ' + nice(due.d) : 'Start with this'), h('h2', { dir: 'auto' }, due.t), planBtn);
   if (g && gDay(g.next) <= ymd(addDays(2))) return h('section', { class: 'card hero' }, h('p', {}, live[g.next.id] || `${nice(gDay(g.next))}, ${gTime(g.next)}${g.next.tv ? ' on ' + g.next.tv : ''}`), h('h2', {}, `${g.name} ${g.next.home ? 'vs' : 'at'} ${g.next.opp}`), planBtn);
   return h('section', { class: 'card hero' }, h('p', {}, 'Nothing on your list yet'), h('h2', {}, 'What do you need to get done today?'), planBtn);
 }
-const jobs = () => [...(me.jobs || []), ...JOBS];
+const jobs = () => [...JOBS.slice(0, 3), ...(me.jobs || []).map(x => EXTRA[x]), ...JOBS.slice(3)];
 const job = id => { const j = jobs().find(x => x.id === id); ask(j.prompt.replace('{{DAY}}', dayFacts()) + (j.code ? '\n\n' + CODE_RULES(today()) : ''), { title: j.t, tip: j.tip, code: j.code }); };
 const jobBtn = j => h('button', { class: 'job', onclick: () => job(j.id) }, h('i', { html: icon(j.i) }), h('span', { class: 'grow' }, h('b', {}, j.t), h('span', {}, j.s)));
 const verseCard = () => { const v = cfg().verse && verses.length && verses[dayNo() % verses.length]; return v && h('section', { class: 'card' }, h('p', { style: 'font:550 1.16em/1.45 Display' }, v.t), h('p', { class: 'muted small' }, v.r)); };
@@ -192,6 +218,7 @@ const PAGES = {
       !get('setup') && h('section', { class: 'card hero' }, h('h2', {}, 'First time? Set up in 3 minutes'), h('div', {}, h('button', { class: 'btn', onclick: setup }, 'Set me up'))),
       h('div', { class: 'jobs' }, jobs().map(jobBtn)),
       h('section', { class: 'card' }, h('h2', {}, 'Power-ups'), h('p', { class: 'muted' }, 'Claude asks a few questions, then gives you a code. Paste it here and a new section shows up on your Today page.'), h('div', { class: 'jobs' }, POWER.map(p => h('button', { class: 'job', onclick: () => ask(p.prompt + '\n\n' + CODE_RULES(today()), { title: p.t, code: true, tip: 'Answer Claude’s questions. When it gives you the code box, copy it and come back here.' }) }, h('i', { html: icon(p.i) }), h('span', { class: 'grow' }, h('b', {}, p.t), h('span', {}, p.s))))), h('button', { class: 'btn pri full', onclick: paste }, 'Paste from Claude')),
+      h('section', { class: 'card' }, h('h2', {}, 'Want to talk out loud?'), h('p', { class: 'muted' }, 'Claude has a free voice mode, and it works best in the phone app. Open Claude, start a new chat, tap the sound wave button and just talk. It talks back.')),
       h('section', { class: 'card' }, h('h2', {}, 'Every day'), h('p', { class: 'muted' }, 'Weather and scores on this page update by themselves. For Claude, set a daily reminder: it pops up, you tap it, then tap Plan my day.'), h('button', { class: 'btn full', onclick: remind }, 'Set my daily reminder')),
       get('setup') && h('button', { class: 'btn', onclick: setup }, 'See the setup steps again'))];
   },
@@ -199,7 +226,7 @@ const PAGES = {
     const c = cfg(), chips = (k, o) => h('div', { class: 'row' }, o.map(([v, l]) => h('button', { class: 'chip' + (c[k] === v ? ' on' : ''), 'aria-pressed': String(c[k] === v), onclick: () => { setCfg({ [k]: v }); draw(true); } }, l)));
     const txt = (k, l) => { const i = h('input', { class: 'inp', value: c[k], maxlength: 24, onchange: () => { setCfg({ [k]: i.value.trim() || (k === 'name' ? 'Jarvis' : me.call || me.name) }); toast('Saved'); } }); return h('label', { class: 'f' }, l, i); };
     return [h('header', { class: 'top' }, h('h1', {}, 'Settings')), h('div', { class: 'stack' },
-      h('section', { class: 'card' }, txt('name', 'My assistant’s name'), txt('call', 'What it calls me'), h('h3', {}, 'How it talks'), chips('style', STYLES), h('h3', {}, 'Colors'), chips('mode', [['auto', 'Bright by day, dark at night'], ['light', 'Bright'], ['dark', 'Dark']])),
+      h('section', { class: 'card' }, txt('name', 'My assistant’s name'), txt('call', 'What it calls me'), h('h3', {}, 'How it talks'), chips('style', STYLES), h('h3', {}, 'Voice for “Read it to me”'), h('div', { class: 'row' }, [['w', 'Woman'], ['m', 'Man']].map(([v, l]) => h('button', { class: 'chip' + (c.voice === v ? ' on' : ''), 'aria-pressed': String(c.voice === v), onclick: () => { setCfg({ voice: v }); draw(true); say(['hi-any-morning', 'bye-friendly']); } }, l))), h('h3', {}, 'Colors'), chips('mode', [['auto', 'Bright by day, dark at night'], ['light', 'Bright'], ['dark', 'Dark']])),
       h('section', { class: 'card' }, h('h2', {}, 'Show on my Today page'), [['verse', 'Daily Bible verse'], ['games', 'My teams'], ['gym', 'Workout']].filter(x => x[0] !== 'games' || me.teams?.length).map(([k, l]) => h('div', { class: 'row between' }, l, h('button', { class: 'chip' + (c[k] ? ' on' : ''), role: 'switch', 'aria-checked': String(!!c[k]), 'aria-label': l, onclick: () => { setCfg({ [k]: !c[k] }); draw(true); } }, c[k] ? 'On' : 'Off')))),
       h('section', { class: 'card' }, h('h2', {}, 'Your stuff stays on this device'), h('p', { class: 'muted' }, 'Lists and settings are saved only in this browser. It doesn’t sync, so your phone and computer each keep their own. To move it, or to be safe, copy a backup and restore it on the other one.'), h('div', { class: 'row' }, h('button', { class: 'btn', onclick: backup }, 'Copy a backup'), h('button', { class: 'btn', onclick: restore }, 'Restore'))),
       h('button', { class: 'btn', onclick: () => { gift(true); } }, 'Read my note again'), me.nuts && h('button', { style: 'border:0;background:none;font-size:30px;align-self:center;min-height:48px;cursor:pointer', 'aria-label': 'A bowl of nuts', onclick: () => toast('For the record: he only touched the nuts.') }, '🥜'))];
@@ -240,17 +267,18 @@ function gift(again) {
 }
 const go = t => { tab = t; draw(); };
 function draw(stay) {
+  if (me.layout === 'full' && feat) { document.querySelector('nav')?.remove(); return feat.full(document.querySelector('main'), J); }
   const m = document.querySelector('main'), y = scrollY; m.replaceChildren(...PAGES[tab]().flat().filter(Boolean)); scrollTo(0, stay ? y : (draw.t === tab ? y : 0)); draw.t = tab;
   document.querySelector('nav').replaceChildren(...[['today', 'Today', 'today'], ['plan', 'Plan', 'plan'], feat?.mount && ['star', feat.short, feat.icon || 'star'], ['help', 'Ask', 'help'], ['more', 'Settings', 'more']].filter(Boolean).map(([k, l, i]) => h('button', { class: tab === k ? 'on' : '', 'aria-current': tab === k ? 'page' : null, onclick: () => go(k) }, h('span', { html: icon(i), style: 'display:grid' }), l)));
 }
-export const J = { me, get, set, h, icon, toast, sheet, ask, copy, today, ymd, nice, clock, addTodo, dayNo, cfg, paste, get data() { return data; }, get verses() { return verses; }, redraw: () => draw(true), go, base: new URL('.', import.meta.url).href };
+export const J = { me, get, set, h, icon, toast, sheet, ask, copy, say, vkey, today, ymd, nice, clock, addTodo, dayNo, cfg, paste, get data() { return data; }, get verses() { return verses; }, redraw: () => draw(true), go, base: new URL('.', import.meta.url).href };
 (async () => {
-  document.body.prepend(h('div', { class: 'sky', html: scene(me.scene) })); document.body.append(h('main'), h('nav', { 'aria-label': 'Main' }), h('div', { id: 'toast', role: 'status' }));
+  document.body.prepend(h('div', { class: 'sky', html: scene(me.scene) })); document.body.append(h('main'), h('nav', { 'aria-label': 'Main' }), toastEl);
   look();
   const load = (u, d) => fetch(new URL(u, import.meta.url)).then(r => r.ok ? r.json() : d).catch(() => d);
   const [f, dd, vv] = await Promise.all([me.feat ? import(`./feat/${me.feat}.js`).then(m => m.default).catch(e => (console.error(e), null)) : null, load('data/daily.json?h=' + Math.floor(Date.now() / 18e5), data), load('data/verses.json', [])]);
   feat = f; data = dd; verses = vv;
-  if (me.layout === 'full' && feat) { feat.full(document.querySelector('main'), J); document.querySelector('nav').remove(); } else draw();
+  draw();
   if (!get('opened')) gift();
   liveScores(); let day = today();
   document.addEventListener('visibilitychange', async () => { if (document.hidden) return; look(); data = await load('data/daily.json?h=' + Math.floor(Date.now() / 18e5), data); if (me.layout !== 'full' && tab !== 'star' && !document.querySelector('dialog[open]') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { day = today(); draw(true); } liveScores(); });

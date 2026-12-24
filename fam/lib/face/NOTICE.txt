@@ -1,0 +1,2 @@
+tfjs-backend-wasm*.wasm: TensorFlow.js 4.22.0, Copyright Google LLC, Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+face-api.esm.js also bundles TensorFlow.js 4.22.0 under the same license.
