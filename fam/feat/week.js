@@ -14,6 +14,7 @@ Then give me: 1) seven easy dinners that share ingredients, 2) one shopping list
 For the code box, use the weekly plan shape, titled "Dinners", with one dinner per day.`;
 export default {
   title: 'The week', short: 'Week', icon: 'food',
+  facts(J) { const d = J.get('dinners', {})[J.today()], e = J.get('errands', []).filter(x => !x.done && (!x.d || x.d <= J.today())); return [d && 'Dinner tonight: ' + d.t, e.length && 'Errands: ' + e.map(x => x.t + (x.who ? ` (${x.who})` : '')).join(', ')].filter(Boolean); },
   home(el, J) { const { h } = J, d = J.get('dinners', {})[J.today()]; el.append(h('section', { class: 'card' }, h('h2', {}, 'Tonight’s dinner'), h('p', { class: d ? '' : 'muted' }, d ? d.t : 'Nothing picked yet.'), h('button', { class: 'btn', onclick: () => J.go('star') }, d ? 'Open the week' : 'Pick one'))); },
   mount(el, J) {
     const { h } = J, days = [0, 1, 2, 3, 4, 5, 6].map(i => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i); return { k: J.ymd(d), w: DW[d.getDay()], l: i ? d.toLocaleDateString('en-US', { weekday: 'long' }) : 'Today' }; });

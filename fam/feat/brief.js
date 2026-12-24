@@ -36,7 +36,7 @@ export default {
     const li = (b, t, ...x) => h('li', {}, h('div', { class: 'stack' }, h('span', {}, h('b', {}, b + ' '), t), ...x));
     el.append(h('div', { class: 'cols' }, h('div', { class: 'stack' }, verseBox(J),
       h('section', { class: 'card' }, h('h2', {}, 'Weather'), wx),
-      h('section', { class: 'card' }, h('h2', {}, 'Workout'), work.length ? h('ul', { class: 'list' }, work.map(t => h('li', { class: 'item' }, t))) : h('p', { class: 'muted' }, 'Rest day. Nothing planned.'), J.cfg().gym && h('button', { class: 'btn', onclick: () => J.go('today') }, 'Check it off on Today')),
+      h('section', { class: 'card' }, h('h2', {}, 'Workout'), work.length ? h('ul', { class: 'list' }, work.map(t => h('li', { class: 'item' }, t))) : h('p', { class: 'muted' }, 'Rest day. Nothing planned.'), work.length > 0 && J.cfg().gym && h('button', { class: 'btn', onclick: () => J.go('today') }, 'Check it off on Today')),
       h('section', { class: 'card' }, h('h2', {}, 'Your teams'), teams.length ? h('ul', { class: 'list' }, teams.map(g => h('li', { class: 'item' }, h('span', { class: 'grow' }, h('b', {}, g.name),
         g.last && h('small', {}, `${g.last.tie ? 'Tied' : g.last.won ? 'Beat' : 'Lost to'} ${g.last.opp}, ${g.last.score}`), h('small', {}, g.next ? `Next: ${when(J, g.next)} ${g.next.home ? 'vs' : 'at'} ${g.next.opp}${g.next.tv ? ' on ' + g.next.tv : ''}` : 'No game scheduled right now'))))) : h('p', { class: 'muted' }, 'No scores yet. Check your internet and open the page again.'))),
     h('section', { class: 'card' }, h('h2', {}, 'Make it arrive by itself'), h('p', { class: 'muted' }, 'Your paid Claude can write this brief every morning, even when your computer is off. You set it up once.'),

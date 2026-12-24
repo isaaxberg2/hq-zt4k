@@ -37,6 +37,7 @@ const CSS = `.sh-stop{display:flex;gap:10px;align-items:flex-start;padding:12px 
 
 export default {
   title: 'Showing day', short: 'Homes', icon: 'trip',
+  facts(J) { const n = J.get('stops', []).filter(s => s.d === J.today()); return n.length ? 'Showings today: ' + n.map(s => s.t + (s.at ? ' at ' + J.clock(s.at) : '')).join(', ') : ''; },
   home(el, J) {
     const { h } = J, n = J.get('stops', []).filter(s => s.d === J.today()).sort((a, b) => (a.at || '99').localeCompare(b.at || '99'));
     el.append(h('section', { class: 'card' }, h('h2', {}, 'Showings today'), h('p', { class: n.length ? '' : 'muted' }, n.length ? `${n.length} ${n.length === 1 ? 'stop' : 'stops'}. First up: ${n[0].t}${n[0].at ? ' at ' + J.clock(n[0].at) : ''}.` : 'None planned yet.'), h('button', { class: 'btn', onclick: () => J.go('star') }, n.length ? 'Open showing day' : 'Plan a showing day')));

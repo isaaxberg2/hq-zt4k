@@ -91,6 +91,7 @@ export default {
     };
     show();
   },
+  facts(J) { pull(J); const s = load(J), x = next(J, s), d = s.due.filter(y => !y.done && y.d >= J.today()).sort((a, b) => a.d.localeCompare(b.d)).slice(0, 3); return [x && `Next work shift: ${J.nice(x.on)}, ${span(J, x)}`, d.length && 'School due soon: ' + d.map(y => `${y.t} (${J.nice(y.d)})`).join(', ')].filter(Boolean); },
   home(el, J) {
     pull(J); const { h } = J, s = load(J), x = next(J, s), d = s.due.filter(y => !y.done).sort((a, b) => a.d.localeCompare(b.d))[0];
     el.append(h('section', { class: 'card' }, h('h2', {}, x ? (x.live ? 'You’re on shift' : 'Next shift') : 'Work and school'), x ? h('p', {}, h('b', {}, J.nice(x.on)), ', ' + span(J, x)) : h('p', { class: 'muted' }, 'Add your shifts and your next one shows up here.'), d && h('p', { class: 'muted' }, `${d.t}: ${left(J, d.d)[0].toLowerCase()}`), h('button', { class: 'btn', onclick: () => J.go('star') }, x ? 'Open HQ' : 'Add my shifts')));

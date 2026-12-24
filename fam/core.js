@@ -4,8 +4,11 @@ import { scene } from './scenes.js';
 const me = window.ME, root = document.documentElement;
 const K = 'fam:' + me.id + ':';
 const mem = {};
-const get = (k, d) => { try { const v = localStorage.getItem(K + k); return v == null ? (k in mem ? mem[k] : d) : JSON.parse(v); } catch { return k in mem ? mem[k] : d; } };
+const ok = (v, d) => d == null || (v != null && Array.isArray(v) === Array.isArray(d) && typeof v === typeof d) ? v : d;
+const get = (k, d) => { try { const v = localStorage.getItem(K + k); return v == null ? (k in mem ? mem[k] : d) : ok(JSON.parse(v), d); } catch { return k in mem ? mem[k] : d; } };
 const set = (k, v) => { mem[k] = v; try { localStorage.setItem(K + k, JSON.stringify(v)); } catch { toast('This phone is out of storage for this page'); } };
+// Skipped pieces (false or null) are dropped instead of being printed as words.
+for (const m of ['append', 'replaceChildren']) { const f = Element.prototype[m]; Element.prototype[m] = function (...k) { return f.apply(this, k.filter(x => x != null && x !== false)); }; }
 export function h(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -24,9 +27,9 @@ export const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n] || 
 const toastEl = h('div', { id: 'toast', role: 'status' });
 let tT; export function toast(m) { const t = toastEl, d = [...document.querySelectorAll('dialog[open]')].pop(); (d || document.body).append(t); t.textContent = m; t.offsetWidth; t.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('on'), 3200); }
 export function sheet(title, ...body) {
-  const d = h('dialog', { 'aria-label': title }); const close = () => { d.close(); d.remove(); };
+  const d = h('dialog', { 'aria-label': title }); const close = () => { if (d.contains(toastEl)) document.body.append(toastEl); d.close(); d.remove(); };
   d.append(h('div', { class: 'sheet' }, h('div', { class: 'row between' }, h('h2', { class: 'grow' }, title), h('button', { class: 'x', 'aria-label': 'Close', onclick: close }, '×')), ...body));
-  d.addEventListener('click', e => { if (e.target === d) close(); }); d.addEventListener('cancel', () => setTimeout(() => d.remove()));
+  d.addEventListener('click', e => { if (e.target === d) close(); }); d.addEventListener('cancel', e => { e.preventDefault(); close(); });
   document.body.append(d); d.showModal(); return close;
 }
 const pad = n => String(n).padStart(2, '0');
@@ -65,7 +68,7 @@ export function readCode(txt) {
   const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b <= a) throw new Error('No code found. In Claude, copy the whole box that starts with { and paste it here.');
   let j; try { j = JSON.parse(s.slice(a, b + 1).replace(/,\s*([}\]])/g, '$1')); } catch { throw new Error('That code got cut off. Copy the whole box again, from { to }.'); }
   const str = (v, n = 200) => String(v ?? '').slice(0, n).trim();
-  if (Array.isArray(j.todos)) { const l = j.todos.slice(0, 80).map(x => typeof x === 'string' ? { t: str(x) } : { t: str(x.t || x.task || x.title), d: /^\d{4}-\d\d-\d\d$/.test(x.d) ? x.d : '', at: time24(x.at) }).filter(x => x.t); if (!l.length) throw new Error('There were no tasks in that code.'); return { kind: 'todos', list: l }; }
+  if (Array.isArray(j.todos)) { const l = j.todos.slice(0, 80).filter(Boolean).map(x => typeof x === 'string' ? { t: str(x) } : { t: str(x.t || x.task || x.title), d: /^\d{4}-\d\d-\d\d$/.test(x.d) ? x.d : '', at: time24(x.at) }).filter(x => x.t); if (!l.length) throw new Error('There were no tasks in that code.'); return { kind: 'todos', list: l }; }
   if (j.section) {
     const x = j.section, sec = { id: 'x' + Date.now().toString(36), title: str(x.title, 40) || 'New section', kind: ['week', 'check', 'list', 'goal'].includes(x.kind) ? x.kind : 'list' };
     if (sec.kind === 'week') { sec.days = {}; for (const d of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) sec.days[d] = [].concat(x.days?.[d] || []).slice(0, 15).map(v => str(v)).filter(Boolean); if (!Object.values(sec.days).some(v => v.length)) throw new Error('That weekly plan was empty.'); }
@@ -83,7 +86,7 @@ function paste() {
 }
 
 /* ---- To-dos ---- */
-const todos = () => get('todos', []);
+const todos = () => get('todos', []).filter(x => x && typeof x.t === 'string');
 const addTodo = (t, d = '', at = '') => { t = String(t).trim(); if (t) set('todos', [...todos(), { id: Math.random().toString(36).slice(2, 9), t, d, at }]); };
 const sortT = (a, b) => (!!a.done - !!b.done) || (a.d || '9999').localeCompare(b.d || '9999') || (a.at || '99').localeCompare(b.at || '99');
 function todoRow(x) {
@@ -145,7 +148,7 @@ function editSec(s, save, del) {
     h('button', { class: 'btn full', onclick: () => { del(); close(); draw(); } }, 'Remove this section'));
 }
 const GYM = { id: 'gym', title: 'Today’s workout', kind: 'week', days: me.gym || {} };
-const secs = () => { const out = []; if (cfg().gym) out.push(secCard(get('gym', me.gym ? GYM : { ...GYM, days: { Mon: ['Full body, 30 minutes'], Wed: ['Walk, 30 minutes'], Fri: ['Full body, 30 minutes'] } }), s => set('gym', s), () => setCfg({ gym: false }))); for (const s of get('secs', [])) out.push(secCard(s, n => set('secs', get('secs', []).map(x => x.id === s.id ? n : x)), () => set('secs', get('secs', []).filter(x => x.id !== s.id)))); return out; };
+const secs = () => { const out = []; if (cfg().gym) out.push(secCard(get('gym', me.gym ? GYM : { ...GYM, days: { Mon: ['Full body, 30 minutes'], Wed: ['Walk, 30 minutes'], Fri: ['Full body, 30 minutes'] } }), s => set('gym', s), () => setCfg({ gym: false }))); for (const s of get('secs', []).filter(x => x && x.kind)) out.push(secCard(s, n => set('secs', get('secs', []).map(x => x.id === s.id ? n : x)), () => set('secs', get('secs', []).filter(x => x.id !== s.id)))); return out; };
 
 /* ---- Read my day out loud: real recorded clips, only when tapped ---- */
 let AC, playing = null;
@@ -179,8 +182,9 @@ const greet = () => { const n = new Date().getHours(); return n < 5 ? 'Still up'
 function wxDay() { const w = wx(); return w && (w.days.find(d => d.k === today()) || null); }
 export function dayFacts() { // what the "plan my day" prompt knows
   const w = wxDay(), t = todos().filter(x => !x.done && (!x.d || x.d <= today())).sort(sortT).slice(0, 15), g = games().filter(g => g.next && gDay(g.next) === today());
-  return [`Today is ${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.`, w && `Weather: ${w.txt}, high ${w.hi}, low ${w.lo}, ${w.rain ?? 0}% chance of rain or snow.`, t.length ? 'On my list:\n' + t.map(x => `- ${x.t}${x.at ? ' at ' + clock(x.at) : ''}${x.d && x.d < today() ? ' (left over)' : ''}`).join('\n') : 'My list is empty so far.', g.length && 'Games today: ' + g.map(x => `${x.name} ${x.next.home ? 'vs' : 'at'} ${x.next.opp}, ${gTime(x.next)}`).join('; ')].filter(Boolean).join('\n');
+  return [`Today is ${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.`, w && `Weather: ${w.txt}, high ${w.hi}, low ${w.lo}, ${w.rain ?? 0}% chance of rain or snow.`, t.length ? 'On my list:\n' + t.map(x => `- ${x.t}${x.at ? ' at ' + clock(x.at) : ''}${x.d && x.d < today() ? ' (left over)' : ''}`).join('\n') : 'My list is empty so far.', g.length && 'Games today: ' + g.map(x => `${x.name} ${x.next.home ? 'vs' : 'at'} ${x.next.opp}, ${gTime(x.next)}`).join('; '), cfg().gym && wo().length && 'Workout planned: ' + wo().join(', '), ...(() => { try { return [].concat(feat?.facts?.(J) || []); } catch { return []; } })()].filter(Boolean).join('\n');
 }
+const wo = () => get('gym', me.gym ? GYM : { days: {} }).days?.[DW[new Date().getDay()]] || [];
 function hero() {
   const now = new Date(), hm = pad(now.getHours()) + ':' + pad(now.getMinutes());
   const t = todos().filter(x => !x.done).sort(sortT), timed = t.find(x => x.d > today() ? false : x.d === today() && x.at >= hm), due = t.find(x => x.d && x.d <= today());
@@ -200,7 +204,7 @@ const PAGES = {
     const w = wx(), d = wxDay(), t = todos().filter(x => !x.done && (!x.d || x.d <= today()) || x.done > Date.now() - 432e5).sort(sortT);
     const teaser = h('div'); if (feat?.home) { try { feat.home(teaser, J); } catch (e) { console.error(e); } }
     return [h('header', { class: 'top' }, h('div', {}, h('h1', {}, `${greet()}, ${cfg().call}`), h('p', {}, new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }))), d && h('div', { class: 'wx' }, h('b', {}, `${d.hi}°`), h('span', {}, `${d.txt}, low ${d.lo}°`))),
-    h('div', { class: 'stack' }, isIOS && !standalone() && h('section', { class: 'card' }, h('p', {}, h('b', {}, 'Put me on your home screen first. '), 'Tap Share, then Add to Home Screen, and use that icon. Your lists are kept there.')), hero(), h('div', { class: 'cols' },
+    h('div', { class: 'stack' }, isIOS && !standalone() && h('section', { class: 'card' }, h('p', {}, h('b', {}, 'Put me on your home screen first. '), 'Tap Share, then Add to Home Screen, and use that icon. If you don’t see Share, tap the … button first. Your lists are kept there.')), hero(), h('div', { class: 'cols' },
       h('div', { class: 'stack' }, h('section', { class: 'card' }, h('h2', {}, 'To do'), t.length ? h('ul', { class: 'list' }, t.map(todoRow)) : null, adder()), secs(), teaser.childNodes.length ? teaser : null),
       h('div', { class: 'stack' }, h('section', { class: 'card' }, h('h2', {}, `Ask ${cfg().name}`), jobs().slice(0, 3).map(jobBtn), h('button', { class: 'btn', onclick: () => go('help') }, 'Everything I can help with')), gamesCard(), verseCard())))];
   },
@@ -247,7 +251,7 @@ function remind() {
 }
 function setup() {
   let close; close = sheet('Set up in 3 minutes', h('ol', { class: 'steps' },
-    h('li', {}, h('div', { class: 'stack' }, h('span', {}, h('b', {}, isPC ? 'Keep this page handy. ' : 'Put this page on your home screen. '), isPC ? 'On a computer, bookmark it (Ctrl+D, or Command+D on a Mac). In Chrome or Edge you can also click the install icon in the address bar.' : isIOS ? 'In Safari, tap the Share button, then “Add to Home Screen”. Open it from there from now on.' : 'In Chrome, tap the ⋮ menu, then “Add to Home screen”.'))),
+    h('li', {}, h('div', { class: 'stack' }, h('span', {}, h('b', {}, isPC ? 'Keep this page handy. ' : 'Put this page on your home screen. '), isPC ? 'On a computer, bookmark it (Ctrl+D, or Command+D on a Mac). In Chrome or Edge you can also click the install icon in the address bar.' : isIOS ? 'In Safari, tap the Share button, then “Add to Home Screen”. If you don’t see Share, tap the … button first. Open it from there from now on.' : 'In Chrome, tap the ⋮ menu, then “Add to Home screen”.'))),
     h('li', {}, h('div', { class: 'stack' }, h('span', {}, h('b', {}, 'Get free Claude. '), 'Make a free account with your email. You don’t need to pay for anything.'), h('a', { class: 'btn', href: 'https://claude.ai/login', target: '_blank', rel: 'noopener' }, 'Open Claude'))),
     h('li', {}, h('div', { class: 'stack' }, h('span', {}, h('b', {}, 'Teach it about you. '), 'It asks a few quick questions so it can help you better.'), h('button', { class: 'btn', onclick: () => ask(setupPrompt(me, cfg()), { title: 'Teach it about me', raw: true, tip: 'Send this, then answer its questions.' }) }, 'Send the first message'))),
     h('li', {}, h('div', { class: 'stack' }, h('span', {}, h('b', {}, 'If you want: connect email and calendar. '), 'In Claude, open Connectors in the menu or Settings, pick Gmail or Google Calendar, and sign in. Claude can only see what you connect, and you can turn it off anytime.'), h('a', { class: 'btn', href: 'https://claude.ai/customize/connectors', target: '_blank', rel: 'noopener' }, 'Open Connectors')))),
@@ -258,7 +262,7 @@ function gift(again) {
   const box = h('div', { class: 'gift' }), inn = h('div', { class: 'in' }); box.append(inn); document.body.append(box); document.body.style.overflow = 'hidden';
   const end = () => { set('opened', 1); box.remove(); document.body.style.overflow = ''; look(); draw(); };
   const note = () => inn.replaceChildren(h('div', { class: 'note', dir: 'auto' }, me.note), h('button', { class: 'btn pri full', onclick: again ? end : home }, again ? 'Close' : 'See my gift'));
-  const home = () => { if (standalone() || isPC) return pick(); inn.replaceChildren(...[h('h1', {}, 'First, keep it handy'), h('section', { class: 'card' }, isIOS ? h('ol', { class: 'steps' }, h('li', {}, h('span', {}, 'Tap the ', h('b', {}, 'Share'), ' button in Safari. It’s the square with an arrow pointing up.')), h('li', {}, h('span', {}, 'Scroll and tap ', h('b', {}, 'Add to Home Screen'), ', then Add.')), h('li', {}, h('span', {}, 'Open it from the new icon and finish there.'))) : h('ol', { class: 'steps' }, h('li', {}, h('span', {}, 'Tap the ', h('b', {}, '⋮'), ' menu in Chrome.')), h('li', {}, h('span', {}, 'Tap ', h('b', {}, 'Add to Home screen'), ', then Install or Add.'))), h('p', { class: 'muted small' }, 'Now your assistant is one tap away, like an app.')), isIOS ? h('button', { class: 'btn full', onclick: pick }, 'Just look around here') : h('button', { class: 'btn pri full', onclick: pick }, 'Next'), isIOS && h('p', { class: 'small', style: 'text-align:center' }, 'What you type here won’t carry over to the home screen version.')].filter(Boolean)); };
+  const home = () => { if (standalone() || isPC) return pick(); inn.replaceChildren(...[h('h1', {}, 'First, keep it handy'), h('section', { class: 'card' }, isIOS ? h('ol', { class: 'steps' }, h('li', {}, h('span', {}, 'Tap the ', h('b', {}, 'Share'), ' button in Safari. It’s the square with an arrow pointing up. If you don’t see Share, tap the … button first.')), h('li', {}, h('span', {}, 'Scroll and tap ', h('b', {}, 'Add to Home Screen'), ', then Add.')), h('li', {}, h('span', {}, 'Open it from the new icon and finish there.'))) : h('ol', { class: 'steps' }, h('li', {}, h('span', {}, 'Tap the ', h('b', {}, '⋮'), ' menu in Chrome.')), h('li', {}, h('span', {}, 'Tap ', h('b', {}, 'Add to Home screen'), ', then Install or Add.'))), h('p', { class: 'muted small' }, 'Now your assistant is one tap away, like an app.')), isIOS ? h('button', { class: 'btn full', onclick: pick }, 'Just look around here') : h('button', { class: 'btn pri full', onclick: pick }, 'Next'), isIOS && h('p', { class: 'small', style: 'text-align:center' }, 'What you type here won’t carry over to the home screen version.')].filter(Boolean)); };
   const pick = () => { const n = h('input', { class: 'inp', value: cfg().name, maxlength: 24 }); let s = cfg().style; const row = h('div', { class: 'row' }, STYLES.map(([v, l]) => h('button', { class: 'chip' + (s === v ? ' on' : ''), onclick: e => { s = v; row.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === e.target)); } }, l)));
     inn.replaceChildren(h('h1', {}, `Make it yours, ${cfg().call}`), h('section', { class: 'card' }, h('label', { class: 'f' }, 'Name your assistant', n), h('h3', {}, 'How should it talk to you?'), row), h('button', { class: 'btn pri full', onclick: () => { setCfg({ name: n.value.trim() || 'Jarvis', style: s }); end(); } }, 'Start')); };
   if (again) return note();
