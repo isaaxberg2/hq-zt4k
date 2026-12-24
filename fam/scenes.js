@@ -16,6 +16,7 @@ const S = {
   hills: () => W('M0 340Q170 250 340 330T800 300V600H0Z', .4) + W('M0 430Q240 350 500 430T800 400V600H0Z', .5) + rep(7, i => W(`M${i * 130} 470h9v90h-9z`, .85)) + L('M-10 490H810M-10 525H810', 6, .85),
   green: () => W('M0 350Q230 250 470 340T800 320V600H0Z', .45) + W('M120 600Q300 440 620 500T800 560V600Z', .6) + L('M560 480V280', 4, .9) + W('M560 280l70 26-70 26z', .95) + '<ellipse cx="560" cy="482" rx="17" ry="5" fill="var(--s3)"/>',
   lake: () => W('M0 330L120 250 210 320 330 220 470 330 600 260 800 330V600H0Z', .45) + rep(5, i => L(`M${60 + i * 60} ${420 + i * 36}H${740 - i * 50}`, 5, .35)),
+  ridge: () => W('M0 330L110 240 190 300 320 170 430 290 540 210 660 320 800 230V600H0Z', .35) + W('M0 430L140 360 260 420 420 330 560 430 690 370 800 420V600H0Z', .5) + L('M400 600Q360 520 440 470T420 332', 5, .9) + rep(6, i => W(`M${40 + i * 140} 560l22 -60 22 60z`, .8)),
   tiles: () => rep(24, i => { const x = 50 + (i % 6) * 140, y = 250 + (i / 6 | 0) * 105 + (i % 2) * 52; return `<g transform="translate(${x} ${y})" opacity=".42"><rect x="-26" y="-26" width="52" height="52" fill="none" stroke="var(--s3)" stroke-width="4"/><rect x="-26" y="-26" width="52" height="52" fill="none" stroke="var(--s3)" stroke-width="4" transform="rotate(45)"/><circle r="9" fill="var(--s3)"/></g>`; })
 };
 export const scene = n => `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${(S[n] || S.hills)()}</svg>`;

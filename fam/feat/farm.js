@@ -82,8 +82,19 @@ const cleanNotes = a => (Array.isArray(a) ? a : []).slice(0, 500).map(n => ({ d:
 const cleanF = f => f && Array.isArray(f.pts) && f.pts.length > 2 && f.pts.every(okPt) ? { id: S(f.id, 20) || id(), name: S(f.name, 60) || 'Field', crop: S(f.crop, 40), color: /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : '#f4c430', pts: f.pts.slice(0, 500).map(p => [+p[0], +p[1]]), notes: cleanNotes(f.notes) } : null;
 const cleanP = p => p && okPt(p.at) ? { id: S(p.id, 20) || id(), type: PINS[p.type] ? p.type : 'other', name: S(p.name, 60), note: S(p.note, 1000), at: [+p.at[0], +p.at[1]] } : null;
 
+const quiet = (J, f) => (J.quiet || (g => g()))(f); // saves that happen by themselves don't count for the Undo button
+const INFO = {
+  'Farm': 'How many fields and acres you have marked, plus sunrise and sunset. Tap Open the farm map to see them.',
+  'Fields': 'Every field you marked, with its acres. Tap one for notes and spray weather. To add a field, tap Draw a field on the map.',
+  'Pins': 'Spots you marked, like a tree stand, a gate or a trail cam. Tap Add a pin on the map to make one, then tap it here to change it.',
+  'Spray weather': 'Shows which hours have good wind and a low chance of rain for spraying. Pick a field, then tap Check the next 24 hours.',
+  'Deer hunting hours': 'When you can start and stop each day, plus the moon. Check the ODNR rules before you go.',
+  'Backup': 'Keeps your fields safe if you get a new phone. Tap Copy my farm and paste it into your Notes app.'
+};
 export default {
   title: 'Farm map', short: 'Farm', icon: 'trip',
+  about: 'A satellite map where you mark your fields and it works out the acres. Tap Draw a field, then tap each corner.',
+  info: t => INFO[t.replace(/\d.*$/, '').trim()],
   home(el, J) {
     const { h } = J, fs = J.get('farm:fields', []), v = J.get('farm:view'), x = hours(new Date(), ...(v ? v.c : TOWN));
     el.append(h('section', { class: 'card' }, h('h2', {}, 'Farm'), h('p', {}, fs.length ? `${fs.length} ${fs.length === 1 ? 'field' : 'fields'}, ${num(fs.reduce((s, f) => s + acres(f.pts), 0))} acres mapped.` : 'Mark your first field on the satellite map.'), x && h('p', { class: 'muted' }, `Sunrise ${tm(x.up)}, sunset ${tm(x.down)}. ${moon(new Date()).name}.`), h('button', { class: 'btn', onclick: () => J.go('star') }, 'Open the farm map')));
@@ -100,7 +111,7 @@ export default {
     const touch = matchMedia('(pointer:coarse)').matches;
     const put = f => { const a = fields(), i = a.findIndex(x => x.id === f.id); if (i < 0) a.push(f); else a[i] = f; set('farm:fields', a); paint(); drawLists(); };
     const putPin = p => { const a = pins(), i = a.findIndex(x => x.id === p.id); if (i < 0) a.push(p); else a[i] = p; set('farm:pins', a); paint(); drawLists(); };
-    const twice = (label, fn) => { let armed = 0, last = Date.now(); const b = h('button', { class: 'btn full', onclick: () => { const n = Date.now(), quick = n - last < 450; last = n; if (quick) return; if (armed) { calm(); return fn(); } armed = 1; b.textContent = 'Tap again to delete for good'; setTimeout(() => { armed = 0; b.textContent = label; }, 4000); } }, label); return b; };
+    const twice = (label, fn) => { let armed = 0, last = Date.now(); const b = h('button', { class: 'btn full', onclick: () => { const n = Date.now(), quick = n - last < 450; last = n; if (quick) return; if (armed) { calm(); return fn(); } armed = 1; b.textContent = 'Tap again to delete'; setTimeout(() => { armed = 0; b.textContent = label; }, 4000); } }, label); return b; };
 
     function setFull(on) {
       full = on; wrap.classList.toggle('full', on); bigBtn.textContent = on ? 'Close map' : 'Full map'; bigBtn.hidden = !!mode;
@@ -217,7 +228,7 @@ export default {
       let bad = 0; tiles.on('tileload', () => { bad = 0; fail.hidden = true; }).on('tileerror', () => { if (++bad === 3) { fail.replaceChildren('The satellite picture is not loading. Check your signal. Your fields still work.', h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn sm', onclick: () => { bad = 0; fail.hidden = true; tiles.redraw(); } }, 'Try again'))); fail.hidden = false; } });
       layer = L.layerGroup().addTo(map); edit = L.layerGroup().addTo(map);
       const far = () => wrap.classList.toggle('fm-far', map.getZoom() < 14); far();
-      map.on('zoomend', far).on('moveend', () => { const c = map.getCenter().wrap(); set('farm:view', { c: [+c.lat.toFixed(6), +c.lng.toFixed(6)], z: map.getZoom() }); });
+      map.on('zoomend', far).on('moveend', () => { const c = map.getCenter().wrap(); quiet(J, () => set('farm:view', { c: [+c.lat.toFixed(6), +c.lng.toFixed(6)], z: map.getZoom() })); });
       map.on('click', e => { if (mode?.kind === 'shape' && !mode.f) { keep(); mode.pts.push([e.latlng.lat, e.latlng.lng]); mode.sel = -1; shape(); } else if (mode?.kind === 'shape' && mode.sel >= 0) { mode.sel = -1; shape(); } else if (mode?.kind === 'pin') placed([e.latlng.lat, e.latlng.lng]); });
       let s0, hint; box.addEventListener('touchstart', e => { s0 = e.touches.length === 1 && [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
       box.addEventListener('touchmove', e => { if (full || !s0 || e.touches.length > 1) return; const dx = Math.abs(e.touches[0].clientX - s0[0]), dy = Math.abs(e.touches[0].clientY - s0[1]); if (dx > 7 && dx > dy * 1.5) { say.textContent = 'Use two fingers to move, or open the full map'; clearTimeout(hint); hint = setTimeout(() => { if (!mode) say.textContent = ''; }, 2500); } }, { passive: true });

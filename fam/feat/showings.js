@@ -40,18 +40,29 @@ export function rideWindow(d, prev) {
 }
 const CSS = `.sh-stop{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}.sh-stop:last-child{border:0}.sh-time{flex:none;width:76px;font-weight:700}.sh-act{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.sh-act .btn{min-width:44px;min-height:44px;padding:8px 12px}`;
 
+let seenDay = null, more = false; // the day on screen; starts at today again once the Today page has been open
+const INFO = {
+  'Showings today': 'The homes you are showing today and which one is next. Tap the button to open your plan for the day.',
+  'Plan the day': 'A list of the homes you are showing, in order. Pick the day, then tap Add a stop for each home.',
+  'Get it written': 'Claude helps you write listings, texts to clients and open house plans. Tap one and it opens Claude with the words ready.',
+  'Riding corner': 'The best time to ride today and tomorrow, going by the weather. There is nothing to tap here.',
+  'Barn checklist': 'Barn chores to check off each day. Tap the circle when one is done, or type your own at the bottom and tap Add.',
+  'Ride log': 'A short diary of your rides. Tap Log a ride and write the horse and how it went.'
+};
 export default {
   title: 'Showing day', short: 'Homes', icon: 'trip',
+  about: 'Plan the homes you are showing, get help with writing, and keep track of barn chores and rides. Tap Add a stop to start.',
+  info: INFO,
   facts(J) { const n = J.get('stops', []).filter(s => s.d === J.today() && !todoOf(J, s) && !s.todo); return n.length ? 'Showings today: ' + n.map(s => s.t + (s.at ? ' at ' + J.clock(s.at) : '')).join(', ') : ''; },
   week(day, J) { return J.get('stops', []).filter(s => s.d === day && !s.todo && !todoOf(J, s)).sort((a, b) => (a.at || '99').localeCompare(b.at || '99')).map(s => (s.at ? J.clock(s.at) + ' ' : '') + 'Showing: ' + s.t); },
   home(el, J) {
-    const { h } = J, now = new Date().toTimeString().slice(0, 5), all = J.get('stops', []).filter(s => s.d === J.today()), n = all.filter(s => !todoOf(J, s)?.done && (!s.at || s.at >= now)).sort((a, b) => (a.at || '99').localeCompare(b.at || '99'));
+    seenDay = null; more = false; const { h } = J, now = new Date().toTimeString().slice(0, 5), all = J.get('stops', []).filter(s => s.d === J.today()), n = all.filter(s => !todoOf(J, s)?.done && (!s.at || s.at >= now)).sort((a, b) => (a.at || '99').localeCompare(b.at || '99'));
     el.append(h('section', { class: 'card' }, h('h2', {}, 'Showings today'), h('p', { class: n.length ? '' : 'muted' }, n.length ? `${n.length} ${n.length === 1 ? 'stop' : 'stops'} left. Next up: ${n[0].t}${n[0].at ? ' at ' + J.clock(n[0].at) : ''}.` : all.length ? 'All done for today.' : 'None planned yet.'), h('button', { class: 'btn', onclick: () => J.go('star') }, n.length ? 'Open showing day' : 'Plan a showing day')));
   },
   mount(el, J) {
     const { h } = J; if (!document.getElementById('sh-css')) document.head.append(h('style', { id: 'sh-css' }, CSS));
-    let day = J.today(); const all = () => J.get('stops', []), ofDay = () => all().filter(s => s.d === day), put = l => { J.set('stops', [...all().filter(s => s.d !== day), ...l]); draw(); };
-    const list = h('div', { class: 'stack' }), dayI = h('input', { class: 'inp', type: 'date', value: day, onchange: () => { day = dayI.value || J.today(); dayI.value = day; draw(); } });
+    let day = seenDay || J.today(); const all = () => J.get('stops', []), ofDay = () => all().filter(s => s.d === day), put = l => { J.set('stops', [...all().filter(s => s.d !== day), ...l]); draw(); };
+    const list = h('div', { class: 'stack' }), dayI = h('input', { class: 'inp', type: 'date', value: day, onchange: () => { day = seenDay = dayI.value || J.today(); dayI.value = day; draw(); } });
     const edit = s => {
       const t = h('input', { class: 'inp', value: s?.t || '', placeholder: 'Blue ranch, corner lot' }), at = h('input', { class: 'inp', type: 'time', value: s?.at || '' }), nt = h('textarea', { class: 'inp', value: s?.n || '', placeholder: 'Bring lockbox code card, ask about the roof', style: 'min-height:84px' });
       const close = J.sheet(s ? 'Edit stop' : 'Add a stop', h('label', { class: 'f' }, 'Nickname for the home', t), h('p', { class: 'muted small' }, 'Use a nickname, not the address, in case someone sees your screen. Keep lockbox codes out of here too.'), h('label', { class: 'f' }, 'Time', at), h('label', { class: 'f' }, 'Notes', nt),
@@ -77,7 +88,7 @@ export default {
     const log = h('section', { class: 'card' });
     const addRide = () => { const last = J.get('rides', [])[0], d = h('input', { class: 'inp', type: 'date', value: J.today() }), hs = h('input', { class: 'inp', value: last?.h || '' }), n = h('textarea', { class: 'inp', placeholder: 'What went well, what to work on' });
       const close = J.sheet('Log a ride', h('label', { class: 'f' }, 'Day', d), h('label', { class: 'f' }, 'Horse', hs), h('label', { class: 'f' }, 'Note', n), h('button', { class: 'btn pri full', onclick: () => { if (!hs.value.trim()) return miss(hs, 'Which horse did you ride?'); J.set('rides', [{ id: uid(), d: d.value || J.today(), h: hs.value.trim(), n: n.value.trim() }, ...J.get('rides', [])].sort((a, b) => b.d.localeCompare(a.d))); close(); drawL(); J.toast('Saved'); } }, 'Save')); };
-    let more = false; const drawL = () => { const l = J.get('rides', []), m = l.filter(r => r.d.slice(0, 7) === J.today().slice(0, 7)).length;
+    const drawL = () => { const l = J.get('rides', []), m = l.filter(r => r.d.slice(0, 7) === J.today().slice(0, 7)).length;
       log.replaceChildren(...[h('h2', {}, 'Ride log', h('button', { class: 'btn sm', style: 'min-height:44px', onclick: addRide }, 'Log a ride')), l.length ? h('p', { class: 'muted' }, `${m} ${m === 1 ? 'ride' : 'rides'} this month`) : h('p', { class: 'muted' }, 'Log your first ride: the day, the horse and a quick note.'), l.length > 0 && h('ul', { class: 'list' }, (more ? l : l.slice(0, 6)).map(r => h('li', { class: 'item' }, h('span', { class: 'grow' }, h('b', {}, r.h), h('small', {}, J.nice(r.d) + (r.n ? '. ' + r.n : ''))), h('button', { class: 'x', 'aria-label': 'Delete ride on ' + r.h, onclick: e => { if (twice(e)) return; J.set('rides', l.filter(x => x.id !== r.id)); drawL(); J.toast('Deleted', () => { J.set('rides', [...J.get('rides', []), r].sort((a, b) => b.d.localeCompare(a.d))); drawL(); }); } }, '×')))), l.length > 6 && !more && h('button', { class: 'btn', onclick: () => { more = true; drawL(); } }, `Show all ${l.length}`)].filter(Boolean)); };
     draw(); drawB(); drawL();
     el.append(h('div', { class: 'cols' }, h('div', { class: 'stack' }, h('section', { class: 'card' }, h('h2', {}, 'Plan the day'), h('label', { class: 'f' }, 'Day', dayI), list),

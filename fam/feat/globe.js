@@ -19,7 +19,7 @@ async function shrink(file) {
   try { const im = new Image(); im.src = u; await im.decode(); const k = Math.min(1, 1000 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .72)); if (!b) throw 0; return await b.arrayBuffer(); } finally { URL.revokeObjectURL(u); }
 }
 
-const CSS = `.gl-c [hidden],form .btn[hidden]{display:none!important}.gl-s:empty{display:none}.gl-h{scroll-margin-top:24px}.gl-c{position:relative;padding:12px}.gl-c canvas{display:block;margin:0 auto;touch-action:none;cursor:grab;border-radius:50%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.gl-c canvas.z{border-radius:20px}
+const CSS = `.gl-c [hidden],form .btn[hidden]{display:none!important}.gl-s:empty{display:none}.gl-h{scroll-margin-top:140px}.gl-c{position:relative;padding:12px}.gl-c canvas{display:block;margin:0 auto;touch-action:none;cursor:grab;border-radius:50%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.gl-c canvas.z{border-radius:20px}
 .gl-z{display:flex;justify-content:center;gap:10px}.gl-z .btn{width:46px;padding:0;font-size:22px;background:var(--solid)}
 .gl-key{display:flex;gap:8px 16px;flex-wrap:wrap;justify-content:center;font-size:14px;color:var(--mut)}.gl-key span{display:inline-flex;align-items:center;gap:7px}.gl-key i{width:16px;height:16px;border-radius:50%;background:var(--acc);border:2px solid #fff;box-shadow:0 0 0 1px var(--mut)}.gl-key i.w{background:#fff;border:4px solid var(--acc)}
 .gl-st{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}.gl-st b{display:block;font:700 32px/1.1 Display}.gl-st span{font-size:14px;color:var(--mut);display:block;line-height:1.3}
@@ -30,8 +30,28 @@ const CSS = `.gl-c [hidden],form .btn[hidden]{display:none!important}.gl-s:empty
 let lib, topo110, topo50;
 const load = async () => { lib ||= await import('../lib/globe/d3globe.js'); const f = async n => { const r = await fetch(new URL(`../lib/globe/countries-${n}m.json`, import.meta.url)); if (!r.ok) throw 0; const t = await r.json(); return { fs: lib.feature(t, t.objects.countries).features, lines: lib.mesh(t, t.objects.countries, (a, b) => a !== b) }; }; topo110 ||= await f(110); return () => topo50 ? Promise.resolve() : f(50).then(x => { topo50 = x; }); };
 
+const quiet = (J, f) => (J.quiet || (g => g()))(f); // saves that happen by themselves don't count for the Undo button
+let named = ''; // the place whose card is open
+// Each photo has its own key, so an old one is still there when Undo brings its place back.
+const photoKey = p => p.photo === true ? p.id : p.photo;
+async function tidy(J) { // photos no place has used for more than a day
+  const used = new Set(J.get('trips', []).filter(p => p.photo).map(photoKey)), was = J.get('globe:loose', {}), now = {}, t = Date.now();
+  for (const k of await idb(J.me.id, 'readonly', s => s.getAllKeys())) { if (used.has(k)) continue; if (was[k] && t - was[k] > 864e5) await idb(J.me.id, 'readwrite', s => s.delete(k)); else now[k] = was[k] || t; }
+  if (JSON.stringify(now) !== JSON.stringify(was)) quiet(J, () => J.set('globe:loose', now));
+}
+const INFO = {
+  'Your travel map': 'How many places you have pinned on your globe so far. Tap the button to open it.',
+  'Spin the globe': 'Drag it with your finger to turn it. Tap a country to add it, or tap Add a place to search for a city.',
+  'Where did you go first?': 'Your globe is empty for now. Tap Add my first place and type a city or country you have been to.',
+  'Your places': 'Every place you added. Tap one to see it on the globe, or tap Edit to add a photo or a memory.',
+  'Travel desk': 'Claude helps you plan a trip for a client or write a post about one. Tap one and fill in what you know.',
+  'Word games': 'Links to word puzzles from the New York Times. Tap one and it opens on their website.',
+  'That is everywhere so far': 'All your trips added up. Tap Play my trips to watch them again.'
+};
 export default {
   title: 'Your travel map', short: 'Globe', icon: 'ball',
+  about: 'A globe with the places you have been and the ones you want to see. Tap Add a place and type a city to put in your first pin.',
+  info: t => INFO[t] || (t && t === named ? 'One of your places, with the year, the memory and the photo you added. Tap Edit to change it or Close to put it away.' : undefined),
   home(el, J) {
     const { h } = J, a = J.get('trips', []), s = stats(a), want = a.filter(p => p.want);
     el.append(h('section', { class: 'card' }, h('h2', {}, 'Your travel map'), h('p', { dir: 'auto' }, s.places ? `${s1(s.places, 'place', 'places')} pinned so far${s.countries ? ` across ${s1(s.countries, 'country or territory', 'countries and territories')}` : ''}.` : 'Your globe is ready for its first pin.'), want.length > 0 && h('p', { class: 'muted', dir: 'auto' }, `On your wish list: ${want[J.dayNo() % want.length].name}.`), h('button', { class: 'btn', onclick: () => J.go('star') }, a.length ? 'Open the globe' : 'Add your first pin')));
@@ -44,7 +64,7 @@ export default {
     const cv = h('canvas', { tabindex: 0, role: 'img', 'aria-label': 'Globe with your places. Arrow keys turn it, plus and minus zoom. The list below has every place too.' }), ctx = cv.getContext('2d');
     const holder = h('div', { class: 'gl-h' }, h('p', { class: 'muted', style: 'padding:60px 0;text-align:center' }, 'Loading the globe')), hint = h('p', { class: 'muted small', style: 'text-align:center', role: 'status' }), story = h('div', { class: 'gl-s', 'aria-live': 'polite' }), side = h('div', { class: 'stack' }), acts = h('div', { class: 'row', style: 'justify-content:center' });
     const zb = h('div', { class: 'gl-z', hidden: true }, h('button', { class: 'btn', 'aria-label': 'Zoom in', onclick: () => zoomTo(zoom * 1.7) }, '+'), h('button', { class: 'btn', 'aria-label': 'Zoom out', onclick: () => zoomTo(zoom / 1.7) }, '−'));
-    el.append(h('div', { class: 'cols' }, h('div', { class: 'stack' }, h('section', { class: 'card gl-c' }, holder, zb, hint, h('div', { class: 'gl-key' }, h('span', {}, h('i'), 'Been there'), h('span', {}, h('i', { class: 'w' }), 'Want to go')), acts), story), side));
+    el.append(h('div', { class: 'cols' }, h('div', { class: 'stack' }, h('section', { class: 'card gl-c' }, h('h2', { style: 'padding:6px 8px 0' }, 'Spin the globe'), holder, zb, hint, h('div', { class: 'gl-key' }, h('span', {}, h('i'), 'Been there'), h('span', {}, h('i', { class: 'w' }), 'Want to go')), acts), story), side));
     let W = 0, zoom = 1, rot = [84, -30], proj, raf = 0, anim = 0, sel = null, arc = null, picking = false, playing = 0, photoUrl = '';
     const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
 
@@ -116,16 +136,16 @@ export default {
       const file = h('input', { class: 'inp', type: 'file', accept: 'image/*', onchange: async () => { const f = file.files[0]; if (!f) return; btn.disabled = true; ps.textContent = 'Getting the photo ready'; try { pic = await shrink(f); drop = false; rm.hidden = false; ps.textContent = `Photo ready, ${Math.max(1, Math.round(pic.byteLength / 1024))} KB.`; } catch { pic = null; file.value = ''; ps.textContent = 'This browser could not open that photo. Try a JPG, or a screenshot of it.'; } btn.disabled = false; } });
       const close = sheet(fresh ? 'New pin' : 'Edit place', h('form', { class: 'stack', novalidate: true, onsubmit: async e => { e.preventDefault(); if (!name.value.trim()) { err.textContent = 'Give this place a name.'; return name.focus(); } const y = +year.value; if (year.value && !(Number.isInteger(y) && y >= 1900 && y <= yr + 20)) { err.textContent = `Use a year from 1900 to ${yr + 20}, or leave it empty.`; return year.focus(); }
         btn.disabled = true; const n = { ...p, id: p.id || Math.random().toString(36).slice(2, 10), name: name.value.trim(), cc: cc.value, year: y || '', who: who.value.trim(), memo: memo.value.trim(), want }; let bad = false;
-        try { if (pic) { await idb(J.me.id, 'readwrite', s => s.put(pic, n.id)); n.photo = true; } else if (drop) { await idb(J.me.id, 'readwrite', s => s.delete(n.id)); n.photo = false; } } catch { bad = true; }
+        try { if (pic) { const k = n.id + '-' + Date.now().toString(36); await idb(J.me.id, 'readwrite', s => s.put(pic, k)); n.photo = k; } else if (drop) n.photo = false; } catch { bad = true; }
         save(n); close(); refresh(); tell(n); toast(bad ? 'Pinned, but this phone would not save the photo' : fresh ? 'Pinned' : 'Saved'); } },
         chips, h('label', { class: 'f' }, 'Place', name), h('label', { class: 'f' }, 'Country or territory', cc), h('label', { class: 'f' }, 'Year', year), h('label', { class: 'f' }, 'Who with', who), h('label', { class: 'f' }, 'A memory', memo), h('label', { class: 'f' }, 'Photo', file), h('div', { class: 'row between' }, h('span', { class: 'grow' }, ps), rm), err, btn), !fresh && del(p, () => close()));
     }
-    function del(p, after) { let armed = 0; const b = h('button', { class: 'btn full', type: 'button', onclick: () => { if (armed && Date.now() - armed < 600) return; if (!armed) { armed = Date.now(); b.textContent = 'Tap again to delete for good'; setTimeout(() => { armed = 0; b.textContent = 'Delete this place'; }, 4000); return; } set('trips', all().filter(x => x.id !== p.id)); if (p.photo) idb(J.me.id, 'readwrite', s => s.delete(p.id)).catch(() => { }); after(); hush(); refresh(); toast('Deleted'); } }, 'Delete this place'); return b; }
+    function del(p, after) { let armed = 0; const b = h('button', { class: 'btn full', type: 'button', onclick: () => { if (armed && Date.now() - armed < 600) return; if (!armed) { armed = Date.now(); b.textContent = 'Tap again to delete'; setTimeout(() => { armed = 0; b.textContent = 'Delete this place'; }, 4000); return; } set('trips', all().filter(x => x.id !== p.id)); after(); hush(); refresh(); toast('Deleted'); } }, 'Delete this place'); return b; }
     function hush() { sel = null; arc = null; if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = ''; story.replaceChildren(); }
     async function card(p) {
-      if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = ''; const ph = h('div', { hidden: true });
+      if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = ''; named = p.name; const ph = h('div', { hidden: true });
       story.replaceChildren(h('section', { class: 'card' }, ph, h('h2', { dir: 'auto' }, p.name), h('p', { class: 'muted', dir: 'auto' }, [p.want ? 'Want to go' : '', cname(p.cc) !== p.name && cname(p.cc), p.year, p.who && 'with ' + p.who].filter(Boolean).join(', ') || 'Been there'), p.memo && h('p', { dir: 'auto', style: 'font:550 1.14em/1.45 Display,Arabic' }, p.memo), !playing && h('div', { class: 'row' }, h('button', { class: 'btn sm', style: 'min-height:44px', onclick: () => form(all().find(x => x.id === p.id)) }, 'Edit'), !p.want && h('button', { class: 'btn sm', style: 'min-height:44px', onclick: () => post(p) }, 'Write a post'), h('button', { class: 'btn sm', style: 'min-height:44px', onclick: () => { hush(); paint(); } }, 'Close'))));
-      if (p.photo) try { const b = await idb(J.me.id, 'readonly', s => s.get(p.id)); if (!b || !story.contains(ph)) return; photoUrl = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })); ph.append(h('img', { class: 'gl-ph', src: photoUrl, alt: 'Your photo of ' + p.name })); ph.hidden = false; } catch { }
+      if (p.photo) try { const b = await idb(J.me.id, 'readonly', s => s.get(photoKey(p))); if (!b || !story.contains(ph)) return; photoUrl = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })); ph.append(h('img', { class: 'gl-ph', src: photoUrl, alt: 'Your photo of ' + p.name })); ph.hidden = false; } catch { }
     }
     function tell(p) { sel = p.id; arc = null; card(p); if (proj) fly(p, Math.max(zoom, 2.2), 900); }
 
@@ -167,7 +187,7 @@ export default {
         h('section', { class: 'card' }, h('h2', {}, 'Travel desk'), job('Plan a trip for a client', 'Three options with links, then an itinerary to send', 'trip', plan), job('Write a trip post', 'A caption that sounds like you', 'pen', () => post())),
         h('section', { class: 'card' }, h('h2', {}, 'Word games'), h('div', {}, GAMES.map(([t, sub, u]) => h('a', { class: 'gl-hit', style: 'text-decoration:none', href: u, target: '_blank', rel: 'noopener' }, h('b', {}, t), h('small', {}, sub)))), h('p', { class: 'muted small' }, 'These open on the New York Times site. Some may ask you to sign in or subscribe.'))].filter(Boolean));
     }
-    refresh();
+    refresh(); tidy(J).catch(() => { });
     (async function start() {
       try { const more = await load(); if (!el.isConnected) return; holder.replaceChildren(cv); zb.hidden = false; size(); new ResizeObserver(size).observe(holder); more().then(() => el.isConnected && paint()).catch(() => { }); }
       catch { holder.replaceChildren(h('div', { style: 'padding:40px 10px;text-align:center' }, h('p', {}, 'The globe did not load. Your places are still in the list. Check your signal.'), h('button', { class: 'btn', style: 'margin-top:12px', onclick: start }, 'Try again'))); }

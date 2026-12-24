@@ -138,15 +138,29 @@ const CSS = `
 .va-merch{filter:drop-shadow(0 3px 4px rgba(0,0,0,.28))}.va-merch span{width:128px;height:114px;padding:36px 26px 6px;text-align:center;box-shadow:none;clip-path:polygon(28% 0,38% 8%,62% 8%,72% 0,100% 18%,90% 42%,80% 37%,80% 100%,20% 100%,20% 37%,10% 42%,0 18%);display:block}
 .va-dots{display:flex;flex-wrap:wrap;gap:4px}.va-dots button{width:44px;height:44px;border-radius:50%;border:0;background:none;padding:6px;cursor:pointer}.va-dots i{display:block;width:100%;height:100%;border-radius:50%;border:1px solid var(--line)}.va-dots .on i{outline:3px solid var(--acc);outline-offset:2px}
 .va-idea{display:flex;flex-direction:column;gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}.va-idea:last-child{border:0}`;
-let view = 'make', cur = null, editing = null, fil = { p: '', c: 'x' }, seed = 0;
+let view = 'make', cur = null, editing = null, booted = false, fil = { p: '', c: 'x' }, seed = 0;
+const quiet = (J, f) => (J.quiet || (g => g()))(f); // saves that happen by themselves don't count for the Undo button
+const INFO = {
+  'Your bracelet': 'Type the words you want and watch the bracelet change. Tap Save design to keep it, or Get picture to share it.',
+  'Pick the beads': 'Choose the colors, beads, charms and wrist size. Tap any of them and the picture changes right away.',
+  'Saved designs': 'Bracelets you saved. Tap one to open it and change it.',
+  'Bead count': 'How many of each bead you need to make this bracelet. Tap Copy the bead list to take it to the store.',
+  'The collection': 'A shelf for the records, shirts and books you collect. Tap Add to put something on it, or tap a thing to change it.',
+  'What kind of day?': 'Choose indoor or outdoor and how much to spend. The ideas below change to match.',
+  'With friends': 'One idea for a day with friends. Tap More ideas to see the rest, or Make a bracelet to open the studio.'
+};
 
 const an = n => (/^(8|11|18)/.test(n) ? 'an ' : 'a ') + n;
 export default {
   title: 'Bracelet studio', short: 'Studio', icon: 'heart',
+  about: 'Design bead bracelets, keep a shelf of the things you collect and find ideas for a day with friends. Type a few words to start your first bracelet.',
+  info: t => INFO[t] || (/^\d+ ideas?/.test(t) ? 'Ideas for a day with friends. Tap Plan it and Claude helps with the details, or tap Add to my list to save the idea.' : undefined),
   mount(el, J) {
     const { h } = J, F = (l, i) => h('label', { class: 'f' }, l, i);
     if (!document.getElementById('va-css')) document.head.append(h('style', { id: 'va-css' }, CSS));
-    cur = { ...blank(), ...J.get('vault:cur', {}) }; if (editing && !J.get('vault:designs', []).some(x => x.id === editing)) editing = null; // a restore can change both
+    // Everything comes from storage again, because Undo and a restore can change it. ed: the saved design being changed, only while the page stays open.
+    const { ed, ...kept } = J.get('vault:cur', {}); cur = { ...blank(), ...kept }; editing = booted && J.get('vault:designs', []).some(x => x.id === ed) ? ed : null; booted = true;
+    const keepCur = () => J.set('vault:cur', editing ? { ...cur, ed: editing } : cur);
     const box = h('div', { class: 'stack va' }); el.append(box);
     // opts are [key, label] pairs so the order is always the one written here
     const chips = (label, opts, val, on) => h('div', { class: 'stack', style: 'gap:8px' }, h('h3', {}, label), h('div', { class: 'row', role: 'group', 'aria-label': label, style: 'gap:8px' }, (Array.isArray(opts) ? opts : Object.entries(opts)).map(([k, v]) => h('button', { class: 'chip' + (val === k ? ' on' : ''), 'aria-pressed': String(val === k), onclick: () => on(k) }, v))));
@@ -159,7 +173,7 @@ export default {
     function make() {
       const stage = h('div', { class: 'va-stage' }), info = h('div'), opts = h('div', { class: 'stack', style: 'gap:18px' }), saved = h('section', { class: 'card' }), list = h('section', { class: 'card' });
       const paint = () => {
-        J.set('vault:cur', cur); stage.innerHTML = draw(cur);
+        quiet(J, keepCur); stage.innerHTML = draw(cur);
         const p = plan(cur), inch = p.mm / 25.4, over = p.mm - p.target > 9;
         info.replaceChildren(h('p', {}, h('b', {}, `About ${inch.toFixed(1)} inches, ${p.beads.length} beads. `), over ? h('span', { style: 'color:var(--warn);font-weight:600' }, `That’s long for ${an(cur.wrist)} inch wrist. Shorten the words or take off a charm.`) : `Made for ${an(cur.wrist)} inch wrist with a little room. Bead sizes vary, so try it on before you tie it.`), RTL.test(p.words) ? h('p', { class: 'muted small' }, 'Arabic letters go on from right to left, just like the picture.') : '');
         const cord = `about ${Math.ceil(inch + 6)} inches`;
@@ -175,7 +189,7 @@ export default {
         chips('Wrist size', [5.5, 6, 6.5, 7, 7.5, 8].map(n => [n, n + ' in']), cur.wrist, k => upd({ wrist: k })));
       const txt = h('input', { class: 'inp', value: cur.text, maxlength: 24, autocomplete: 'off', enterkeyhint: 'done', oninput: () => { cur.text = txt.value; paint(); } });
       const drawSaved = () => { const ds = J.get('vault:designs', []);
-        saved.replaceChildren(h('h2', {}, 'Saved designs'), ds.length ? h('div', { class: 'va-saved' }, ds.map(d => h('div', {}, h('button', { class: 'o', 'aria-label': 'Open ' + d.text, onclick: once(() => { const { id, ...r } = d; cur = { ...blank(), ...r, charms: [...r.charms] }; editing = id; show(); scrollTo(0, 0); }) }, h('span', { html: draw(d) }), d.text || 'No words'), h('button', { class: 'x', 'aria-label': 'Delete ' + d.text, onclick: once(() => { const was = J.get('vault:designs', []); J.set('vault:designs', was.filter(x => x.id !== d.id)); if (editing === d.id) editing = null; stay(); J.toast('Design deleted', () => { J.set('vault:designs', back(J.get('vault:designs', []), was, d.id)); if (el.isConnected) stay(); }); }) }, '×')))) : h('p', { class: 'muted' }, 'Nothing saved yet. Make one you like and tap Save design.')); };
+        saved.replaceChildren(h('h2', {}, 'Saved designs'), ds.length ? h('div', { class: 'va-saved' }, ds.map(d => h('div', {}, h('button', { class: 'o', 'aria-label': 'Open ' + d.text, onclick: once(() => { const { id, ...r } = d; cur = { ...blank(), ...r, charms: [...r.charms] }; editing = id; keepCur(); show(); scrollTo(0, 0); }) }, h('span', { html: draw(d) }), d.text || 'No words'), h('button', { class: 'x', 'aria-label': 'Delete ' + d.text, onclick: once(() => { const was = J.get('vault:designs', []); J.set('vault:designs', was.filter(x => x.id !== d.id)); if (editing === d.id) editing = null; stay(); J.toast('Design deleted', () => { J.set('vault:designs', back(J.get('vault:designs', []), was, d.id)); if (el.isConnected) stay(); }); }) }, '×')))) : h('p', { class: 'muted' }, 'Nothing saved yet. Make one you like and tap Save design.')); };
       const save = asNew => { const ds = J.get('vault:designs', []), old = !asNew && ds.some(x => x.id === editing), rec = { ...cur, charms: [...cur.charms], id: old ? editing : Date.now().toString(36) };
         J.set('vault:designs', old ? ds.map(x => x.id === rec.id ? rec : x) : [rec, ...ds]); editing = rec.id; J.toast(old ? 'Design updated' : 'Design saved'); stay(); };
       const share = async () => {
@@ -187,9 +201,9 @@ export default {
         const dl = [...document.querySelectorAll('dialog')].pop(), mo = new MutationObserver(() => { if (!dl.isConnected) { mo.disconnect(); setTimeout(() => URL.revokeObjectURL(url), 4e3); } }); mo.observe(document.body, { childList: true });
       };
       paint(); options(); drawSaved();
-      return [h('div', { class: 'cols' }, h('div', { class: 'stack' }, h('section', { class: 'card' }, F('Your words', txt), h('p', { class: 'muted small' }, 'Up to 24 characters. Type <3 for a heart bead.'), stage, info, h('div', { class: 'va-cta' }, h('button', { class: 'btn pri', onclick: once(() => save()) }, editing ? 'Save changes' : 'Save design'), h('button', { class: 'btn', onclick: once(share) }, 'Get picture')),
-        editing && h('div', { class: 'va-cta' }, h('button', { class: 'btn', onclick: once(() => save(true)) }, 'Save as new'), h('button', { class: 'btn', onclick: once(() => { cur = blank(); editing = null; show(); }) }, 'Start fresh'))), saved),
-        h('div', { class: 'stack' }, h('section', { class: 'card' }, opts), list))];
+      return [h('div', { class: 'cols' }, h('div', { class: 'stack' }, h('section', { class: 'card' }, h('h2', {}, 'Your bracelet'), F('Your words', txt), h('p', { class: 'muted small' }, 'Up to 24 characters. Type <3 for a heart bead.'), stage, info, h('div', { class: 'va-cta' }, h('button', { class: 'btn pri', onclick: once(() => save()) }, editing ? 'Save changes' : 'Save design'), h('button', { class: 'btn', onclick: once(share) }, 'Get picture')),
+        editing && h('div', { class: 'va-cta' }, h('button', { class: 'btn', onclick: once(() => save(true)) }, 'Save as new'), h('button', { class: 'btn', onclick: once(() => { cur = blank(); editing = null; keepCur(); show(); }) }, 'Start fresh'))), saved),
+        h('div', { class: 'stack' }, h('section', { class: 'card' }, h('h2', {}, 'Pick the beads'), opts), list))];
     }
 
     function itemSheet(it) {
@@ -214,7 +228,7 @@ export default {
         out.replaceChildren(h('h2', {}, `${ok.length} ideas`, h('button', { class: 'btn sm', onclick: () => { seed++; paint(); } }, 'Shuffle')), list);
         list.replaceChildren(...ok.slice(0, max).map(x => h('div', { class: 'va-idea' }, h('div', {}, h('h3', {}, x.t), h('p', {}, x.s), h('p', { class: 'muted small' }, `${x.p === 'i' ? 'Indoor' : 'Outdoor'}, ${COST[x.c].toLowerCase()}`)), h('div', { class: 'row' }, h('button', { class: 'btn sm pri', onclick: () => planIt(x) }, 'Plan it'), h('button', { class: 'btn sm', onclick: once(() => { const t = 'Friends day: ' + x.t; if (J.get('todos', []).some(y => y && y.t === t && !y.done)) return J.toast('That is already on your list'); J.addTodo(t); J.toast('Added to your list'); }) }, 'Add to my list')))), ok.length > max ? h('button', { class: 'btn full', onclick: () => { max = 30; paint(); } }, 'Show all of them') : ''); };
       paint();
-      return [h('section', { class: 'card' }, chips('Where', [['', 'Anywhere'], ['i', 'Indoor'], ['o', 'Outdoor']], fil.p, k => { fil.p = k; stay(); }), chips('Cost', [['x', 'Any'], ['0', 'Free'], ['1', '$20 or less'], ['2', 'A treat']], fil.c, k => { fil.c = k; stay(); })), out];
+      return [h('section', { class: 'card' }, h('h2', {}, 'What kind of day?'), chips('Where', [['', 'Anywhere'], ['i', 'Indoor'], ['o', 'Outdoor']], fil.p, k => { fil.p = k; stay(); }), chips('Cost', [['x', 'Any'], ['0', 'Free'], ['1', '$20 or less'], ['2', 'A treat']], fil.c, k => { fil.c = k; stay(); })), out];
     }
     show();
   },

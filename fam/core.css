@@ -95,3 +95,9 @@ main,dialog,.gift{overflow-wrap:anywhere}h1,h2,h3{min-width:0}
 #toast.act{pointer-events:auto;display:flex;align-items:center;gap:14px;padding:6px 8px 6px 20px}#toast button{font:700 16px Body,Arabic;min-height:44px;padding:0 16px;border:0;border-radius:18px;background:rgba(255,255,255,.18);color:#fff;cursor:pointer}
 @media(min-width:820px){.week{grid-auto-columns:minmax(0,1fr)}}
 .card>h2>.btn,.va-count b{flex:none}.btn{overflow-wrap:normal}
+
+.topbar{position:fixed;z-index:14;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) max(12px,calc((100vw - 1080px)/2 + 16px)) 6px;background:color-mix(in srgb,var(--solid) 82%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+.topbar b{font:700 17px/1.2 Display,Arabic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.topbar .btn{flex:none;min-height:44px}.topbar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.hasbar main{padding-top:calc(76px + env(safe-area-inset-top))}
+.i{flex:none;position:relative;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--mut);background:none;color:var(--mut);font:700 14px/1 Body;padding:0;cursor:pointer;margin-inline-end:auto}.i::before{content:"";position:absolute;inset:-11px}
+@media(min-width:820px){.topbar{padding-left:112px}}

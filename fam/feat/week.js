@@ -24,8 +24,19 @@ IMPORTANT, for my page: when we're done, end with one code block I can copy, con
 {"week":{"dinners":{"Mon":"Tacos","Tue":"..."},"shop":["2 pounds ground beef","Milk"],"errands":[{"t":"Pick up dry cleaning","who":"Name","d":"YYYY-MM-DD"}]}}
 Today is {{DAY}}. Put in all seven dinners, the whole shopping list and every errand. Skip errands and shopping I already listed above. Use "" for who or d when it's open.
 Then tell me: "Copy that box, go back to your page, and tap Paste from Claude."`;
+const quiet = (J, f) => (J.quiet || (g => g()))(f); // saves that happen by themselves don't count for the Undo button
+const INFO = {
+  'Tonight’s dinner': 'What you are having tonight. Tap the button to pick something or change it.',
+  'Get it out of your head': 'Claude asks you a few questions and plans the whole week for you. Tap Plan our week for me to start.',
+  'Dinners': 'One dinner for each of the next 7 days. Tap Pick next to a day to choose a recipe or type your own.',
+  'Errands': 'Things that need doing and who is doing them. Tap Add for a new one, then tap the circle when it is done.',
+  'Shopping list': 'What to buy at the store. Type something and tap Add, then tap the circle when it is in the cart.',
+  'Send it': 'Puts your week into a text you can send to the family. Tap Copy the week, then paste it into a message.'
+};
 export default {
   title: 'The week', short: 'Week', icon: 'food',
+  about: 'Dinners, shopping and errands for the week in one place. Pick tonight’s dinner first, then add what you need to buy.',
+  info: INFO,
   facts(J) { const d = J.get('dinners', {})[J.today()], e = J.get('errands', []).filter(x => !x.done && (!x.d || x.d <= J.today())); return [d && 'Dinner tonight: ' + d.t, e.length && 'Errands: ' + e.map(x => x.t + (x.who ? ` (${x.who})` : '')).join(', ')].filter(Boolean); },
   week(day, J) { const d = J.get('dinners', {})[day]; return [d && 'Dinner: ' + d.t, ...J.get('errands', []).filter(x => !x.done && x.d === day).map(x => x.t + (x.who ? ` (${x.who})` : ''))].filter(Boolean); },
   paste(json, J) { // the {"week": ...} code from "Plan our week for me"
@@ -44,7 +55,7 @@ export default {
   mount(el, J) {
     const { h } = J, days = next7(J);
     let recipes = []; const get = k => J.get(k, k === 'dinners' ? {} : []);
-    const old = J.get('dinners', {}), keep = Object.fromEntries(Object.entries(old).filter(([k]) => k >= days[0].k)); if (Object.keys(keep).length !== Object.keys(old).length) J.set('dinners', keep);
+    const old = J.get('dinners', {}), keep = Object.fromEntries(Object.entries(old).filter(([k]) => k >= days[0].k)); if (Object.keys(keep).length !== Object.keys(old).length) quiet(J, () => J.set('dinners', keep));
     const dBox = h('section', { class: 'card' }), sBox = h('section', { class: 'card' }), eBox = h('section', { class: 'card' });
     const buy = (l, count) => { const n = shopAdd(J, l, count); drawS(); return n; };
     const setDinner = (k, v) => { const d = { ...get('dinners') }; if (v) d[k] = v; else delete d[k]; J.set('dinners', d); drawD(); };

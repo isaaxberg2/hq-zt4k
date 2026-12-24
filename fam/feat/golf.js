@@ -158,12 +158,28 @@ const NAMES = [['address', 'Start'], ['top', 'Top'], ['impact', 'Impact'], ['fin
 const BONES = [[11, 12], [23, 24], [11, 23], [12, 24], [11, 13], [13, 15], [12, 14], [14, 16], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32]];
 const pct = n => Math.round(Math.abs(n) * 100) + '%', r1 = n => (Math.round(n * 10) / 10).toFixed(1), deg = n => Math.round(Math.abs(n)) + '°';
 const FILM = 'film from the side at hip height, whole body in frame, good light';
+const quiet = (J, f) => (J.quiet || (g => g()))(f); // saves that happen by themselves don't count for the Undo button
+const INFO = {
+  'Check a swing': 'Checks a video of your golf swing and tells you what to work on. Pick where the camera is, then tap Choose or record a video.',
+  'Find the swing': 'Your video is longer than one swing. Slide the bar to just before you start, then tap Analyze this swing.',
+  'Ready to check': 'Your video is ready. Tap Analyze this swing and wait a minute.',
+  'About this video': 'Tell it how the video was filmed, so the numbers come out right. You can also pick a different video here.',
+  'Checking your swing': 'It is looking at your video now. Keep this page open until the bar is full, or tap Stop.',
+  'About the tracking': 'A note about what it could and could not see in your video. You can still mark the swing by hand below.',
+  'Your swing': 'Watch your swing slowly with the lines drawn on it. Tap Play, or tap Start, Top, Impact or Finish to jump to that moment.',
+  'The numbers': 'Your swing in numbers, like tempo and how much your head moved. Tap Ask Claude about this swing for a plan to practice.',
+  'Your last swings': 'Your last 10 swings, so you can see if you are getting better. Tap the × to take one off the list.',
+  'Swing check': 'Your latest swing and what to work on. Tap the button to check a new one.'
+};
+let tipNow = ''; // the headline of the advice on screen
 let cur = null; // the open swing survives a switch to another tab
 
 function build(J) {
   const { h, toast } = J, css = document.getElementById('gf-css') || document.head.appendChild(h('style', { id: 'gf-css' }, CSS));
   const opt = { view: 'face', hand: 'right', slowmo: false, ...J.get('golfopt', {}) };
   let v, url = null, stage, cv, cx, raw = [], fr = [], marks = {}, sel = 'address', phase = 'pick', win = [0, 0], run = 0, res = null, tip = null, note = '', conf = 0, lines = [], drawing = null, drawOn = false, rate = .25, id = null, playing = false, wanted = null, seeking = false, lastT = 0;
+  const made = new Map(), dropped = new Set(); // swings checked and deleted since the page opened
+  const keepSwings = l => quiet(J, () => J.set('swings', l.sort((a, b) => b.id - a.id).slice(0, 10)));
   let hold = 0; // stops a double tap on × from deleting two swings
   const show = { body: true, spine: true, head: true, path: true };
   const root = h('div', { class: 'stack gf' }), main = h('div', { class: 'stack' }), hist = h('div'); root.append(main, hist);
@@ -210,7 +226,7 @@ function build(J) {
   const scrub = () => { ui.range = h('input', { class: 'gf-r', type: 'range', min: win[0], max: win[1], step: .005, 'aria-label': 'Move through the swing', oninput: e => { stop(); to(+e.target.value); } }); ui.range.value = lastT; ui.time = h('span', { class: 'muted small', style: 'flex:none;min-width:52px;text-align:end' }, ''); return h('div', { class: 'row', style: 'flex-wrap:nowrap' }, h('div', { class: 'grow' }, ui.range), ui.time); };
 
   /* steps */
-  const chips = (label, key, list) => h('div', { class: 'stack', style: 'gap:6px', role: 'group', 'aria-label': label }, h('h3', {}, label), h('div', { class: 'row' }, list.map(([val, l]) => h('button', { class: 'chip' + (opt[key] === val ? ' on' : ''), 'aria-pressed': String(opt[key] === val), onclick: () => { opt[key] = val; J.set('golfopt', opt); if (phase === 'trim') { setWin(win[0]); to(win[0]); } draw(); } }, l))));
+  const chips = (label, key, list) => h('div', { class: 'stack', style: 'gap:6px', role: 'group', 'aria-label': label }, h('h3', {}, label), h('div', { class: 'row' }, list.map(([val, l]) => h('button', { class: 'chip' + (opt[key] === val ? ' on' : ''), 'aria-pressed': String(opt[key] === val), onclick: () => { opt[key] = val; quiet(J, () => J.set('golfopt', opt)); if (phase === 'trim') { setWin(win[0]); to(win[0]); } draw(); } }, l))));
   const picker = (l, cls) => { const i = h('input', { type: 'file', accept: 'video/*', onchange: () => { const f = i.files[0]; i.value = ''; if (f) pick(f); } }); return h('label', { class: 'btn ' + cls }, l, i); };
   const setWin = a => { const d = v.duration; a = Math.max(0, Math.min(a, d - Math.min(d, cap()))); win = [a, Math.min(d, a + cap())]; };
   function clear() { run++; stop(); if (url) { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); url = null; } raw = []; fr = []; marks = {}; lines = []; res = tip = null; note = ''; conf = 0; id = null; sel = 'address'; drawOn = false; phase = 'pick'; ui.range = ui.play = null; }
@@ -223,7 +239,7 @@ function build(J) {
   async function analyze() {
     const me = ++run, live = () => { if (me !== run) throw new Error('stop'); }; stop(); phase = 'work'; const bar = h('i', { style: 'width:0%' }), txt = h('p', { role: 'status' }, 'Getting the body tracker ready…'), sub = h('p', { class: 'muted small' }, 'The first time downloads about 23 MB. After that it is saved on this phone.');
     const set = n => { bar.style.width = Math.round(n * 100) + '%'; };
-    main.replaceChildren(h('section', { class: 'card' }, stage, txt, h('div', { class: 'bar' }, bar), sub, h('button', { class: 'btn full', onclick: () => { run++; phase = 'trim'; draw(); to(win[0]); } }, 'Stop')));
+    main.replaceChildren(h('section', { class: 'card' }, h('h2', {}, 'Checking your swing'), stage, txt, h('div', { class: 'bar' }, bar), sub, h('button', { class: 'btn full', onclick: () => { run++; phase = 'trim'; draw(); to(win[0]); } }, 'Stop')));
     const fail = m => { note = m; raw = []; fr = []; marks = {}; phase = 'done'; draw(); to(win[0]); };
     let tk; try { tk = await loadTracker(J.base, n => set(n * .3)); live(); } catch (e) { if (me !== run) return; console.warn('tracker', e); return fail('The body tracker did not load. Check your connection and try again. Until then you can mark the swing yourself below.'); }
     txt.textContent = 'Finding you in the video…'; sub.textContent = 'Keep this page open. It usually takes under a minute.';
@@ -253,7 +269,7 @@ function build(J) {
     if (fr.length && conf >= .6) { res = measure(fr, marks, opt); tip = advice(res, opt); } else res = { tempo: t };
     id ||= Date.now(); const s = J.get('swings', []), x = { id, d: J.today(), view: opt.view, slow: opt.slowmo, r: +t.ratio.toFixed(2) }; if (!opt.slowmo) { x.b = +t.back.toFixed(2); x.dn = +t.down.toFixed(2); }
     if (res.headImpact) { x.head = Math.round(res.headMax * 100); x.sp = Math.round(res.spineChange); if (res.shTurn != null) x.sh = res.shTurn; x.w = tip.title; }
-    J.set('swings', [x, ...s.filter(y => y.id !== id)].sort((a, b) => b.id - a.id).slice(0, 10));
+    made.set(id, x); dropped.delete(id); keepSwings([x, ...s.filter(y => y.id !== id)]);
   }
 
   /* pages */
@@ -281,8 +297,9 @@ function build(J) {
       h('p', { class: 'muted small' }, 'Your video stays on this phone. Only the numbers are saved.')));
     else if (phase === 'trim') { const long = v.duration > cap() + .05, all = h('input', { class: 'gf-r', type: 'range', min: 0, max: Math.max(.01, v.duration - cap()), step: .05, 'aria-label': 'Where the swing begins', oninput: e => { stop(); setWin(+e.target.value); lab.textContent = where(); lastT = win[0]; if (ui.range) { ui.range.min = win[0]; ui.range.max = win[1]; } to(win[0]); } }), where = () => `Using ${r1(win[0])} to ${r1(win[1])} of ${r1(v.duration)} seconds`, lab = h('p', { class: 'muted small', role: 'status' }, where()); all.value = win[0]; ui.play = h('button', { class: 'btn', onclick: play }, 'Play'); rate = 1;
       main.replaceChildren(h('section', { class: 'card' }, h('h2', {}, long ? 'Find the swing' : 'Ready to check'), stage, long && h('p', {}, `Slide to just before you start. I look at the next ${cap()} seconds.`), long && all, long && lab, long && h('h3', {}, 'Check that the whole swing is in it'), scrub(), ui.play, h('button', { class: 'btn pri full', onclick: analyze }, 'Analyze this swing'), h('button', { class: 'btn full', onclick: () => { run++; stop(); raw = []; fr = []; marks = {}; note = ''; phase = 'done'; draw(); to(win[0]); } }, 'Skip tracking and mark it myself')),
-        h('section', { class: 'card' }, chips('Camera', 'view', [['face', 'Facing me'], ['line', 'Down the line']]), chips('I swing', 'hand', [['right', 'Right-handed'], ['left', 'Left-handed']]), chips('The video is', 'slowmo', [[false, 'Normal speed'], [true, 'Slow motion']]), picker('Pick a different video', 'full'))); sync(); paint(); }
+        h('section', { class: 'card' }, h('h2', {}, 'About this video'), chips('Camera', 'view', [['face', 'Facing me'], ['line', 'Down the line']]), chips('I swing', 'hand', [['right', 'Right-handed'], ['left', 'Left-handed']]), chips('The video is', 'slowmo', [[false, 'Normal speed'], [true, 'Slow motion']]), picker('Pick a different video', 'full'))); sync(); paint(); }
     else if (phase === 'done') {
+      tipNow = tip?.title || '';
       ui.play = h('button', { class: 'btn pri', onclick: play }, playing ? 'Pause' : 'Play'); if (![1, .25, .125].includes(rate) || !playing) rate = rate === 1 ? .25 : rate;
       const speeds = h('div', { class: 'row', role: 'group', 'aria-label': 'Speed' }, [[1, 'Full'], [.25, 'Slow'], [.125, 'Slower']].map(([r, l]) => h('button', { class: 'chip' + (rate === r ? ' on' : ''), 'aria-pressed': String(rate === r), onclick: e => { rate = r; v.playbackRate = r; for (const b of e.target.parentNode.children) { b.classList.toggle('on', b === e.target); b.setAttribute('aria-pressed', String(b === e.target)); } } }, l)));
       const tog = (k, l) => h('button', { class: 'chip' + (show[k] ? ' on' : ''), 'aria-pressed': String(show[k]), onclick: e => { show[k] = !show[k]; e.target.classList.toggle('on', show[k]); e.target.setAttribute('aria-pressed', String(show[k])); paint(); } }, l);
@@ -290,11 +307,11 @@ function build(J) {
       const nm = NAMES.find(x => x[0] === sel)[1], need = NAMES.slice(0, 3).filter(([k]) => marks[k] == null);
       const setMark = () => { stop(); const n = { ...marks, [sel]: lastT }, o = NAMES.map(x => n[x[0]]).filter(x => x != null); if (o.some((x, i) => i && x <= o[i - 1])) return toast('These have to go in order: start, top, impact, finish'); const first = marks[sel] == null; marks = n; if (first) { const nx = NAMES.find(([k]) => marks[k] == null); if (nx) sel = nx[0]; } compute(); keep(draw); history(); toast(`${nm} is set`); };
       const has = fr.length > 0, slowish = res && !opt.slowmo && res.tempo.down >= .5, warn = slowish ? 'That downswing is very long, so this looks like a slow-motion clip or a mark is off. If it is slow motion, switch it below.' : res?.viewOff ? `This looks like ${opt.view === 'face' ? 'a down-the-line' : 'a face-on'} video. If so, switch the camera view.` : res?.handOff ? 'Your hands go the other way. If you are ' + (opt.hand === 'right' ? 'left' : 'right') + '-handed, switch it below.' : '';
-      const flip = (k, val) => { opt[k] = val; J.set('golfopt', opt); compute(); keep(draw); history(); };
-      main.replaceChildren(...[note && h('section', { class: 'card', role: 'status' }, h('p', {}, note), !has && h('button', { class: 'btn', onclick: analyze }, 'Try tracking again')),
+      const flip = (k, val) => { opt[k] = val; quiet(J, () => J.set('golfopt', opt)); compute(); keep(draw); history(); };
+      main.replaceChildren(...[note && h('section', { class: 'card', role: 'status' }, h('h2', {}, 'About the tracking'), h('p', {}, note), !has && h('button', { class: 'btn', onclick: analyze }, 'Try tracking again')),
         tip && h('section', { class: 'card hero' }, h('p', {}, tip.k === 'good' ? 'Looking good' : tip.k === 'some' ? 'What I saw' : 'Work on this first'), h('h2', {}, tip.title), h('p', {}, tip.why)),
         tip && h('section', { class: 'card' }, h('h3', {}, CALM(tip.k) ? 'What to do next' : 'Drill'), h('p', {}, tip.drill)),
-        h('section', { class: 'card' }, stage, scrub(), h('div', { class: 'gf-ctl' }, h('button', { class: 'btn', 'aria-label': 'Back one frame', onclick: () => step(-1) }, 'Back'), ui.play, h('button', { class: 'btn', 'aria-label': 'Forward one frame', onclick: () => step(1) }, 'Next')), speeds,
+        h('section', { class: 'card' }, h('h2', {}, 'Your swing'), stage, scrub(), h('div', { class: 'gf-ctl' }, h('button', { class: 'btn', 'aria-label': 'Back one frame', onclick: () => step(-1) }, 'Back'), ui.play, h('button', { class: 'btn', 'aria-label': 'Forward one frame', onclick: () => step(1) }, 'Next')), speeds,
           h('div', { class: 'gf-m', role: 'group', 'aria-label': 'Key moments' }, NAMES.map(([k, l]) => h('button', { class: 'chip' + (sel === k ? ' on' : ''), 'aria-pressed': String(sel === k), onclick: () => { stop(); sel = k; if (marks[k] != null) to(marks[k]); keep(draw); } }, l, h('span', {}, marks[k] != null ? (marks[k] - win[0]).toFixed(2) + ' s' : 'Not set')))),
           h('button', { class: 'btn full', onclick: setMark }, `Set ${nm.toLowerCase()} to this frame`),
           need.length ? h('p', { class: 'muted small' }, `Move to the right frame, then set it. Still needed for tempo: ${need.map(x => x[1].toLowerCase()).join(', ')}. Start is the last still frame before you take it back.`) : has && h('p', { class: 'muted small' }, 'I picked these frames from your hands. If one is off, tap it, step to the right frame and set it.'),
@@ -309,13 +326,15 @@ function build(J) {
     const s = J.get('swings', []); if (!s.length) return hist.replaceChildren(h('section', { class: 'card' }, h('h2', {}, 'Your last swings'), h('p', { class: 'muted' }, 'Check a swing and its numbers show up here, so you can see if you’re getting better.')));
     const a = s.slice(0, 3), b = s.slice(3), avg = l => l.reduce((x, y) => x + y.r, 0) / l.length;
     hist.replaceChildren(h('section', { class: 'card' }, h('h2', {}, 'Your last swings'), b.length > 1 && h('p', {}, `Tempo in your last 3 averages ${r1(avg(a))} to 1. Before that it was ${r1(avg(b))} to 1.`),
-      h('ul', { class: 'list' }, s.map(x => h('li', { class: 'item' }, h('span', { class: 'grow' }, h('b', {}, `${r1(x.r)} : 1 tempo`), h('small', {}, [J.nice(x.d), x.view === 'face' ? 'facing you' : 'down the line', x.head != null ? `head ${x.head}%` : 'marked by hand', x.sp != null && x.view === 'line' && `spine ${x.sp > 0 ? '+' : ''}${x.sp}°`, x.sh != null && `turn ${x.sh}°`].filter(Boolean).join(', '))), h('button', { class: 'x', 'aria-label': `Delete the swing from ${J.nice(x.d)}`, onclick: () => { if (Date.now() < hold) return; hold = Date.now() + 450; J.set('swings', J.get('swings', []).filter(y => y.id !== x.id)); history(); } }, '×')))), s.length > 1 && h('p', { class: 'muted small' }, 'Compare swings filmed from the same spot. Keeps the last 10.')));
+      h('ul', { class: 'list' }, s.map(x => h('li', { class: 'item' }, h('span', { class: 'grow' }, h('b', {}, `${r1(x.r)} : 1 tempo`), h('small', {}, [J.nice(x.d), x.view === 'face' ? 'facing you' : 'down the line', x.head != null ? `head ${x.head}%` : 'marked by hand', x.sp != null && x.view === 'line' && `spine ${x.sp > 0 ? '+' : ''}${x.sp}°`, x.sh != null && `turn ${x.sh}°`].filter(Boolean).join(', '))), h('button', { class: 'x', 'aria-label': `Delete the swing from ${J.nice(x.d)}`, onclick: () => { if (Date.now() < hold) return; hold = Date.now() + 450; dropped.add(x.id); J.set('swings', J.get('swings', []).filter(y => y.id !== x.id)); history(); } }, '×')))), s.length > 1 && h('p', { class: 'muted small' }, 'Compare swings filmed from the same spot. Keeps the last 10.')));
   }
-  draw(); return { root, back() { if (phase === 'done' || phase === 'trim') { paint(); to(lastT); } history(); } };
+  draw(); return { root, back() { const s = J.get('swings', []), lost = [...made.values()].filter(x => !dropped.has(x.id) && !s.some(y => y.id === x.id)); if (lost.length) keepSwings([...s, ...lost]); /* undoing an older delete must not lose newer swings */ if (phase === 'done' || phase === 'trim') { paint(); to(lastT); } history(); } };
 }
 
 export default {
   title: 'Swing check', short: 'Swing', icon: 'ball',
+  about: 'Film your golf swing and it shows you your tempo and one thing to work on. Tap Choose or record a video to start.',
+  info: t => INFO[t] || (t && t === tipNow ? 'The one thing that matters most in this swing. Read why, then try the drill under it.' : undefined),
   mount(el, J) { if (cur) { el.append(cur.root); cur.back(); } else { cur = build(J); el.append(cur.root); } },
   home(el, J) {
     const s = J.get('swings', [])[0], { h } = J;

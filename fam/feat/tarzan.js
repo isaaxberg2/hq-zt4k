@@ -323,7 +323,8 @@ const addCss = () => { if (!document.getElementById('tz-css')) { const s = docum
 const speaker = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z${p}"/></svg>`;
 const IC = { pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>', on: speaker('M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11'), off: speaker('M17 9.5l5 5M22 9.5l-5 5'), bone: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#ffdf9e"><path d="M7.5 13.5l6-6 3 3-6 6z"/><circle cx="14.500" cy="6.500" r="3"/><circle cx="17.500" cy="9.500" r="3"/><circle cx="6.500" cy="14.500" r="3"/><circle cx="9.500" cy="17.500" r="3"/></g></svg>', ball: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#d6ee3f"/><path d="M6 5.500c3.500 3 3.500 10 0 13M18 5.500c-3.500 3-3.500 10 0 13" stroke="#fff" stroke-width="2" fill="none"/></svg>' };
 const load = J => { const s = J.get('tarzan', {}); return { best: s.best || {}, wear: s.wear || [], snd: !!s.snd }; };
-const save = (J, o) => J.set('tarzan', { ...load(J), ...o });
+const quiet = (J, f) => (J.quiet || (g => g()))(f); // saves that happen by themselves don't count for the Undo button
+const save = (J, o) => quiet(J, () => J.set('tarzan', { ...load(J), ...o })); // stars, outfits and sound share one save, so none of it is undone
 const total = s => Object.values(s.best).reduce((a, b) => a + b.stars, 0);
 const starRow = (J, n, cls = 'tz-st') => J.h('span', { class: cls, role: 'img', 'aria-label': `${n} of 3 stars` }, [1, 2, 3].map(i => i <= n ? J.h('i', {}, '★') : '☆'));
 const portrait = (cv, wear) => { const k = Math.min(2, devicePixelRatio || 1); cv.width = 132 * k; cv.height = 120 * k; const c = cv.getContext('2d'); c.scale(k, k); c.translate(68, 106); c.scale(1.56, 1.56); E(c, 0, 1, 27, 3.5, 'rgba(0,0,0,.18)'); drawDog(c, { wear, still: true, happy: true, t: .1 }); };
@@ -421,7 +422,7 @@ function gamePage(el, J) {
   const dog = h('canvas', { class: 'tz-dog', role: 'img', 'aria-label': 'Tarzan, a small tan dog' }), wear = h('div', { class: 'row' });
   const dress = () => { portrait(dog, st.wear); wear.replaceChildren(...WEAR.map(([k, t, need]) => { const open = !!st.best[need - 1], on = st.wear.includes(k); return h('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(on), disabled: !open, style: 'min-height:44px' + (open ? '' : ';color:var(--mut);cursor:default'), onclick: () => { st.wear = on ? st.wear.filter(x => x !== k) : [...st.wear.filter(x => !(k === 'scarf' && x === 'bandana') && !(k === 'bandana' && x === 'scarf')), k]; save(J, { wear: st.wear }); dress(); } }, open ? t : `${t}: finish level ${need}`); })); };
   const card = i => { const L = LEVELS[i], b = st.best[i], open = i === 0 || !!st.best[i - 1], cv = h('canvas', { 'aria-hidden': 'true' }); setTimeout(() => thumb(cv, i), 30 * i); return h('button', { class: 'tz-l', disabled: !open, onclick: () => go(i) }, cv, h('b', {}, `${i + 1}. ${L.name}`), h('small', {}, !open ? `Finish level ${i} to open` : b ? `Best ${b.score}` : L.sub), open && starRow(J, b?.stars || 0)); };
-  el.append(h('section', { class: 'card' }, h('div', { class: 'tz-top' }, dog, h('div', { class: 'stack', style: 'gap:8px' }, h('h2', {}, n ? `${n} of ${LEVELS.length * 3} stars` : 'Tarzan is ready to run'), h('p', { class: 'muted' }, next < 0 ? 'Every level is done. Go back for the stars you missed.' : n ? `Next up: ${LEVELS[next].name}` : 'Run, jump and grab every treat.'), h('div', {}, h('button', { class: 'btn pri', onclick: () => go(next < 0 ? 0 : next) }, n ? 'Keep playing' : 'Play'))))),
+  el.append(h('section', { class: 'card' }, h('h2', {}, n ? `${n} of ${LEVELS.length * 3} stars` : 'Tarzan is ready to run'), h('div', { class: 'tz-top' }, dog, h('div', { class: 'stack', style: 'gap:8px' }, h('p', { class: 'muted' }, next < 0 ? 'Every level is done. Go back for the stars you missed.' : n ? `Next up: ${LEVELS[next].name}` : 'Run, jump and grab every treat.'), h('div', {}, h('button', { class: 'btn pri', onclick: () => go(next < 0 ? 0 : next) }, n ? 'Keep playing' : 'Play'))))),
     h('section', { class: 'card' }, h('h2', {}, 'California'), h('div', { class: 'tz-lv' }, [0, 1, 2, 3].map(card)), h('h2', {}, 'Bonus: Tarzan visits Ohio'), h('div', { class: 'tz-lv' }, [4, 5].map(card))),
     h('section', { class: 'card' }, h('h2', {}, 'Tarzan’s closet'), h('p', { class: 'muted' }, 'Finish levels to open these. Tap one to put it on or take it off.'), wear),
     h('section', { class: 'card' }, h('h2', {}, 'How to play'), h('p', {}, 'Tarzan runs by himself. Tap to jump, tap again in the air for a second jump, and hold for a higher one. On a computer, use the space bar or the up arrow.'), h('p', { class: 'muted' }, 'A flag in the middle saves your place. Sound is off until you tap the speaker in the game.')));
@@ -457,14 +458,14 @@ async function getTides(J, day0) {
   const old = J.get('tz-tides'); if (old?.day === day0 && old.p?.length) return old.p;
   const b = text(mins(day0 + ' 00:00') - 1440).slice(0, 10).replace(/-/g, ''), u = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&station=${STN}&begin_date=${b}&range=120&interval=hilo&datum=MLLW&units=english&time_zone=lst_ldt&format=json`;
   const ac = new AbortController(), to = setTimeout(() => ac.abort(), 12000);
-  try { const r = await fetch(u, { signal: ac.signal, referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('status ' + r.status); const p = ((await r.json()).predictions || []).filter(x => isFinite(mins(x.t)) && isFinite(parseFloat(x.v)) && /^[HL]$/.test(x.type)).map(x => ({ t: x.t, v: +x.v, type: x.type })); if (p.length < 4) throw new Error('no predictions'); J.set('tz-tides', { day: day0, p }); return p; }
+  try { const r = await fetch(u, { signal: ac.signal, referrerPolicy: 'no-referrer' }); if (!r.ok) throw new Error('status ' + r.status); const p = ((await r.json()).predictions || []).filter(x => isFinite(mins(x.t)) && isFinite(parseFloat(x.v)) && /^[HL]$/.test(x.type)).map(x => ({ t: x.t, v: +x.v, type: x.type })); if (p.length < 4) throw new Error('no predictions'); quiet(J, () => J.set('tz-tides', { day: day0, p })); return p; }
   catch (e) { if (old?.p?.length && mins(old.p[old.p.length - 1].t) > wall(new Date()) + 2880) return old.p; throw e; } finally { clearTimeout(to); }
 }
 const visitLine = (J, d) => { const n = Math.round((Date.parse(d) - Date.parse(J.today())) / 864e5); return n > 0 ? [String(n), n === 1 ? 'day until Isaac visits' : 'days until Isaac visits'] : n === 0 ? ['Today', 'Isaac is here'] : null; };
 function visitCard(J) {
   const { h } = J, box = h('section', { class: 'card' }), draw = edit => {
     const d = J.get('tz-visit', ''), l = d && visitLine(J, d);
-    if (l && !edit) return box.replaceChildren(h('div', { class: 'row between' }, h('div', {}, h('div', { class: 'tz-num' }, l[0]), h('p', {}, l[1]), h('p', { class: 'muted small' }, new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }))), h('button', { class: 'btn', onclick: () => draw(true) }, 'Change')));
+    if (l && !edit) return box.replaceChildren(h('h2', {}, 'Isaac’s visit'), h('div', { class: 'row between' }, h('div', {}, h('div', { class: 'tz-num' }, l[0]), h('p', {}, l[1]), h('p', { class: 'muted small' }, new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }))), h('button', { class: 'btn', onclick: () => draw(true) }, 'Change')));
     const i = h('input', { class: 'inp', type: 'date', min: J.today(), value: l ? d : '' });
     box.replaceChildren(h('h2', {}, 'Days until Isaac visits'), h('p', { class: 'muted' }, d && !l ? 'That date has passed. When is the next visit?' : 'Pick the day he gets there and the countdown starts.'), h('label', { class: 'f' }, 'Visit date', i), h('div', { class: 'row' }, h('button', { class: 'btn pri', onclick: () => { if (!i.value) { J.toast('Pick a date first'); return i.focus(); } if (i.value < J.today()) return J.toast('Pick today or a later day'); J.set('tz-visit', i.value); draw(); } }, l ? 'Save' : 'Start the countdown'), l && h('button', { class: 'btn', onclick: () => { J.set('tz-visit', ''); draw(); } }, 'Clear it') || ''));
   }; draw(); return box;
@@ -488,14 +489,30 @@ function beachPage(el, J) {
   show();
 }
 
+const INFO = {
+  'Tarzan is ready to run': 'A game where Tarzan runs and you tell him when to jump. Tap Play to start.',
+  'Tarzan is ready': 'Tarzan’s own game and a page about the beach. Tap Play for the game, or Beach and tides for the water and dog spots.',
+  'California': 'The first four levels of the game. Finish one and the next one opens.',
+  'Bonus: Tarzan visits Ohio': 'Two extra levels. They open when you finish the California ones.',
+  'Tarzan’s closet': 'Things for Tarzan to wear. Finish levels to win them, then tap one to put it on him.',
+  'How to play': 'The rules of the game in a few lines. Tap the screen to jump, and that is most of it.',
+  'The tides did not load': 'The page could not get the tide times. Check your internet, then tap Try again.',
+  'Next tides': 'When the water is low and high over the next two days. Low tide leaves the most sand to walk on.',
+  'Sun and weather in Carlsbad': 'Sunrise, sunset and the weather for today and tomorrow. It updates by itself.',
+  'Isaac’s visit': 'Counts the days until Isaac comes to see you. Tap Change if the date moves.',
+  'Days until Isaac visits': 'Counts the days until Isaac comes to see you. Pick the date, then tap Start the countdown.',
+  'Good spots for Tarzan': 'Beaches, trails and parks near you that allow dogs. Tap Check rules before you go to see the official page.'
+};
 export default {
   title: 'Tarzan’s Adventure', short: 'Tarzan', icon: 'heart',
+  about: 'Tarzan has his own game here, and a beach page with tides and places that allow dogs. Tap Play to start the game.',
+  info: t => INFO[t] || (/^\d+ of \d+ stars/.test(t) ? 'The stars you have won in the game so far. Tap Keep playing for the next level.' : /^[A-Z][a-z]*day, .+[AP]M to |^Tomorrow, .+[AP]M to /.test(t) ? 'The best time for a beach walk, when the water is low and it is light out. There is nothing to tap here.' : undefined),
   mount(el, J) {
-    addCss(); const { h } = J, box = h('div', { class: 'stack' }), chips = h('div', { class: 'row' }), pick = k => { J.set('tz-tab', k); chips.replaceChildren(...[['game', 'Game'], ['beach', 'Beach']].map(([v, l]) => h('button', { class: 'chip' + (v === k ? ' on' : ''), style: 'min-height:44px', 'aria-pressed': String(v === k), onclick: () => pick(v) }, l))); box.replaceChildren(); (k === 'beach' ? beachPage : gamePage)(box, J); };
+    addCss(); const { h } = J, box = h('div', { class: 'stack' }), chips = h('div', { class: 'row' }), pick = k => { quiet(J, () => J.set('tz-tab', k)); chips.replaceChildren(...[['game', 'Game'], ['beach', 'Beach']].map(([v, l]) => h('button', { class: 'chip' + (v === k ? ' on' : ''), style: 'min-height:44px', 'aria-pressed': String(v === k), onclick: () => pick(v) }, l))); box.replaceChildren(); (k === 'beach' ? beachPage : gamePage)(box, J); };
     el.append(chips, box); pick(J.get('tz-tab', 'game'));
   },
   home(el, J) {
-    addCss(); const { h } = J, st = load(J), n = total(st), v = J.get('tz-visit', ''), l = v && visitLine(J, v), dog = h('canvas', { class: 'tz-dog', role: 'img', 'aria-label': 'Tarzan, a small tan dog' }), go = k => () => { J.set('tz-tab', k); J.go('star'); };
-    el.append(h('section', { class: 'card' }, h('div', { class: 'tz-top' }, dog, h('div', { class: 'stack', style: 'gap:6px' }, h('h2', {}, 'Tarzan is ready'), h('p', { class: 'muted' }, n ? `${n} of ${LEVELS.length * 3} stars so far` : 'He has his own game now.'), l && h('p', {}, h('b', {}, l[0]), ' ' + l[1]))), h('div', { class: 'row' }, h('button', { class: 'btn pri grow', onclick: go('game') }, 'Play'), h('button', { class: 'btn grow', onclick: go('beach') }, 'Beach and tides')))); portrait(dog, st.wear);
+    addCss(); const { h } = J, st = load(J), n = total(st), v = J.get('tz-visit', ''), l = v && visitLine(J, v), dog = h('canvas', { class: 'tz-dog', role: 'img', 'aria-label': 'Tarzan, a small tan dog' }), go = k => () => { quiet(J, () => J.set('tz-tab', k)); J.go('star'); };
+    el.append(h('section', { class: 'card' }, h('h2', {}, 'Tarzan is ready'), h('div', { class: 'tz-top' }, dog, h('div', { class: 'stack', style: 'gap:6px' }, h('p', { class: 'muted' }, n ? `${n} of ${LEVELS.length * 3} stars so far` : 'He has his own game now.'), l && h('p', {}, h('b', {}, l[0]), ' ' + l[1]))), h('div', { class: 'row' }, h('button', { class: 'btn pri grow', onclick: go('game') }, 'Play'), h('button', { class: 'btn grow', onclick: go('beach') }, 'Beach and tides')))); portrait(dog, st.wear);
   }
 };

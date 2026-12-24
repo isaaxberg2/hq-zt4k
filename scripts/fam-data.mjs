@@ -6,7 +6,7 @@ const out = { updated: new Date().toISOString(), weather: { ...old.weather }, ga
 const WMO = c => c === 0 ? 'Sunny' : c <= 2 ? 'Partly cloudy' : c === 3 ? 'Cloudy' : c <= 48 ? 'Fog' : c <= 57 ? 'Drizzle' : c <= 67 ? 'Rain' : c <= 77 ? 'Snow' : c <= 82 ? 'Showers' : c <= 86 ? 'Snow showers' : 'Storms';
 // The daily code is the worst hour of the day, so calm it down when the chance is tiny or it is too warm for snow.
 const sky = (c, p, hi) => c >= 51 && p < 20 ? 'Cloudy' : /Snow/.test(WMO(c)) && hi > 45 ? 'Rain or snow' : WMO(c);
-const CITY = { columbus: [39.96, -83.0, 'America/New_York'], minster: [40.39, -84.38, 'America/New_York'], carlsbad: [33.16, -117.35, 'America/Los_Angeles'] };
+const CITY = { columbus: [39.96, -83.0, 'America/New_York'], minster: [40.39, -84.38, 'America/New_York'], amherst: [41.4, -82.23, 'America/New_York'], carlsbad: [33.16, -117.35, 'America/Los_Angeles'] };
 for (const [k, [la, lo, tz]] of Object.entries(CITY)) try {
   const { daily: d } = await J(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&temperature_unit=fahrenheit&timezone=${encodeURIComponent(tz)}&forecast_days=8`);
   out.weather[k] = { days: d.time.map((t, i) => ({ k: t, txt: sky(d.weather_code[i], d.precipitation_probability_max[i] ?? 100, d.temperature_2m_max[i]), hi: Math.round(d.temperature_2m_max[i]), lo: Math.round(d.temperature_2m_min[i]), rain: d.precipitation_probability_max[i], up: d.sunrise[i].slice(11), down: d.sunset[i].slice(11) })) };

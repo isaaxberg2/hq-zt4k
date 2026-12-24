@@ -373,8 +373,23 @@ function reelCard() {
   box.append(h('h2', {}, can ? 'Make a video' : 'Make a collage'), form, stage); paint(); if (S.video) done(); return box;
 }
 
+const INFO = {
+  'Photo recap': 'Turns photos from your phone into story cards and a short video. Tap the button to start.',
+  'Pick your photos': 'The first step. Tap Pick photos and choose the ones you want from your phone.',
+  'Opening your photos': 'It is getting your photos ready. Wait for the bar to fill up, or tap Cancel to stop.',
+  'Finding your people': 'It is looking for faces in your photos, only on this phone. Keep the page open, or tap Stop here.',
+  'No faces found': 'It could not see any faces in these photos. Tap See my recap to go on without them.',
+  'Who is who?': 'The people in your photos. Tap your own face first, then tap others to give them a name.',
+  'Hidden': 'People you left out. Tap a face to bring them back.',
+  'Putting it together': 'Your cards are being made. This only takes a few seconds.',
+  'Your recap': 'Your story cards are ready. Swipe sideways to see them all, and tap the button under a card to save it.',
+  'Make a video': 'Makes a short video from your photos. Pick a style and music, then tap Make my video.',
+  'Make a collage': 'Puts your photos together in one picture. Tap Make a collage to save.'
+};
 export default {
   title: 'Photo recap', short: 'Recap', icon: 'heart',
+  about: 'Turns your photos into story cards and a short video to share. Tap Pick photos to start. Nothing leaves your phone.',
+  info: t => INFO[t] || (/^\d+ photos? ready/.test(t) ? 'Your photos are in. Tap Find my people to see who shows up most, or Skip faces to go straight to the cards.' : undefined),
   mount(el, j) { J = j; h = j.h; hush(); root = h('div', { class: 'stack' }); root.addEventListener('click', e => { if (Date.now() - shown < 450) { e.stopPropagation(); e.preventDefault(); } }, true); el.append(h('style', {}, css), root); view(); },
   home(el, j) { const n = S.photos.length; el.append(j.h('section', { class: 'card' }, j.h('h2', {}, 'Photo recap'), j.h('p', { class: 'muted' }, n ? `${plural(n, 'photo')} still open. Pick up where you left off.` : 'Turn your camera roll into story cards and a video of you and your favorite people.'), j.h('button', { class: 'btn', onclick: () => j.go('star') }, n ? 'Keep going' : 'Make my recap'))); }
 };

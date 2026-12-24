@@ -47,6 +47,7 @@ const BADGES = [
   ['First quest', 'Finish 1 quest', s => [s.n, 1]], ['Full set', 'Finish all 3 in one day', s => [s.full, 1]], ['Iron habit', '10 gym quests', s => [s.by.gym || 0, 10]], ['Stylist', '10 style quests', s => [s.by.style || 0, 10]], ['Treasure hunter', '8 thrift quests', s => [s.by.thrift || 0, 8]], ['Steady hand', '8 makeup quests', s => [s.by.makeup || 0, 8]],
   ['Bold move', '8 confidence quests', s => [s.by.bold || 0, 8]], ['Hire me', '8 job hunt quests', s => [s.by.job || 0, 8]], ['All-rounder', 'One from every category', s => [Object.keys(CATS).filter(c => s.by[c]).length, 6]], ['Two weeks in', 'Play on 14 days', s => [s.days, 14]], ['Fifty club', 'Finish 50 quests', s => [s.n, 50]], ['Hundred club', 'Finish 100 quests', s => [s.n, 100]]
 ];
+const quiet = (J, f) => (J.quiet || (g => g()))(f); // saves that happen by themselves don't count for the Undo button
 const got = s => BADGES.filter(b => { const [a, g] = b[2](s); return a >= g; });
 const levelOf = xp => { let i = 0; while (LEVELS[i + 1] && xp >= LEVELS[i + 1][0]) i++; return i; };
 const unlocked = s => Math.min(HYPE.length, 1 + Math.floor(s.n / 2)); // a new message every 2 quests
@@ -57,7 +58,7 @@ function load(J) {
   if (s.day !== J.today()) {
     const side = Object.keys(CATS).slice(1), n = J.dayNo(), at = i => side[(n * 2 + i) % 5]; // gym two days out of three, the rest take turns
     const cats = n % 3 ? ['gym', at(0), at(1)] : [at(0), at(1), at(2)];
-    s.day = J.today(); s.fin = []; s.rr = 0; s.q = cats.map(c => pick(s, c)); s.recent = [...s.recent, ...s.q].slice(-24); J.set('glow', s);
+    s.day = J.today(); s.fin = []; s.rr = 0; s.q = cats.map(c => pick(s, c)); s.recent = [...s.recent, ...s.q].slice(-24); quiet(J, () => J.set('glow', s));
   }
   s.q = s.q.filter(id => ALL[id]); return s;
 }
@@ -85,8 +86,17 @@ const CSS = `
 .gl-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:14px;line-height:1.3}.gl-stats b{display:block;font:700 26px/1.1 Display}
 .gl-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.gl-b>div{border:1px dashed var(--line);border-radius:18px;padding:12px;font-size:14px;line-height:1.35}.gl-b .got{background:var(--card2);border:2px solid var(--acc)}.gl-b b{display:block;font-size:15px}.gl-b .bar{height:7px;margin-top:9px}
 .gl-say{font:600 1.22em/1.4 Display;text-wrap:balance}`;
+const INFO = {
+  'Today’s quests': 'Three small things to do today, new every morning. Tap the circle when you finish one, or tap Swap this one if it does not fit your day.',
+  'A message for you': 'A little boost to read. Finish more quests to unlock more of them, and tap Another one to see the next.',
+  'Need backup?': 'Bigger help from Claude, for finding a job or picking an outfit. Tap one and it opens Claude with the words ready.',
+  'Badges': 'Small awards you earn by doing quests. The bar shows how close you are to each one.',
+  'All three quests done': 'You finished everything for today. New quests show up tomorrow morning.'
+};
 export default {
   title: 'Glow quests', short: 'Quests', icon: 'star',
+  about: 'Three small quests a day that earn points and badges. Tap the circle next to a quest when you have done it.',
+  info: t => INFO[t.replace(/\d.*$/, '').trim()] || (/^\d+ quests? left/.test(t) ? 'How many of today’s small quests you still have to do. Tap See my quests to open them.' : LEVELS.some(l => t === l[1]) ? 'This is your level. Every quest you finish adds points, and the bar shows how close the next level is.' : undefined),
   mount(el, J) {
     const { h } = J; if (!document.getElementById('gl-css')) document.head.append(h('style', { id: 'gl-css' }, CSS));
     const box = h('div', { class: 'stack' }); el.append(box); let hypeAt = null, tapped = 0;
@@ -103,7 +113,7 @@ export default {
         h('div', { class: 'cols' }, h('div', { class: 'stack' },
           h('section', { class: 'card', style: 'gap:4px' }, h('h2', {}, 'Today’s quests', h('span', { class: 'muted small' }, `${s.fin.length} of ${s.q.length}`)), s.q.map(id => { const q = ALL[id], on = s.fin.includes(id); return h('div', { class: 'gl-q' }, h('button', { class: 'tick' + (on ? ' on' : ''), 'aria-pressed': String(on), 'aria-label': (on ? 'Undo ' : 'Finish ') + q.t, onclick: () => finish(id) }), h('div', {}, h('span', { class: 'gl-tag', html: J.icon(CATS[q.c][1]) + `<span>${CATS[q.c][0]}, ${q.xp} XP</span>` }), h('h3', { class: on ? 'done' : '', style: 'margin:3px 0 4px' }, q.t), h('p', {}, q.s)), !on && !s.rr && h('button', { class: 'btn sm', 'aria-label': 'Swap ' + q.t, onclick: () => swap(id) }, 'Swap this one')); }),
             h('p', { class: 'muted small', style: 'padding-top:8px' }, s.fin.length === 3 ? 'All done. New ones show up tomorrow.' : s.rr ? 'Swap used for today. Skip anything that doesn’t fit your day.' : 'You can swap one a day. If something hurts, skip it.')),
-          h('section', { class: 'card' }, h('p', { class: 'gl-say' }, HYPE[hi]), h('div', { class: 'row between' }, h('span', { class: 'muted small' }, `${un} of ${HYPE.length} messages unlocked`), un > 1 && h('button', { class: 'btn', onclick: () => { hypeAt = hi + 1; stay(); } }, 'Another one')))),
+          h('section', { class: 'card' }, h('h2', {}, 'A message for you'), h('p', { class: 'gl-say' }, HYPE[hi]), h('div', { class: 'row between' }, h('span', { class: 'muted small' }, `${un} of ${HYPE.length} messages unlocked`), un > 1 && h('button', { class: 'btn', onclick: () => { hypeAt = hi + 1; stay(); } }, 'Another one')))),
         h('div', { class: 'stack' },
           h('section', { class: 'card' }, h('div', { class: 'gl-stats' }, h('div', {}, h('b', {}, s.days), 'day streak'), h('div', {}, h('b', {}, s.n), s.n === 1 ? 'quest done' : 'quests done'), h('div', {}, h('b', {}, s.xp), 'XP')), h('p', { class: 'muted small' }, 'Your streak never resets. Miss a day and it waits for you.')),
           h('section', { class: 'card' }, h('h2', {}, 'Need backup?'), [['mail', 'Job hunt helper', 'Openings, resume and interview practice', JOBASK, 'Paste your resume or add a screenshot of it. Cover your address and phone number.'], ['star', 'Style me from my closet photo', 'Three outfits from what you already own', STYLEASK, 'In Claude, tap + and add your closet photos before you send.']].map(([i, t, sub, p, tip]) => h('button', { class: 'job', onclick: () => J.ask(p, { title: t, tip }) }, h('i', { html: J.icon(i) }), h('span', { class: 'grow' }, h('b', {}, t), h('span', {}, sub))))),

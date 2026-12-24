@@ -45,12 +45,21 @@ End with what a pre-purchase inspection should focus on for this model.`;
 }
 const CSS = `.ch-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ch-two .inp{min-width:0}.ch-cmp{width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px}.ch-cmp th,.ch-cmp td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top;overflow-wrap:anywhere}.ch-cmp th:first-child{width:76px;font-weight:600;color:var(--mut)}.ch-best{color:var(--ok);font-weight:700}.ch-pay{font:700 38px/1 Display}`;
 
+const quiet = (J, f) => (J.quiet || (g => g()))(f); // saves that happen by themselves don't count for the Undo button
+const INFO = {
+  'What are you looking for?': 'Tell it what car you want: make, year, price and miles. Then tap Hunt for it, and Claude looks for real ones for sale.',
+  'Saved cars': 'Keep the cars you like here. Tap Add a car, then tap Compare on two or three to see them side by side.',
+  'Monthly payment': 'Shows about what a car would cost you each month. Type the price first, then fix the other numbers if you know them.',
+  'Before you buy': 'A checklist to go through when you look at a car in person. Tap the circle next to each thing you have checked.'
+};
 export default {
   title: 'Car hunt', short: 'Cars', icon: 'cart',
+  about: 'Helps you find your next car, compare the ones you like and work out the payment. Start by filling in what you want.',
+  info: INFO,
   mount(el, J) {
     const { h } = J; if (!document.getElementById('ch-css')) document.head.append(h('style', { id: 'ch-css' }, CSS));
     const want = { ...WANT, ...J.get('carWant', {}) }, calc = { ...CALC, ...J.get('carCalc', {}) };
-    const field = (o, key, k, l, a = {}) => { const i = h('input', { class: 'inp', value: o[k], ...a, oninput: () => { o[k] = i.value; J.set(key, o); a.after?.(); } }); return h('label', { class: 'f' }, l, i); };
+    const field = (o, key, k, l, a = {}) => { const i = h('input', { class: 'inp', value: o[k], ...a, oninput: () => { o[k] = i.value; quiet(J, () => J.set(key, o)); a.after?.(); } }); return h('label', { class: 'f' }, l, i); };
     const wf = (k, l, a) => field(want, 'carWant', k, l, a), n = { inputmode: 'numeric' };
     const form = h('section', { class: 'card' }, h('h2', {}, 'What are you looking for?'),
       h('div', { class: 'ch-two' }, wf('make', 'Make'), wf('model', 'Model', { placeholder: '340i, X3, M3' }), wf('y1', 'Oldest year', { ...n, placeholder: '2019' }), wf('y2', 'Newest year', { ...n, placeholder: 'Any' }), wf('price', 'Max price', { ...n, placeholder: '$' }), wf('miles', 'Max miles', { ...n, placeholder: '60,000' })),
@@ -68,7 +77,7 @@ export default {
           const u = cleanUrl(o.url); if (!o.name.trim()) { err.textContent = 'Give it a name so you can tell them apart.'; return; } if (u === null) { err.textContent = 'That link does not look right. Copy it again from the listing, or leave it empty.'; return; }
           const v = { ...o, name: o.name.trim(), url: u, price: num(o.price), miles: num(o.miles), note: o.note.trim() }; hold.t = Date.now() + 450; J.set('carFinds', f ? finds().map(x => x.id === f.id ? v : x) : [...finds(), v]); close(); draw(); J.toast('Saved');
         } }, 'Save'),
-        f && h('button', { class: 'btn full', onclick: () => { if (Date.now() - born < 450) return; hold.t = Date.now() + 450; J.set('carFinds', finds().filter(x => x.id !== f.id)); picked = picked.filter(x => x !== f.id); J.set('carPick', picked); close(); draw(); J.toast('Deleted', () => { J.set('carFinds', [...finds(), f]); draw(); }); } }, 'Delete this car'));
+        f && h('button', { class: 'btn full', onclick: () => { if (Date.now() - born < 450) return; hold.t = Date.now() + 450; J.set('carFinds', finds().filter(x => x.id !== f.id)); close(); draw(); J.toast('Deleted', () => { J.set('carFinds', [...finds(), f]); draw(); }); } }, 'Delete this car'));
     };
     const draw = () => {
       const l = finds(), cmp = l.filter(f => picked.includes(f.id));
@@ -77,7 +86,7 @@ export default {
       const mark = (ok, t) => ok ? h('span', { class: 'ch-best' }, t, h('br'), h('span', { class: 'small' }, 'lowest')) : t;
       box.replaceChildren(h('h2', {}, 'Saved cars', h('button', { class: 'btn sm', style: 'min-height:44px', onclick: () => edit() }, 'Add a car')),
         l.length ? h('ul', { class: 'list' }, l.map(f => h('li', { class: 'item' }, h('span', { class: 'grow' }, h('b', {}, f.name), h('small', {}, [f.price ? usd(f.price) : 'No price yet', f.miles ? f.miles.toLocaleString('en-US') + ' miles' : ''].filter(Boolean).join(', '))),
-          h('button', { class: 'chip' + (picked.includes(f.id) ? ' on' : ''), 'aria-pressed': String(picked.includes(f.id)), 'aria-label': 'Compare ' + f.name, onclick: () => { if (picked.includes(f.id)) picked = picked.filter(x => x !== f.id); else if (picked.length > 2) return J.toast('Three at a time. Turn one off first.'); else picked = [...picked, f.id]; J.set('carPick', picked); draw(); } }, 'Compare'),
+          h('button', { class: 'chip' + (picked.includes(f.id) ? ' on' : ''), 'aria-pressed': String(picked.includes(f.id)), 'aria-label': 'Compare ' + f.name, onclick: () => { if (picked.includes(f.id)) picked = picked.filter(x => x !== f.id); else if (cmp.length > 2) return J.toast('Three at a time. Turn one off first.'); else picked = [...cmp.map(x => x.id), f.id]; quiet(J, () => J.set('carPick', picked)); draw(); } }, 'Compare'),
           h('button', { class: 'chip', 'aria-label': 'Edit ' + f.name, onclick: () => edit(f) }, 'Edit')))) : h('p', { class: 'muted' }, 'Found one you like? Tap Add a car and paste the link. Save two and you can compare them side by side.'),
         cmp.length > 1 ? h('table', { class: 'ch-cmp' }, h('tbody', {}, row('Car', f => h('b', {}, f.name)), row('Price', f => f.price ? mark(f.price === bp, usd(f.price)) : 'Not set'), row('Miles', f => f.miles ? mark(f.miles === bm, f.miles.toLocaleString('en-US')) : 'Not set'), row('A month', f => f.price ? usd(payment({ ...terms(), price: f.price }).pay) : 'Not set'), row('Note', f => f.note || 'None'), row('Listing', f => f.url ? h('a', { href: f.url, target: '_blank', rel: 'noopener noreferrer', style: 'display:inline-block;padding:10px 0' }, 'Open') : 'No link'))) : l.length > 1 && h('p', { class: 'muted small' }, 'Tap Compare on two or three cars.'),
         cmp.length > 1 && h('p', { class: 'muted small' }, 'Monthly cost uses the loan terms in the calculator.'));

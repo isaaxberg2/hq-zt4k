@@ -127,15 +127,26 @@ const CSS = `
 .bo .btn.sm{min-height:44px}.bo-r{display:grid;grid-template-columns:auto minmax(0,1fr) 44px;gap:8px 12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
 .bo-r .w{grid-column:2/4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bo-r .w .inp{padding:10px 9px;font-size:16px}.bo-r .w .inp::-webkit-calendar-picker-indicator{margin:0;padding:0;width:16px}.bo-r .inp{min-width:0;padding:10px 12px}.bo-r input[type=date],.bo-r input[type=time]{-webkit-appearance:none;appearance:none;min-height:46px}
 .bo-r textarea.inp{min-height:46px;resize:none;overflow:hidden;display:block;field-sizing:content}.bo-r.off .inp{opacity:.55}.bo-r .x{width:44px;height:44px}
-.bo-j{font:600 1.3em/1.4 Display;text-wrap:balance}.bo-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.bo .card{scroll-margin-top:84px}.bo-j{font:600 1.3em/1.4 Display;text-wrap:balance}.bo-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .bo-pick{position:relative}.bo-file:focus-visible+span{outline:3px solid var(--acc2)}.bo .bar i{transition:width .3s}`;
 let gone = 0, S = { step: 'idle' }, box = null, jump = null, run = 0; // kept while the page is open, so switching tabs doesn't lose the list
 const wa = t => 'https://wa.me/?text=' + encodeURIComponent(t);
+const INFO = {
+  'Screenshot to list': 'Turns a picture of your schedule into a to-do list. Tap Pick a screenshot and choose the picture from your phone.',
+  'Reading it now': 'It is reading the words in your picture. Wait for the bar to fill up, or tap Cancel to stop.',
+  'Here’s what I found': 'The jobs it found in your picture. Fix anything that is wrong, uncheck what you do not need, then tap the Add button.',
+  'That one didn’t work': 'The picture could not be read. Try a clearer picture, or let Claude read it.',
+  'Let me write it': 'Claude writes messages for your business: replies, estimates, reminders and more. Tap one and check the words before you send them.',
+  'Joke of the day': 'A new joke every day. Tap Another one for more, or Send on WhatsApp to share it.'
+};
 export default {
   title: 'Boss desk', short: 'Boss', icon: 'shot',
+  about: 'Turns a picture of your schedule into a to-do list and helps you write to customers. Tap Pick a screenshot to start.',
+  info: t => INFO[t] || (/^\d+ things? on your list/.test(t) ? 'The jobs from your picture are on your to-do list now. Tap See my plan to look at them.' : undefined),
   mount(el, J) {
     const { h } = J; if (!document.getElementById('bo-css')) document.head.append(h('style', { id: 'bo-css' }, CSS));
     const shot = h('section', { class: 'card' }); box = shot; el.append(h('div', { class: 'cols bo' }, h('div', { class: 'stack' }, shot, jokeCard(J)), h('section', { class: 'card' }, h('h2', {}, 'Let me write it'), h('p', { class: 'muted' }, 'Opens your free Claude with the words ready. You check it before anything goes out.'), BIZ.map(([i, t, s, tip, p]) => h('button', { class: 'job', onclick: () => J.ask(p || planJobs(J), { title: t, tip, code: !p }) }, h('i', { html: J.icon(i) }), h('span', { class: 'grow' }, h('b', {}, t), h('span', {}, s)))))));
+    if (S.step === 'done' && S.was === JSON.stringify(J.get('todos', []))) S = { step: 'list', rows: S.rows }; // Undo took them off the list again, so show the lines to add
     const viaClaude = () => J.ask(CLAUDE + SHAPE(J), { title: 'Read it with Claude', code: true, tip: 'In Claude, tap + and add your screenshot or photo. This one can handle handwriting too.' });
     const back = () => h('button', { class: 'btn full', onclick: viaClaude }, 'Use Claude instead');
     const picker = (label, pri) => { const f = h('input', { type: 'file', accept: 'image/*', class: 'bo-file', onchange: () => f.files[0] && start(f.files[0]) }); return h('label', { class: 'btn full bo-pick' + (pri ? ' pri' : '') }, f, h('span', {}, label)); };
@@ -155,7 +166,7 @@ export default {
       if (S.step === 'err') return c.replaceChildren(title('That one didn’t work'), h('p', { role: 'alert' }, S.msg), picker('Try another picture', true), back());
       if (S.step === 'done') return c.replaceChildren(title(`${S.n} ${S.n === 1 ? 'thing' : 'things'} on your list`), h('p', {}, 'They’re on your Plan tab, sorted by day and time.'), h('button', { class: 'btn pri full', onclick: () => J.go('plan') }, 'See my plan'), picker('Do another screenshot'));
       if (S.step === 'list') {
-        const btn = h('button', { class: 'btn pri full', onclick: () => { const l = S.rows.filter(r => r.on && r.t.trim()); if (!l.length) return J.toast('Check at least one line first'); l.forEach(r => J.addTodo(r.t, r.d, r.at)); S = { step: 'done', n: l.length }; render(); box.scrollIntoView({ block: 'start' }); } }), count = () => { const n = S.rows.filter(r => r.on && r.t.trim()).length; btn.textContent = `Add ${n} to my list`; btn.disabled = !n; };
+        const btn = h('button', { class: 'btn pri full', onclick: () => { const l = S.rows.filter(r => r.on && r.t.trim()); if (!l.length) return J.toast('Check at least one line first'); const was = JSON.stringify(J.get('todos', [])); l.forEach(r => J.addTodo(r.t, r.d, r.at)); S = { step: 'done', n: l.length, rows: S.rows, was }; render(); box.scrollIntoView({ block: 'start' }); } }), count = () => { const n = S.rows.filter(r => r.on && r.t.trim()).length; btn.textContent = `Add ${n} to my list`; btn.disabled = !n; };
         const row = r => { const o = h('button', { class: 'tick', onclick: () => { r.on = !r.on; mark(); } }), t = h('textarea', { class: 'inp', rows: 1, 'aria-label': 'Task', oninput: () => { r.t = t.value.replace(/\n/g, ' '); size(); count(); } }); t.value = r.t; const size = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
           const d = h('input', { class: 'inp', style: 'padding-inline:8px;min-width:138px', type: 'date', value: r.d, 'aria-label': 'Day', onchange: () => { r.d = d.value; } }), a = h('input', { class: 'inp', type: 'time', value: r.at, 'aria-label': 'Time', onchange: () => { r.at = a.value; } }), e = h('div', { class: 'bo-r' }, o, t, h('button', { class: 'x', 'aria-label': 'Remove this line', onclick: () => { if (Date.now() - gone < 400) return; gone = Date.now(); S.rows = S.rows.filter(y => y !== r); if (S.rows.length) { e.remove(); count(); } else { S = { step: 'idle' }; render(); } } }, '×'), h('div', { class: 'w' }, d, a));
           const mark = () => { o.classList.toggle('on', r.on); e.classList.toggle('off', !r.on); o.setAttribute('aria-pressed', r.on); o.setAttribute('aria-label', (r.on ? 'Leave out ' : 'Include ') + r.t); count(); }; mark(); setTimeout(size); return e; };

@@ -26,6 +26,14 @@ Rules for the task: only read. Never send, reply to, create, change, delete, buy
 
 export default {
   title: 'Morning brief', short: 'Brief', icon: 'sun',
+  about: 'Your verse, weather, workout and teams for today on one page. The steps at the end show how to have Claude send it to you every morning.',
+  info: {
+    'Today’s verse': 'A Bible verse to read, with a new one each day. There is nothing to tap here.',
+    'Weather': 'Today’s weather and a quick look at tomorrow. It updates by itself.',
+    'Workout': 'What your workout plan says for today. Tap the button to go to Today and check it off.',
+    'Your teams': 'The last score and the next game for each of your teams. It updates by itself.',
+    'Make it arrive by itself': 'Four quick steps to have Claude write this brief for you every morning. Pick a time first, then tap Set it up in Claude.'
+  },
   mount(el, J) {
     const { h } = J, w = weather(J), i = w.findIndex(d => d.k === J.today()), d = w[i], n = w[i + 1];
     const work = gymDays(J)[DW[new Date().getDay()]] || [], teams = J.games ? J.games() : (J.me.teams || []).map(k => J.data.games?.[k]).filter(g => g?.name), live = J.live || {}, showTeams = J.cfg().games !== false;

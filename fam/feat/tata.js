@@ -10,7 +10,21 @@ const T = {
     askTip: 'Press the big button. Then type your question and press send.', letterTip: 'Press the big button. In Claude, press + and add the photo. First cover any bank or Social Security numbers.', phoneTip: 'Press the big button. Then say what is not working and press send.',
     noFamily: 'No names here yet. Press Change to add someone.', change: 'Change', done: 'Done', add: 'Add a person', name: 'Name', number: 'Phone number', save: 'Save', remove: 'Remove', sure: 'Press again to remove', needName: 'Write a name first', badNumber: 'Check the phone number', saved: 'Saved', private: 'The names and numbers stay only on this phone.',
     colors: 'Colors', auto: 'Bright by day, dark at night', light: 'Bright', dark: 'Dark',
-    mine: 'My things', note: 'Read my note again', backup: 'Copy my names and numbers', backupSub: 'Paste the copy into Notes to keep it safe', restore: 'Put my copy back', restoreSub: 'For a new phone'
+    mine: 'My things', note: 'Read my note again', backup: 'Copy my names and numbers', backupSub: 'Paste the copy into Notes to keep it safe', restore: 'Put my copy back', restoreSub: 'For a new phone',
+    undo: 'Undo', what: 'What is this?', okay: 'OK',
+    about: {
+      home: ['This is your page. Press a big button to open it.', 'Press Back at the top to come back here.'],
+      cook: ['This is something to cook today. Press What I need to see the food to buy.', 'Press How to make it to start cooking.'],
+      need: ['These are the foods you need. Read the list before you start.', 'Then press How to make it.'],
+      step: ['This shows one cooking step at a time. Do the step, then press Next.', 'Press Step before to go back one step.'],
+      verse: ['This is a Bible verse for today.', 'Press Read it to me to hear it.'],
+      games: ['These are games to play. Press Matching pairs for the easy one.', 'The other games are in English and open on another page.'],
+      pairs: ['Press two cards to turn them over. If the pictures are the same, they stay open.', 'Find all the pairs. Take your time.'],
+      help: ['Here you can ask for help with anything. Press the button that fits.', 'It opens Claude, a computer helper. You write, and it answers.'],
+      call: ['Press a name to call that person.', 'Press Change to add someone or take a name away.'],
+      person: ['Write the name and the phone number. Then press Save.', 'After that, you can call with one press.'],
+      settings: ['Here you choose bright or dark colors.', 'You can also read your note again and keep a copy of your names and numbers.']
+    }
   },
   ar: {
     listen: 'اسمعي بالإنجليزية', morning: 'صباح الخير', afternoon: 'مساء الخير', evening: 'مساء الخير', back: 'رجوع', cook: 'طبخة اليوم', verse: 'آية اليوم', games: 'ألعاب', help: 'أريد مساعدة', call: 'اتصلي بالعائلة', settings: 'الإعدادات',
@@ -21,14 +35,30 @@ const T = {
     askTip: 'اضغطي على الزر الكبير. ثم اكتبي سؤالك واضغطي إرسال.', letterTip: 'اضغطي على الزر الكبير. في Claude اضغطي على + وأضيفي الصورة. قبل ذلك غطّي أرقام البنك والأرقام الخاصة.', phoneTip: 'اضغطي على الزر الكبير. ثم اكتبي ما هي المشكلة واضغطي إرسال.',
     noFamily: 'لا توجد أسماء بعد. اضغطي على "تعديل" لإضافة شخص.', change: 'تعديل', done: 'تم', add: 'إضافة شخص', name: 'الاسم', number: 'رقم الهاتف', save: 'حفظ', remove: 'حذف', sure: 'اضغطي مرة ثانية للحذف', needName: 'اكتبي الاسم أولاً', badNumber: 'تأكدي من رقم الهاتف', saved: 'تم الحفظ', private: 'الأسماء والأرقام محفوظة على هذا الهاتف فقط.',
     colors: 'الألوان', auto: 'فاتح في النهار وداكن في الليل', light: 'فاتح', dark: 'داكن',
-    mine: 'أشيائي', note: 'اقرئي رسالتي مرة ثانية', backup: 'انسخي الأسماء والأرقام', backupSub: 'الصقي النسخة في الملاحظات لحفظها', restore: 'استرجاع النسخة', restoreSub: 'إذا كان عندك هاتف جديد'
+    mine: 'أشيائي', note: 'اقرئي رسالتي مرة ثانية', backup: 'انسخي الأسماء والأرقام', backupSub: 'الصقي النسخة في الملاحظات لحفظها', restore: 'استرجاع النسخة', restoreSub: 'إذا كان عندك هاتف جديد',
+    undo: 'تراجع', what: 'ما هذا؟', okay: 'حسناً',
+    about: {
+      home: ['هذه صفحتك. اضغطي على أي زر كبير لفتحه.', 'اضغطي على "رجوع" في الأعلى للعودة إلى هنا.'],
+      cook: ['هذه طبخة لليوم. اضغطي على "المكونات" لتعرفي ماذا تحتاجين.', 'اضغطي على "طريقة التحضير" لتبدئي الطبخ.'],
+      need: ['هذه هي المكونات التي تحتاجينها. اقرئي القائمة قبل أن تبدئي.', 'ثم اضغطي على "طريقة التحضير".'],
+      step: ['هنا خطوة واحدة في كل مرة. اعملي الخطوة ثم اضغطي على "التالي".', 'اضغطي على "الخطوة السابقة" للرجوع خطوة.'],
+      verse: ['هذه آية من الكتاب المقدس لهذا اليوم.', 'اضغطي على الزر لسماعها بالإنجليزية.'],
+      games: ['هذه ألعاب للتسلية. اضغطي على "لعبة الصور المتشابهة" للعبة السهلة.', 'الألعاب الأخرى بالإنجليزية وتفتح في صفحة ثانية.'],
+      pairs: ['اضغطي على بطاقتين لقلبهما. إذا كانت الصورتان متشابهتين، تبقيان مفتوحتين.', 'ابحثي عن كل الصور المتشابهة. خذي وقتك.'],
+      help: ['هنا يمكنك طلب المساعدة في أي شيء. اضغطي على الزر المناسب.', 'يفتح Claude، وهو مساعد على الكمبيوتر. أنتِ تكتبين وهو يجيب.'],
+      call: ['اضغطي على الاسم للاتصال بهذا الشخص.', 'اضغطي على "تعديل" لإضافة شخص أو حذف اسم.'],
+      person: ['اكتبي الاسم ورقم الهاتف. ثم اضغطي على "حفظ".', 'بعد ذلك يمكنك الاتصال بضغطة واحدة.'],
+      settings: ['هنا تختارين الألوان الفاتحة أو الداكنة.', 'ويمكنك أيضاً قراءة رسالتك مرة ثانية ونسخ الأسماء والأرقام لحفظها.']
+    }
   }
 };
 const WX = { Sunny: 'مشمس', 'Partly cloudy': 'غائم جزئياً', Cloudy: 'غائم', Fog: 'ضباب', Drizzle: 'مطر خفيف', Rain: 'مطر', Snow: 'ثلج', 'Rain or snow': 'مطر أو ثلج', Showers: 'زخات مطر', 'Snow showers': 'زخات ثلج', Storms: 'عواصف رعدية' };
 // The shared "open Claude" window is in English, so its few phrases are swapped here.
 const CORE = { 'This replaces the lists and settings on this page now.': 'هذا يستبدل ما هو موجود الآن على هذه الصفحة.', 'That backup is from someone else’s page.': 'هذه النسخة من صفحة شخص آخر.', 'Copy and open Claude': 'انسخي وافتحي Claude', 'Check it, add anything you want, then press send. If the box is empty, paste.': 'اضغطي إرسال في Claude. إذا كان المربع فارغاً، اضغطي مطولاً ثم اختاري "لصق".', 'Copied. If the box in Claude is empty, paste it.': 'تم النسخ. إذا كان المربع فارغاً في Claude، الصقي النص.', 'Opening Claude': 'يتم فتح Claude',
   'Could not play. Check your internet and that your phone is not on silent.': 'لم يعمل الصوت. تأكدي من الإنترنت وأن الهاتف ليس صامتاً.', 'Copied. Paste it into your Notes app.': 'تم النسخ. الصقي النسخة في تطبيق الملاحظات.', 'Could not copy on this phone': 'لم يتم النسخ على هذا الهاتف.',
-  'Restore a backup': 'استرجاع النسخة', 'Restore': 'استرجاع', 'Paste your backup here': 'الصقي النسخة هنا', 'Restored': 'تم الاسترجاع', 'That is not a full backup. Copy all of it and try again.': 'هذه النسخة غير كاملة. انسخيها كلها وحاولي مرة ثانية.', 'Close': 'إغلاق' };
+  'Restore a backup': 'استرجاع النسخة', 'Restore': 'استرجاع', 'Paste your backup here': 'الصقي النسخة هنا', 'Restored': 'تم الاسترجاع', 'That is not a full backup. Copy all of it and try again.': 'هذه النسخة غير كاملة. انسخيها كلها وحاولي مرة ثانية.', 'Close': 'إغلاق',
+  'Undo': 'تراجع', 'Undone': 'تم التراجع', 'Redo': 'إعادة', 'Nothing to undo yet': 'لا يوجد شيء للتراجع عنه.', 'This phone is out of storage for this page': 'لا توجد مساحة كافية على هذا الهاتف لحفظ هذه الصفحة.' };
+let speaks = 'en'; // the language on screen now
 const PARENT = { cook: 'home', need: 'cook', step: 'cook', verse: 'home', games: 'home', pairs: 'games', help: 'home', call: 'home', person: 'call', settings: 'home' };
 const PROMPT = {
   en: { base: 'Hi. I am an older person and I want simple help. Please answer in English. Use short sentences and easy words. Give me one step at a time in large, clear steps, and wait for me to say "done" before the next one. Do not use computer words without explaining them. Never ask me for passwords, bank numbers or my Social Security number. If something looks like a trick, or someone wants money or a code from me, tell me to stop and call my family first. For health questions, tell me when to call my doctor or 911.',
@@ -50,18 +80,20 @@ const CSS = `body.tt main{max-width:640px;padding-bottom:calc(32px + env(safe-ar
 .tt-step{font-size:27px;line-height:1.6;font-weight:600}
 .tt-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tt-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.tt-cards button{aspect-ratio:1;min-width:0;border-radius:22px;border:1px solid var(--line);background:var(--acc);color:var(--on);font-size:clamp(44px,14vw,70px);line-height:1;padding:0;cursor:pointer;display:grid;place-items:center}.tt-cards button.up{background:var(--solid)}.tt-cards button.hit{background:var(--solid);outline:4px solid var(--ok);outline-offset:-4px}
+.tt-tools{display:flex;flex-wrap:wrap;gap:12px}.tt-tools .btn{flex:1 1 150px;min-height:60px}.tt-tools [hidden]{display:none}
 .tt-small{min-height:52px!important;font-size:20px!important;align-self:center}
 .tt #toast{bottom:calc(28px + env(safe-area-inset-bottom));font-size:20px;width:max-content}
 .tt .sheet{font-size:22px}.tt .sheet>details,.tt .sheet>.row:last-child{display:none}.tt .sheet .small,.tt .muted{font-size:20px}.tt .sheet .x{width:64px;height:64px;font-size:40px}`;
 const cleanTel = s => { s = String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim(); const v = (/^[^\d]*\+/.test(s) ? '+' : '') + s.replace(/\D/g, ''); return v.replace('+', '').length >= 3 && v.length <= 16 ? v : ''; };
+let resume = null; // where she was when she pressed Undo, so the page doesn't jump back to the start
 let stopOld, moving = 0; // moving: a trip back through the phone's history has started and not landed yet
 const travel = n => { if (Date.now() - moving < 600) return; moving = Date.now(); history.go(-n); };
 
 function full(main, J) {
-  const { h } = J, root = document.documentElement; stopOld?.();
-  let L = J.get('lang', 'en') === 'ar' ? 'ar' : 'en', screen = 'home', timer; const t = k => T[L][k], ar = () => L === 'ar';
+  const { h } = J, root = document.documentElement, from = resume; resume = null; stopOld?.();
+  let L = J.get('lang', 'en') === 'ar' ? 'ar' : 'en', screen = 'home', timer; speaks = L; const t = k => T[L][k], ar = () => L === 'ar';
   if (!document.getElementById('tt-css')) document.head.append(h('style', { id: 'tt-css' }, CSS));
-  document.body.classList.add('tt');
+  document.body.classList.add('tt'); let undoB;
   const colors = () => { const m = J.cfg().mode, hr = new Date().getHours(); root.dataset.mode = m === 'auto' ? (hr < 7 || hr >= 19 ? 'dark' : 'light') : m; };
   let shown = 0;
   // Every screen is a real step in the phone's history, so its Back button does the same as ours.
@@ -73,12 +105,17 @@ function full(main, J) {
     }
     show(s);
   };
-  const show = s => { if ((s === 'need' || s === 'step') && !r) s = 'cook'; if (s !== screen) shown = Date.now(); screen = s; clearTimeout(timer); J.hush(); root.lang = L; root.dir = ar() ? 'rtl' : 'ltr'; main.replaceChildren(h('div', { class: 'stack' }, S[s]())); scrollTo(0, 0); };
+  const show = s => { if ((s === 'need' || s === 'step') && !r) s = 'cook'; if (s !== screen) shown = Date.now(); screen = s; clearTimeout(timer); J.hush(); root.lang = L; root.dir = ar() ? 'rtl' : 'ltr'; const k = S[s]().flat(9).filter(Boolean); k.splice(1, 0, tools(s)); main.replaceChildren(h('div', { class: 'stack' }, k)); canUndo(); scrollTo(0, 0); };
+  // Under the first button of every screen: what this screen is for, and Undo when there is something to undo.
+  const canUndo = () => { if (undoB) undoB.hidden = !J.canUndo?.(); };
+  const hold = () => { const m = resume = { s: screen, r, list, n, editing, deck, hits }; setTimeout(() => { if (resume === m) resume = null; }); };
+  const tools = s => h('div', { class: 'tt-tools' }, h('button', { class: 'btn', onclick: () => pop(() => { const close = J.sheet(t('what'), t('about')[s].map(x => h('p', { style: 'font-size:25px;line-height:1.6;font-weight:600' }, x)), h('button', { class: 'btn pri full', onclick: () => close() }, t('okay'))); }) }, t('what')),
+    undoB = h('button', { class: 'btn', hidden: true, onclick: () => { hold(); J.undo(); } }, '↶ ' + t('undo')));
   const top = (title, to = 'home') => [h('button', { class: 'btn pri full tt-back', onclick: () => go(to) }, (ar() ? '→ ' : '← ') + t('back')), title && h('h1', {}, title)];
   const big = (ic, label, fn, sub) => h('button', { class: 'tt-go', onclick: fn }, h('i', { html: J.icon(ic) }), h('span', { class: 'grow' }, label, sub && h('small', {}, sub)));
 
   /* Recipe: name, then what you need, then one step at a time */
-  let list, r, n = 0, editing = false, wait;
+  let list = from?.list, r = from?.r, n = from?.n || 0, editing = !!from?.editing, wait;
   const need = () => { if (r) return true; if (!wait) { wait = loadRecipes(J).then(l => { list = l.filter(x => x.ingAr && x.stepsAr); r = list[J.dayNo() % list.length]; }).catch(() => { wait = 'bad'; }).then(() => { if (screen === 'cook') go('cook'); }); } return false; };
   // Opens one of the shared English windows, translates its few words, and lets the phone's Back button close it.
   const pop = open => {
@@ -94,13 +131,13 @@ function full(main, J) {
   const getVerse = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = t('loading'); try { const x = await fetch(J.base + 'data/verses.json'); if (x.ok) mine = await x.json(); } catch { } if (screen === 'verse') go('verse'); };
   const stopWord = () => ar() ? 'إيقاف' : null;
   /* Matching pairs */
-  let deck, open = [], hits = [];
+  let deck = from?.deck, open = [], hits = from?.hits || [];
   const deal = () => { deck = PICS.flatMap((_, i) => [i, i]); for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } open = []; hits = []; };
 
   const S = {
     home() {
       const now = new Date(), hr = now.getHours(), d = J.data.weather?.[J.cfg().city || J.me.city]?.days?.find(x => x.k === J.today());
-      return [h('div', { class: 'tt-lang', role: 'group', 'aria-label': 'Language, اللغة' }, [['en', 'English'], ['ar', 'العربية']].map(([k, l]) => h('button', { class: L === k ? 'on' : '', lang: k, 'aria-pressed': String(L === k), onclick: () => { if (Date.now() - shown < 400) return; L = k; J.set('lang', k); go('home'); } }, l))),
+      return [h('div', { class: 'tt-lang', role: 'group', 'aria-label': 'Language, اللغة' }, [['en', 'English'], ['ar', 'العربية']].map(([k, l]) => h('button', { class: L === k ? 'on' : '', lang: k, 'aria-pressed': String(L === k), onclick: () => { if (Date.now() - shown < 400) return; L = speaks = k; (J.quiet || (f => f()))(() => J.set('lang', k)); go('home'); } }, l))),
         h('div', {}, h('h1', {}, `${t(hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening')}${ar() ? ' يا تاتا' : ', ' + J.me.name}`), h('p', {}, now.toLocaleDateString(ar() ? 'ar-JO-u-nu-latn' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })), d && h('p', {}, ar() ? `${WX[d.txt] || ''}${WX[d.txt] ? '، ' : ''}${t('high')} \u2066${d.hi}°\u2069، ${t('low')} \u2066${d.lo}°\u2069` : `${d.txt}. High ${d.hi}°, low ${d.lo}°`)),
         h('button', { class: 'btn pri full', 'data-stop': stopWord(), onclick: e => J.say([`hi-tata-${hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening'}`, `day-${now.getDay()}`, ...(d ? [`hi-t${d.hi}`, 'wx-' + d.txt.toLowerCase().replace(/ /g, '-')] : []), ...(verse() ? ['verse', J.vkey(verse().r)] : []), 'bye-tata'], e.currentTarget) }, t('listen')),
         big('food', t('cook'), () => go('cook')), big('sun', t('verse'), () => go('verse')), big('star', t('games'), () => go('games')), big('help', t('help'), () => go('help')), big('heart', t('call'), () => go('call')),
@@ -141,7 +178,7 @@ function full(main, J) {
 
   // Leaving "Call my family" always closes editing, so names cannot be removed by accident.
   const home = S.home; S.home = () => { editing = false; return home(); };
-  const toastEl = document.getElementById('toast'), mo = new MutationObserver(() => { const x = ar() && CORE[toastEl.textContent]; if (x) toastEl.textContent = x; }); if (toastEl) mo.observe(toastEl, { childList: true });
+  const toastEl = document.getElementById('toast'), mo = new MutationObserver(() => { if (ar()) for (const x of toastEl.childNodes) { const y = CORE[x.textContent]; if (y) x.textContent = y; } }), redo = e => { if (e.target.closest('button')) hold(); }; if (toastEl) { mo.observe(toastEl, { childList: true }); toastEl.addEventListener('click', redo, true); }
   // A new day brings a new greeting, weather and recipe, but never while she is in the middle of something.
   let day = J.today(); const wake = () => { if (document.hidden) return; if (day !== J.today()) { day = J.today(); if (list) r = list[J.dayNo() % list.length]; } if (screen === 'home' && !document.querySelector('dialog[open],.gift')) setTimeout(() => screen === 'home' && go('home'), 1200); };
   document.addEventListener('visibilitychange', wake);
@@ -150,8 +187,14 @@ function full(main, J) {
     if (g) return g.click(); if (d.length) { d.forEach(x => x.querySelector('.x')?.click()); if (s === screen) return; }
     if (e.state?.d) return travel(1); if (s !== screen) show(s);
   };
-  addEventListener('popstate', landed);
-  stopOld = () => { removeEventListener('popstate', landed); document.removeEventListener('visibilitychange', wake); mo.disconnect(); clearTimeout(timer); };
+  addEventListener('popstate', landed); document.addEventListener('undochange', canUndo);
+  stopOld = () => { document.removeEventListener('undochange', canUndo); toastEl?.removeEventListener('click', redo, true); removeEventListener('popstate', landed); document.removeEventListener('visibilitychange', wake); mo.disconnect(); clearTimeout(timer); };
+  colors(); if (from) return show(from.s);
   show('home'); if (history.state?.tt && history.state.n) travel(history.state.n); else history.replaceState({ tt: 'home', n: 0 }, '');
 }
-export default { title: 'Tata', short: 'Home', icon: 'today', full };
+export default {
+  title: 'Tata', short: 'Home', icon: 'today', full,
+  about: 'A page with big buttons in English and Arabic: something to cook, a verse, games, help and family phone numbers. Press a big button to open it.',
+  info: t => /^(Step|الخطوة) \d/.test(t) ? T[speaks].about.step.join(' ') : undefined,
+  tr: text => speaks === 'ar' ? CORE[text] : undefined
+};
