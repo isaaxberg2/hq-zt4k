@@ -275,7 +275,7 @@ function draw(stay) {
   const m = document.querySelector('main'), y = scrollY; m.replaceChildren(...PAGES[tab]().flat().filter(Boolean)); scrollTo(0, stay ? y : (draw.t === tab ? y : 0)); draw.t = tab;
   document.querySelector('nav').replaceChildren(...[['today', 'Today', 'today'], ['plan', 'Plan', 'plan'], feat?.mount && ['star', feat.short, feat.icon || 'star'], ['help', 'Ask', 'help'], ['more', 'Settings', 'more']].filter(Boolean).map(([k, l, i]) => h('button', { class: tab === k ? 'on' : '', 'aria-current': tab === k ? 'page' : null, onclick: () => go(k) }, h('span', { html: icon(i), style: 'display:grid' }), l)));
 }
-export const J = { me, get, set, h, icon, toast, sheet, ask, copy, say, vkey, today, ymd, nice, clock, addTodo, dayNo, cfg, paste, get data() { return data; }, get verses() { return verses; }, redraw: () => draw(true), go, base: new URL('.', import.meta.url).href };
+export const J = { me, get, set, h, icon, toast, sheet, ask, copy, say, hush: stopSay, vkey, today, ymd, nice, clock, addTodo, dayNo, cfg, paste, get data() { return data; }, get verses() { return verses; }, redraw: () => draw(true), go, base: new URL('.', import.meta.url).href };
 (async () => {
   document.body.prepend(h('div', { class: 'sky', html: scene(me.scene) })); document.body.append(h('main'), h('nav', { 'aria-label': 'Main' }), toastEl);
   look();

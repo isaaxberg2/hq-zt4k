@@ -2,7 +2,7 @@
 import { loadRecipes, todayVerse, GAMES } from './_food.js';
 const T = {
   en: {
-    morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', back: 'Back', cook: 'Something to cook', verse: 'Today’s verse', games: 'Games', help: 'Ask for help', call: 'Call my family', settings: 'Settings',
+    listen: 'Read it to me', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', back: 'Back', cook: 'Something to cook', verse: 'Today’s verse', games: 'Games', help: 'Ask for help', call: 'Call my family', settings: 'Settings',
     high: 'High', low: 'low', loading: 'One moment', failed: 'This did not load. Check the internet, then try again.', again: 'Try again',
     need: 'What I need', how: 'How to make it', other: 'Another recipe', min: 'minutes', serves: 'Serves', step: 'Step', of: 'of', next: 'Next', prev: 'Step before', finish: 'Enjoy your meal', finished: 'Finished',
     pairs: 'Matching pairs', online: 'Word games in English. They open on another page.', turn: 'Turn over two cards. Find the ones that match.', found: 'Pairs found', won: 'Well done! You found them all.', newGame: 'Play again', hidden: 'Hidden card',
@@ -12,7 +12,7 @@ const T = {
     colors: 'Colors', auto: 'Bright by day, dark at night', light: 'Bright', dark: 'Dark'
   },
   ar: {
-    morning: 'صباح الخير', afternoon: 'مساء الخير', evening: 'مساء الخير', back: 'رجوع', cook: 'طبخة اليوم', verse: 'آية اليوم', games: 'ألعاب', help: 'أريد مساعدة', call: 'اتصلي بالعائلة', settings: 'الإعدادات',
+    listen: 'اسمعي بالإنجليزية', morning: 'صباح الخير', afternoon: 'مساء الخير', evening: 'مساء الخير', back: 'رجوع', cook: 'طبخة اليوم', verse: 'آية اليوم', games: 'ألعاب', help: 'أريد مساعدة', call: 'اتصلي بالعائلة', settings: 'الإعدادات',
     high: 'العظمى', low: 'الصغرى', loading: 'لحظة من فضلك', failed: 'لم تفتح الصفحة. تأكدي من الإنترنت ثم حاولي مرة ثانية.', again: 'حاولي مرة ثانية',
     need: 'المكونات', how: 'طريقة التحضير', other: 'طبخة ثانية', min: 'دقيقة', serves: 'عدد الأشخاص:', step: 'الخطوة', of: 'من', next: 'التالي', prev: 'الخطوة السابقة', finish: 'صحتين وعافية', finished: 'انتهيت',
     pairs: 'لعبة الصور المتشابهة', online: 'ألعاب كلمات بالإنجليزية. تفتح في صفحة ثانية.', turn: 'اقلبي بطاقتين. ابحثي عن الصور المتشابهة.', found: 'الصور التي وجدتِها', won: 'أحسنتِ! وجدتِ كل الصور.', newGame: 'العبي مرة ثانية', hidden: 'بطاقة مقلوبة',
@@ -57,7 +57,7 @@ function full(main, J) {
   if (!document.getElementById('tt-css')) document.head.append(h('style', { id: 'tt-css' }, CSS));
   document.body.classList.add('tt');
   const colors = () => { const m = J.cfg().mode, hr = new Date().getHours(); root.dataset.mode = m === 'auto' ? (hr < 7 || hr >= 19 ? 'dark' : 'light') : m; };
-  const go = s => { screen = s; clearTimeout(timer); root.lang = L; root.dir = ar() ? 'rtl' : 'ltr'; main.replaceChildren(h('div', { class: 'stack' }, S[s]())); scrollTo(0, 0); };
+  const go = s => { screen = s; clearTimeout(timer); J.hush(); root.lang = L; root.dir = ar() ? 'rtl' : 'ltr'; main.replaceChildren(h('div', { class: 'stack' }, S[s]())); scrollTo(0, 0); };
   const top = (title, to = 'home') => [h('button', { class: 'btn pri full tt-back', onclick: () => go(to) }, (ar() ? '→ ' : '← ') + t('back')), title && h('h1', {}, title)];
   const big = (ic, label, fn, sub) => h('button', { class: 'tt-go', onclick: fn }, h('i', { html: J.icon(ic) }), h('span', { class: 'grow' }, label, sub && h('small', {}, sub)));
 
@@ -78,6 +78,7 @@ function full(main, J) {
       const now = new Date(), hr = now.getHours(), d = J.data.weather?.[J.cfg().city || J.me.city]?.days?.find(x => x.k === J.today());
       return [h('div', { class: 'tt-lang', role: 'group', 'aria-label': 'Language, اللغة' }, [['en', 'English'], ['ar', 'العربية']].map(([k, l]) => h('button', { class: L === k ? 'on' : '', lang: k, 'aria-pressed': String(L === k), onclick: () => { L = k; J.set('lang', k); go('home'); } }, l))),
         h('div', {}, h('h1', {}, `${t(hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening')}${ar() ? ' يا تاتا' : ', ' + J.me.name}`), h('p', {}, now.toLocaleDateString(ar() ? 'ar-JO-u-nu-latn' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })), d && h('p', {}, ar() ? `${WX[d.txt] || ''}${WX[d.txt] ? '، ' : ''}${t('high')} \u2066${d.hi}°\u2069، ${t('low')} \u2066${d.lo}°\u2069` : `${d.txt}. High ${d.hi}°, low ${d.lo}°`)),
+        h('button', { class: 'btn pri full', onclick: e => J.say([`hi-tata-${hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening'}`, `day-${now.getDay()}`, ...(d ? [`hi-t${d.hi}`, 'wx-' + d.txt.toLowerCase().replace(/ /g, '-')] : []), ...(todayVerse(J) ? ['verse', J.vkey(todayVerse(J).r)] : []), 'bye-tata'], e.currentTarget) }, t('listen')),
         big('food', t('cook'), () => go('cook')), big('sun', t('verse'), () => go('verse')), big('star', t('games'), () => go('games')), big('help', t('help'), () => go('help')), big('heart', t('call'), () => go('call')),
         h('button', { class: 'btn tt-small', onclick: () => go('settings') }, t('settings'))];
     },
@@ -90,7 +91,7 @@ function full(main, J) {
       const s = ar() ? r.stepsAr : r.steps, end = n === s.length - 1;
       return [top(null, 'cook'), h('section', { class: 'card' }, h('h2', {}, `${t('step')} ${n + 1} ${t('of')} ${s.length}`), h('p', { class: 'tt-step' }, s[n])), h('button', { class: 'btn pri full', onclick: () => { if (end) { J.toast(t('finish')); go('cook'); } else { n++; go('step'); } } }, end ? t('finished') : t('next')), n > 0 && h('button', { class: 'btn full', onclick: () => { n--; go('step'); } }, t('prev'))];
     },
-    verse() { const v = todayVerse(J); return [top(t('verse')), h('section', { class: 'card' }, v ? [h('p', { class: 'tt-verse' }, ar() ? v.ar : v.t), h('p', { class: 'muted' }, ar() ? v.arr : v.r)] : h('p', {}, t('failed')))]; },
+    verse() { const v = todayVerse(J); return [top(t('verse')), h('section', { class: 'card' }, v ? [h('p', { class: 'tt-verse' }, ar() ? v.ar : v.t), h('p', { class: 'muted' }, ar() ? v.arr : v.r), h('button', { class: 'btn pri full', onclick: e => J.say([J.vkey(v.r)], e.currentTarget) }, t('listen'))] : h('p', {}, t('failed')))]; },
     games: () => [top(t('games')), big('heart', t('pairs'), () => { deal(); go('pairs'); }), h('p', {}, t('online')), GAMES.map(([g, u]) => h('a', { class: 'btn full', href: u, target: '_blank', rel: 'noopener', lang: 'en', dir: 'ltr' }, g))],
     pairs() {
       if (!deck) deal(); const won = h('p', { role: 'status', style: 'font-weight:700' }), grid = h('div', { class: 'tt-cards' });
