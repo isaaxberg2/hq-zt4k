@@ -1,0 +1,31 @@
+[versions]
+agp = "9.3.3"
+kotlin = "2.4.21"
+activityCompose = "1.13.0"
+composeBom = "2026.09.00"
+mwdat = "1.2.0"
+exifInterface = "1.4.2"
+json = "20240303"
+junit = "4.13.2"
+testRules = "1.7.0"
+testJunit = "1.3.0"
+uiAutomator = "2.4.1"
+
+[libraries]
+activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+material3 = { group = "androidx.compose.material3", name = "material3" }
+exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifInterface" }
+mwdat-core = { group = "com.meta.wearable", name = "mwdat-core", version.ref = "mwdat" }
+mwdat-camera = { group = "com.meta.wearable", name = "mwdat-camera", version.ref = "mwdat" }
+mwdat-mockdevice = { group = "com.meta.wearable", name = "mwdat-mockdevice", version.ref = "mwdat" }
+json = { group = "org.json", name = "json", version.ref = "json" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+test-rules = { group = "androidx.test", name = "rules", version.ref = "testRules" }
+test-junit = { group = "androidx.test.ext", name = "junit", version.ref = "testJunit" }
+ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiAutomator" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

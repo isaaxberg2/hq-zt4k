@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#07050a">
+<title>Ear Study</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Michroma&display=swap">
+<style>
+:root{--accent:#ef4036;--ink:#fff;--muted:rgba(255,255,255,.74);--line:rgba(255,255,255,.18);--card:rgba(255,255,255,.055);--good:#5ee08f;--mid:#ffc46b;--bad:#ff8d85;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:#07050a;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100dvh;color:var(--ink);font:500 17px/1.45 "Plus Jakarta Sans",system-ui,-apple-system,Roboto,sans-serif;overflow-wrap:anywhere;
+ background:radial-gradient(ellipse 620px 480px at 50% 230px,rgba(239,64,54,.24),transparent 72%) no-repeat #07050a}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+.wrap{max-width:1080px;margin:auto;padding:22px 18px calc(48px + env(safe-area-inset-bottom))}
+header{text-align:center;margin-bottom:20px}
+h1{font:400 clamp(19px,5.4vw,26px)/1.3 Michroma,"Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:.26em;padding-left:.26em;text-transform:uppercase;margin:0 0 6px}
+header p{margin:0;color:var(--muted)}
+h2{font-size:21px;line-height:1.25;font-weight:800;margin:0 0 12px}
+.pill{min-height:48px;padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-weight:700;font-size:16px}
+.pill:hover:not(:disabled){background:rgba(255,255,255,.13)}
+.pill[aria-pressed=true]{background:rgba(239,64,54,.24);border-color:var(--accent)}
+.pill.main{background:#c92c24;border-color:#f0655c}
+.pill.main:hover:not(:disabled){background:#d9372e}
+.decks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:22px}
+.decks .pill{max-width:100%;text-align:left}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 9px;border-radius:99px;background:rgba(255,255,255,.16);margin-left:7px}
+.panel{background:var(--card);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:20px 18px;margin-bottom:16px}
+.study{text-align:center;margin-bottom:24px}
+.study h2{font-size:25px;margin-bottom:2px}
+.sub{color:var(--muted);margin:0 0 16px}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.modes .pill{padding:8px 4px;font-size:clamp(14.5px,4.1vw,16px)}
+#modeTip{color:var(--muted);margin:12px auto 20px;max-width:32em;min-height:50px}
+.orb{display:grid;place-items:center;margin:auto;border-radius:50%;border:3px solid var(--accent);font-weight:800;
+ background:radial-gradient(circle at 50% 38%,rgba(239,64,54,.5),rgba(80,14,16,.6) 70%);box-shadow:0 0 0 9px rgba(239,64,54,.11),0 0 52px rgba(239,64,54,.45),inset 0 0 28px rgba(239,64,54,.4)}
+.orb:active:not(:disabled){transform:scale(.97)}
+#start{width:158px;height:158px;font-size:29px}
+.keep{color:var(--muted);font-size:15px;margin:20px auto 0;max-width:30em}
+.set{display:grid;gap:16px}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.setrow>span,.setrow label{font-weight:700}
+.two{display:flex;gap:8px}
+.slide output{font-weight:800}
+.slide{display:block}
+.slide .top{display:flex;justify-content:space-between}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--accent);display:block}
+.small{font-size:15px;color:var(--muted);margin:0}
+label.f{display:block;font-weight:700;margin:0 0 6px}
+input[type=text],textarea{width:100%;border-radius:16px;border:1px solid var(--line);background:rgba(0,0,0,.4);padding:12px 14px;min-height:48px;display:block}
+textarea{min-height:168px;resize:vertical;line-height:1.45}
+::placeholder{color:rgba(255,255,255,.58);opacity:1}
+.gap{margin-top:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#found{font-weight:700;margin:12px 0;min-height:25px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:19px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:26px;font-weight:600}
+details[open]>summary::after{content:"\2212"}
+#cards{list-style:none;margin:8px 0 14px;padding:0}
+#cards li{padding:14px 0;border-top:1px solid rgba(255,255,255,.12)}
+#cards b{display:block;font-size:18px}
+#cards p{margin:2px 0 10px;color:var(--muted)}
+#cards textarea{min-height:96px;margin:8px 0 10px}
+#cards .pill{min-height:44px;font-size:15px}
+.promptbox{white-space:pre-wrap;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px;margin:0 0 14px;font:inherit;font-size:16px;user-select:text}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:max-content;max-width:calc(100vw - 28px);display:flex;align-items:center;gap:12px;background:#2a1719;border:1px solid var(--line);border-radius:26px;padding:8px 10px 8px 20px;min-height:52px;font-weight:700;box-shadow:0 12px 40px #000}
+@media(min-width:900px){.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}}
+
+#run{position:fixed;inset:0;z-index:40;height:100dvh;display:flex;flex-direction:column;align-items:center;gap:12px;overflow-y:auto;
+ padding:calc(12px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 64%,#3a1113 0,#07050a 66%)}
+.bar{width:100%;max-width:720px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+#count{font-weight:700;text-align:center}
+#stage{flex:1 1 0;min-height:190px;overflow-y:auto;width:100%;max-width:720px;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;gap:12px;padding:4px 0}
+#stage>*{flex:none;max-width:100%}
+#term{font-size:clamp(28px,8.6vw,46px);line-height:1.18;font-weight:800;margin:0}
+#term.long{font-size:clamp(21px,5.8vw,32px);line-height:1.3}
+#ans{font-size:clamp(20px,5.6vw,28px);line-height:1.35;font-weight:600;margin:0}
+#ans.long{font-size:clamp(17px,4.7vw,22px)}
+#verdict{font-size:20px;font-weight:800;padding:5px 20px;border-radius:99px;border:2px solid currentColor}
+#verdict[data-v=got]{color:var(--good)}#verdict[data-v=close]{color:var(--mid)}#verdict[data-v=no]{color:var(--bad)}
+#heard{margin:0;color:var(--muted)}
+#say{margin:0;min-height:26px;text-align:center;color:var(--muted);flex:none;font-weight:600}
+#big{width:clamp(142px,23vh,200px);height:clamp(142px,23vh,200px);font-size:25px;flex:none;margin:8px auto 14px}
+#run[data-live=hear] #big{background:radial-gradient(circle at 50% 38%,#ff6a5e,#a8231d 72%);animation:glow 1.2s ease-in-out infinite}
+#run[data-live=talk] #big{animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 15px rgba(239,64,54,.15),0 0 80px rgba(239,64,54,.7),inset 0 0 28px rgba(239,64,54,.4)}}
+.trio,.duo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:560px;flex:none}
+.duo{grid-template-columns:1fr 1fr}
+.trio .pill{min-height:64px;font-size:18px;padding:6px}
+.g{border-color:rgba(94,224,143,.6)}.b{border-color:rgba(255,141,133,.6)}
+#sheet{width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow-y:auto;border-radius:24px;border:1px solid var(--line);background:#1a0f12;color:#fff;padding:20px}
+#sheet::backdrop{background:rgba(0,0,0,.7)}
+#sheetDone{width:100%;margin-top:18px}
+@media(max-height:560px){#run{justify-content:flex-start}#big{width:112px;height:112px;font-size:20px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.orb:active{transform:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="home">
+ <header><h1>Ear Study</h1><p>Paste notes. Hear them. Say them back.</p></header>
+ <p class="panel" id="noSave" hidden>This browser is not saving. Your decks go away when you close this page.</p>
+ <div class="decks" id="decks" role="group" aria-label="Your decks"></div>
+ <div class="cols">
+  <main>
+   <section class="study" id="study">
+    <h2 id="dName"></h2><p class="sub" id="dInfo"></p>
+    <div class="modes" role="group" aria-label="How to study">
+     <button class="pill" data-mode="listen">Listen</button><button class="pill" data-mode="quiz">Quiz me</button><button class="pill" data-mode="drill">Drill misses</button>
+    </div>
+    <p id="modeTip"></p>
+    <button class="orb" id="start">Start</button>
+    <p class="keep">No sound until you tap Start. Sound stops if your screen locks or you leave this page.</p>
+   </section>
+   <section class="panel" id="setHome"><h2>Sound</h2>
+    <div class="set" id="set">
+     <div class="setrow"><span id="vL">Voice</span><div class="two" role="group" aria-labelledby="vL"><button class="pill" data-voice="guy">Guy</button><button class="pill" data-voice="girl">Girl</button></div></div>
+     <p class="small" id="vNote" hidden></p>
+     <div class="slide"><div class="top"><label for="rate"><b>Speed</b></label><output id="rateO" for="rate"></output></div><input type="range" id="rate" min="0.8" max="1.6" step="0.1"></div>
+     <div class="slide"><div class="top"><label for="gap"><b>Pause before the answer</b></label><output id="gapO" for="gap"></output></div><input type="range" id="gap" min="1" max="8" step="1"><p class="small">Used in Listen. Quiz me waits for you.</p></div>
+     <div class="setrow"><span id="sL">Mix up the order</span><button class="pill" id="shuf" aria-labelledby="sL shuf"></button></div>
+    </div>
+   </section>
+   <details class="panel" id="cardBox"><summary><span id="cardSum">Cards</span></summary>
+    <ul id="cards"></ul>
+    <div class="row"><button class="pill" id="addCard">Add a card</button><button class="pill" id="delDeck">Delete deck</button></div>
+   </details>
+  </main>
+  <aside>
+   <section class="panel" id="add"><h2>Add notes</h2>
+    <label class="f" for="paste">Paste your notes</label>
+    <textarea id="paste" spellcheck="false" placeholder="Hippocampus - helps make new memories&#10;Amygdala: fear and strong feelings"></textarea>
+    <p id="found" role="status"></p>
+    <label class="f" for="nm">Deck name</label>
+    <input type="text" id="nm" maxlength="60" autocomplete="off" placeholder="Psych unit 3">
+    <button class="pill main gap" id="save" disabled>Save deck</button>
+   </section>
+   <section class="panel"><h2>Get notes from Claude</h2>
+    <p class="sub">Copy this. Paste it into Claude with a photo of your notes. Then paste what Claude sends back into the box above.</p>
+    <p class="promptbox" id="prompt"></p>
+    <button class="pill main" id="copy">Copy</button>
+   </section>
+   <p class="small">Your notes stay on this device. When you answer out loud, Chrome may send your voice to Google to turn it into text.</p>
+  </aside>
+ </div>
+</div>
+
+<div id="run" role="dialog" aria-modal="true" aria-label="Studying" hidden>
+ <div class="bar"><button class="pill" id="quit">Exit</button><span id="count"></span><button class="pill" id="openSet">Sound</button></div>
+ <div id="stage"><p id="term"></p><div id="verdict" hidden></div><p id="ans" hidden></p><p id="heard" hidden></p></div>
+ <p id="say" role="status"></p>
+ <button class="orb" id="big"></button>
+ <div class="trio" id="trio"><button class="pill" id="again">Again</button><button class="pill g" id="got">Got it</button><button class="pill b" id="miss">Missed</button></div>
+ <div class="duo" id="duo"><button class="pill" id="show">Show</button><button class="pill" id="pause">Pause</button></div>
+</div>
+<dialog id="sheet" aria-label="Sound settings"><div id="sheetIn"></div><button class="pill main" id="sheetDone">Done</button></dialog>
+<div id="toast" role="status" hidden><span id="toastT"></span><button class="pill" id="undo">Undo</button></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+
+/* ---------- turn pasted notes into cards ---------- */
+const MAXC=500;
+function parseNotes(raw){
+ const cards=[],seen=new Set();let skipped=0,over=0,q=null,head=null,last=null;
+ const clean=s=>s.replace(/\*\*/g,'').replace(/\s+/g,' ').trim();
+ const put=(t,d,f)=>{t=clean(t).slice(0,400);d=clean(d).slice(0,1200);if(!t||!d){skipped++;return null}
+  const k=(t+'|'+d).toLowerCase();if(seen.has(k))return null;seen.add(k);
+  if(cards.length>=MAXC){over++;return null}
+  const c={i:uid(),t,d};if(f)c.f=clean(f).slice(0,1600);cards.push(c);return c};
+ const flushQ=()=>{if(q){if(q.a)last=put(q.q,q.a);else skipped++;q=null}};
+ const flushH=()=>{if(head){if(head.d)last=put(head.t,head.d);else skipped++;head=null}};
+ const words=s=>s.split(/\s+/).filter(Boolean).length;
+ const split=s=>{
+  const hits=[/\s[-\u2013\u2014]{1,2}\s/,/:\s+/].map(r=>r.exec(s)).filter(m=>m&&m.index>0).sort((a,b)=>a.index-b.index);
+  let m=hits[0];
+  if(!m)m=/(?<=\w)[-\u2013\u2014]\s+(?!(?:and|or|to)\b)|\s[-\u2013\u2014](?=[A-Za-z])|(?<=[A-Za-z)]):(?=[A-Za-z(])/.exec(s);
+  if(!m||!m.index)return null;
+  const t=s.slice(0,m.index),d=s.slice(m.index+m[0].length);
+  return d.trim()&&words(t)<=14?[t,d]:null};
+ for(let line of String(raw).replace(/\r\n?/g,'\n').replace(/[\u00a0\u202f]/g,' ').replace(/[\u200b-\u200d\ufeff]/g,'').split('\n')){
+  if(!line.trim()){flushH();last=null;continue}
+  if(/^\s*(```|[-=_*]{3,}\s*$|\|?[\s:|-]+\|?\s*$)/.test(line))continue;
+  line=line.replace(/\*\*/g,'').replace(/(^|\s)\*([^*\s][^*]*)\*(?=\W|$)/g,'$1$2');
+  if(/^\s*#{1,6}\s/.test(line)){flushQ();flushH();skipped++;last=null;continue}
+  const bullet=/^\s*(?:[*\u2022\u25aa\u25e6\u25cf\u25cb\u2023]\s*(?!\*)|[-\u2013\u2014](?:\s+|(?=[A-Za-z]))|\d{1,3}[.)]\s+)/.exec(line);
+  let s=(bullet?line.slice(bullet[0].length):line).replace(/\*\*/g,'').replace(/\s+$/,'').replace(/^ +/,'');
+  let m;
+  if((m=/^(?:Q\d*|Question(?:\s*\d+)?)\s*[:.)]\s*(.+)/i.exec(s))&&!/^q[.)]/.test(s)){
+   flushQ();flushH();const one=/^(.*?)\s+(?:A|Answer)\s*:\s*(.+)$/i.exec(m[1]);
+   if(one)last=put(one[1],one[2]);else q={q:m[1],a:''};continue}
+  if(q&&(m=/^(?:A\d*|Answer(?:\s*\d+)?)\s*[:.)]\s*(.+)/i.exec(s))){q.a+=(q.a?' ':'')+m[1];continue}
+  if(/^\|.*\|$/.test(s)){flushQ();flushH();const c=s.slice(1,-1).split('|');if(/^\s*term\s*$/i.test(c[0]))continue;last=put(c[0],c.slice(1).join(' '));continue}
+  if(s.includes('\t')&&s.split('\t').filter(x=>x.trim()).length>1){flushQ();flushH();const c=s.split('\t').filter(x=>x.trim());last=put(c[0],c.slice(1).join(', '));continue}
+  s=s.trim();
+  const p=split(s);
+  if(q){if(!p&&q.a){q.a+=' '+s;continue}if(!q.a&&/\?$/.test(q.q)){q.a=s;continue}if(!q.a){q.q+=' '+s;continue}flushQ()}
+  if(p){flushH();last=put(p[0],p[1]);continue}
+  if(/:$/.test(s)){flushH();head={t:s.slice(0,-1),d:''};last=null;continue}
+  if(head){head.d+=(head.d?', ':'')+s;continue}
+  if(last&&!bullet&&(/^\s{2,}/.test(line)||/^[a-z]/.test(s))){last.d=(last.d+' '+s).slice(0,1200);if(last.f)last.f+=' '+s;continue}
+  if(words(s)<4){skipped++;last=null;continue}
+  m=/^(.+?)\s+((?:is|are|was|were|means|refers to)\s+.+)$/i.exec(s);
+  if(m&&words(m[1])<=5&&!/^(when|if|this|that|these|those|it|there|because|he|she|they|we|you|what|although|while|since)\b/i.test(m[1])&&!/,/.test(m[1])&&words(m[2])>2){last=put(m[1],m[2]);continue}
+  const pick=(s.match(/[A-Za-z][A-Za-z'\u2019-]{3,}/g)||[]).filter(w=>keys(w).length).sort((a,b)=>b.length-a.length)[0];
+  if(pick)last=put(s.replace(pick,'_____'),pick,s);else skipped++;
+ }
+ flushQ();flushH();
+ return{cards,skipped,over};
+}
+
+/* ---------- fair key word match ---------- */
+const STOP=new Set('a an the and or but of to in on at by for with from as is are was were be been being am it its this that these those which who whom whose what when where why how do does did has have had can could will would should may might your you his her their our my me him them they he she we i one ones thing things something someone very more most some any all also than then so such into about between when while during like um uh called means mean refers part kind type area help helps'.split(' '));
+const NUM={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,twenty:20,thirty:30,forty:40,fifty:50,hundred:100};
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2019']/g,'').replace(/(\d),(?=\d{3})/g,'$1');
+const toks=s=>norm(s).match(/[\p{L}\p{N}]+/gu)||[];
+const stem=w=>{if(w in NUM)return String(NUM[w]);if(/\d/.test(w)||w.length<4)return w;
+ const o=w;w=w.replace(/ies$/,'y').replace(/(ations?|ments?|ingly|ings?|edly|ed|ers?|ors?|ions?|ive|ly|es|s)$/,'').replace(/(.)\1$/,'$1').replace(/[ey]$/,'');return w.length<3?o:w};
+function keys(s){return[...new Set(toks(s).filter(w=>(!STOP.has(w)||w==='one'&&toks(s).length===1)&&!NEG.test(w)).map(stem))]}
+const NEG=/^(not|no|never|without|cannot|cant|dont|doesnt|isnt|arent|didnt|wont|non)$/;
+function near(a,b){if(a===b)return true;if(a.length<5||b.length<5||a[0]!==b[0]||Math.abs(a.length-b.length)>1||/\d/.test(a+b))return false;
+ let i=0,j=a.length-1,k=b.length-1;while(a[i]&&a[i]===b[i])i++;while(j>=i&&k>=i&&a[j]===b[k]){j--;k--}return j-i<=0&&k-i<=0}
+const OPP=[['increas','decreas'],['more','less'],['high','low'],['larg','small'],['internal','external'],['positive','negative'],['fast','slow'],['before','after'],['strong','weak'],['short','long'],['add','remov'],['speed','slow'],['reward','punish']];
+const flipped=(a,b)=>OPP.some(p=>[p,[p[1],p[0]]].some(([x,y])=>{const has=(l,w)=>l.some(t=>t.startsWith(w));return has(a,x)&&!has(a,y)&&has(b,y)&&!has(b,x)}));
+function grade(said,card){
+ const all=toks(said);if(!all.length)return'no';
+ const flat=toks(card.d).join(' ');if(all.join(' ')===flat||flat.length>3&&(' '+all.join(' ')+' ').includes(' '+flat+' '))return'got';
+ let want=keys(card.d);const inTerm=new Set(keys(card.t)),fresh=want.filter(w=>!inTerm.has(w));if(fresh.length)want=fresh;
+ if(!want.length)return'no';
+ const have=[...new Set(all.map(stem))],hit=want.filter(w=>have.some(h=>near(w,h)));
+ const need=want.length<=2?want.length:Math.min(5,Math.max(2,Math.ceil(want.length*.5)));
+ let v=hit.length>=need?'got':hit.length>=Math.max(1,Math.ceil(need/2))?'close':'no';
+ if(v==='got'){const neg=a=>a.some(w=>NEG.test(w));
+  if(neg(toks(card.d))!==neg(all)||flipped(toks(card.d),all)||want.length<=4&&want.some(w=>/\d/.test(w)&&!hit.includes(w)))v='close'}
+ return v}
+
+/* ---------- saved stuff ---------- */
+const KEY='earstudy.v1';
+const SAMPLE=[['Classical conditioning','Learning to link two things, so one makes you expect the other'],['Operant conditioning','Learning from rewards and punishments'],['Hippocampus','Brain area that helps form new memories'],['Amygdala','Brain area tied to fear and strong emotions'],['Neurotransmitter','Chemical that carries messages between neurons'],['Working memory','Holding and using information for a short time'],['Cognitive dissonance','Discomfort when your actions and beliefs do not match'],['Confirmation bias','Looking for information that supports what you already believe'],['Independent variable','What the researcher changes in an experiment'],['Circadian rhythm','The body clock that runs on a cycle of about 24 hours']];
+const sampleDeck=()=>({id:'sample',name:'AP Psych basics',sample:true,miss:{},cards:SAMPLE.map((c,n)=>({i:'s'+n,t:c[0],d:c[1]}))});
+const clampN=(v,a,b,d)=>typeof v==='number'&&isFinite(v)?Math.min(b,Math.max(a,v)):d;
+function tidy(o){o=o&&typeof o==='object'?o:{};const s=o.set||{};
+ const decks=Array.isArray(o.decks)?o.decks.filter(d=>d&&Array.isArray(d.cards)).map(d=>{
+  const cards=d.cards.filter(c=>c&&typeof c.t==='string'&&typeof c.d==='string').map(c=>({i:String(c.i||uid()),t:c.t,d:c.d,...(typeof c.f==='string'?{f:c.f}:{})}));
+  const miss={};for(const c of cards)if(d.miss&&Object.hasOwn(d.miss,c.i))miss[c.i]=d.miss[c.i]===1?1:0;
+  return{id:String(d.id||uid()),name:String(d.name||'My deck'),sample:d.sample===true,cards,miss}}):[sampleDeck()];
+ return{decks,cur:String(o.cur||''),set:{voice:s.voice==='girl'?'girl':'guy',rate:clampN(s.rate,.8,1.6,1),gap:clampN(s.gap,1,8,3),shuffle:s.shuffle===true,mode:['listen','quiz','drill'].includes(s.mode)?s.mode:'listen'}}}
+let D;try{D=tidy(JSON.parse(localStorage.getItem(KEY)))}catch(e){D=tidy(null)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D));$('noSave').hidden=true}catch(e){$('noSave').hidden=false}}
+const deck=()=>D.decks.find(d=>d.id===D.cur)||D.decks[0]||null;
+
+/* ---------- voice ---------- */
+const synth=window.speechSynthesis||null;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+const VOICE=(()=>{
+ const JUNK=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy|grandma|grandpa|rocko|shelley|flo|sandy|eddy|reed/i;
+ const GUY=/\b(daniel|alex|aaron|arthur|evan|nathan|tom|oliver|rishi|gordon|lee|andrew|brian|christopher|eric|roger|guy|ryan|davis|tony|jason|george|mark|david|james|thomas|william|liam|noah|steffan|male|jamie)\b/i;
+ const GIRL=/\b(samantha|ava|zoe|allison|susan|victoria|karen|moira|tessa|serena|fiona|kate|nicky|joelle|noelle|aria|jenny|michelle|emma|ana|sonia|libby|natasha|clara|zira|hazel|female|sara|nora|jane|emily|catherine|siri)\b|google us english/i;
+ const kind=v=>GUY.test(v.name)?'guy':GIRL.test(v.name)?'girl':'';
+ const score=v=>(/natural|neural/i.test(v.name)?60:0)+(/premium/i.test(v.name)?55:0)+(/enhanced/i.test(v.name)?45:0)+(/online/i.test(v.name)?20:0)+(/google/i.test(v.name)?18:0)+(/en[-_]us/i.test(v.lang)?6:/en[-_]gb/i.test(v.lang)?5:0);
+ return type=>{let l=[];try{l=synth.getVoices().filter(v=>/^en/i.test(v.lang)&&!JUNK.test(v.name)).sort((a,b)=>score(b)-score(a))}catch(e){}
+  const v=l.find(v=>kind(v)===type);return{v:v||l.find(v=>!kind(v))||l[0]||null,exact:!!v,any:l.length>0}}})();
+
+/* ---------- study session. Every sound goes through speak(), which needs R (set by Start) and a visible page ---------- */
+let R=null,tok=0,timers=[],talking=false,utt=null,rec=null,cutAt=0,lock=null;
+function halt(){tok++;timers.forEach(clearTimeout);timers=[];
+ if(rec){const r=rec;rec=null;try{r.abort()}catch(e){}}
+ if(talking){talking=false;cutAt=Date.now();try{synth.cancel()}catch(e){}}}
+const after=(ms,fn)=>{const k=tok;timers.push(setTimeout(()=>{if(k===tok&&R&&!R.paused)fn()},ms))};
+function chunks(s){s=s.replace(/_{3,}/g,'blank').replace(/\s+/g,' ').trim();const out=[];
+ for(let part of s.match(/[^.!?;]+[.!?;]*\s*|[.!?;]+/g)||[]){part=part.trim();
+  while(part.length>170){let c=part.lastIndexOf(' ',170);if(c<40)c=170;out.push(part.slice(0,c));part=part.slice(c).trim()}
+  if(/[\p{L}\p{N}]/u.test(part))out.push(part)}
+ return out}
+function speak(texts,done){
+ const list=texts.flatMap(chunks),k=tok;let n=0;
+ const step=()=>{
+  if(k!==tok||!R||R.paused||document.hidden)return;
+  if(n>=list.length){talking=false;return done&&done()}
+  const text=list[n++];let fin=false;
+  const go=()=>{if(fin||k!==tok)return;fin=true;clearTimeout(guard);step()};
+  const guard=setTimeout(()=>{if(fin||k!==tok)return;try{synth.cancel()}catch(e){}R.note='The voice got stuck. Check your sound, then tap Again.';go();if(R)draw()},5000+text.length*170/D.set.rate);
+  timers.push(guard);
+  try{const p=VOICE(D.set.voice),u=utt=new SpeechSynthesisUtterance(text);
+   if(p.v)u.voice=p.v;u.lang=p.v?p.v.lang.replace('_','-'):'en-US';u.rate=D.set.rate;u.pitch=p.exact?1:D.set.voice==='guy'?.75:1.1;
+   u.onend=go;u.onerror=e=>{if(k!==tok)return;if(e.error==='not-allowed'){pause('Tap to turn on sound.');return}go()};
+   talking=true;synth.speak(u)}
+  catch(e){clearTimeout(guard);talking=false;pause('This browser cannot talk out loud. Try Chrome.')}};
+ const since=Date.now()-cutAt;if(since<90)timers.push(setTimeout(step,90-since));else step()}
+
+async function wake(on){
+ if(!on){const l=lock;lock=null;if(l)try{await l.release()}catch(e){}return}
+ if(lock||!navigator.wakeLock)return;
+ try{const l=await navigator.wakeLock.request('screen');if(!R||R.paused||R.ph==='end'||document.hidden||lock){l.release();return}
+  lock=l;l.addEventListener('release',()=>{if(lock===l)lock=null})}catch(e){}}
+
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const cardOf=()=>R&&R.dk.cards.find(c=>c.i===R.q[R.pos]);
+function begin(mode){
+ const dk=deck();if(!dk)return;
+ let q=dk.cards.map(c=>c.i);
+ if(mode==='drill')q=q.filter(i=>i in dk.miss);
+ if(!q.length)return;
+ if(D.set.shuffle)q=mix(q);
+ if(mode==='drill')q.sort((a,b)=>dk.miss[a]-dk.miss[b]);
+ const fresh=!R;halt();
+ R={mode,dk,q,pos:0,ph:'',paused:false,right:0,done:0,verdict:'',heard:'',note:'',first:true};
+ if(fresh){$('home').inert=true;$('run').hidden=false;document.body.style.overflow='hidden';try{history.pushState({ear:1},'')}catch(e){}}
+ play();$('big').focus({preventScroll:true})}
+function play(){ // start the current card
+ halt();R.paused=false;R.verdict='';R.heard='';R.note='';wake(true);
+ const c=cardOf();
+ if(R.mode==='listen'){R.ph='term';draw();speak([c.t],()=>{R.ph='think';draw();after(D.set.gap*1000,()=>{R.ph='def';draw();speak([c.f||c.d],()=>after(1200,next))})})}
+ else{R.ph='ask';draw();const lead=/_{3}/.test(c.t)?['Fill in the blank.']:R.first&&!/\?$/.test(c.t)?['Say what this means.']:[];R.first=false;speak([...lead,c.t],()=>{R.ph='wait';draw()})}
+ $('run').scrollTop=$('stage').scrollTop=0}
+function next(){
+ if(R.mode==='drill'){if(!R.q.length)return finish()}
+ else{R.pos++;if(R.pos>=R.q.length){if(R.mode!=='listen')return finish();
+  const lastId=R.q[R.q.length-1];R.pos=0;if(D.set.shuffle){R.q=mix(R.q);if(R.q.length>1&&R.q[0]===lastId)R.q.push(R.q.shift())}}}
+ play()}
+function mark(v){ // v: got, miss, or '' for no mark
+ const id=R.q[R.pos],m=R.dk.miss;
+ if(R.mode==='drill'){R.q.shift();
+  if(v==='got'){if(m[id]===1){delete m[id];R.right++}else{m[id]=1;R.q.splice(Math.min(5,R.q.length),0,id)}}
+  else{if(v)m[id]=0;R.q.splice(Math.min(v?2:5,R.q.length),0,id)}}
+ else{if(v==='got')delete m[id];if(v==='miss')m[id]=0;
+  if(v&&R.mode==='quiz'){R.done++;if(v==='got')R.right++}}
+ save()}
+function judge(v){halt();mark(v);next()}
+const auto=()=>R.verdict==='got'?'got':R.verdict?'miss':'';
+function reveal(v,heard){halt();R.paused=false;R.ph='show';R.verdict=v;R.heard=heard||'';R.note='';draw();
+ const c=cardOf(),w={got:['Got it.'],close:['Close.'],no:['Not yet.']}[v]||[];
+ speak([...w,c.f||c.d],()=>{})}
+function hear(){
+ halt();R.note='';
+ if(!SR){reveal('');return}
+ R.ph='hear';R.heard='';draw();
+ const k=tok;let alts=[],bad='';
+ const end=()=>{if(k!==tok)return;rec=null;
+  const said=alts.filter(Boolean);
+  if(said.length){const c=cardOf(),rank={got:2,close:1,no:0};let best=said[0],bv='no';for(const s of said){const g=grade(s,c);if(rank[g]>rank[bv]){bv=g;best=s}}return reveal(bv,best)}
+  halt();R.ph='wait';R.note=bad==='not-allowed'||bad==='service-not-allowed'?'The mic is blocked. Tap Show and mark it yourself.':bad==='network'?'Voice needs internet. Tap Show and mark it yourself.':bad==='audio-capture'?'No mic found. Tap Show and mark it yourself.':'I did not hear you. Tap Answer to try again.';draw()};
+ try{const r=rec=new SR();r.lang='en-US';r.interimResults=true;r.maxAlternatives=3;r.continuous=false;
+  r.onresult=e=>{if(k!==tok)return;const res=[...e.results],join=n=>{let o='';for(const x of res){const t=((x[n]||x[0]).transcript||'').trim();if(!t)continue;o=t.toLowerCase().startsWith(o.toLowerCase())?t:o+' '+t}return o.trim()};
+   alts=[join(0),join(1),join(2)];R.heard=alts[0];draw()};
+  r.onerror=e=>{bad=e.error||'error'};r.onend=end;r.start();
+  timers.push(setTimeout(()=>{if(k===tok){try{r.stop()}catch(e){}timers.push(setTimeout(()=>{if(k===tok){try{r.abort()}catch(e){}end()}},1500))}},30000))}
+ catch(e){bad='error';end()}}
+function pause(note){if(!R||R.ph==='end')return;halt();R.paused=true;R.note=note||'';wake(false);draw()}
+function resume(){if(R.ph==='show'){const{verdict:v,heard:h}=R;wake(true);R.paused=false;wake(true);reveal(v,h)}else play()}
+function finish(){halt();R.ph='end';wake(false);const s=summary();draw();speak([s],()=>{})}
+function summary(){if(R.mode==='drill')return'All done. No misses left.';
+ return R.done?'You got '+R.right+' of '+R.done+'.':'All done.'}
+function closeRun(){halt();if(!R)return;if(R.ph==='show'&&R.verdict)mark(auto());R=null;wake(false);
+ if($('sheet').open)$('sheet').close();$('run').hidden=true;$('home').inert=false;document.body.style.overflow='';render();$('start').focus({preventScroll:true})}
+let skipPop=0;
+$('quit').onclick=()=>{closeRun();try{if(history.state&&history.state.ear){skipPop++;history.back()}}catch(e){}};
+addEventListener('popstate',()=>{if(skipPop){skipPop--;return}if(R)closeRun()});
+$('big').onclick=()=>{if(!R)return;
+ if(R.ph==='end'){const left=Object.keys(R.dk.miss).length;return left?begin('drill'):begin(R.mode==='drill'?'quiz':R.mode)}
+ if(R.paused)return resume();
+ if(R.mode==='listen')return pause();
+ if(R.ph==='hear'){const r=rec,k=tok;$('say').textContent='Checking.';try{r.stop()}catch(e){}timers.push(setTimeout(()=>{if(k===tok&&r&&r.onend){try{r.abort()}catch(e){}r.onend()}},2500));return}
+ if(R.ph==='show')return judge(auto());
+ hear()};
+$('again').onclick=()=>play();
+$('got').onclick=()=>judge('got');
+$('miss').onclick=()=>judge('miss');
+$('show').onclick=()=>{if(R.mode==='listen'){halt();next()}else reveal('')};
+$('pause').onclick=()=>R.paused?resume():pause();
+const hush=()=>{if(R){if(R.ph==='end')halt();else if(!R.paused)pause('Paused. Tap to keep going.');wake(false)}try{if(synth&&R)synth.cancel()}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
+addEventListener('pagehide',hush);document.addEventListener('freeze',hush);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&R&&!$('sheet').open&&Date.now()-shutAt>300)$('quit').click()});
+
+function draw(){
+ if(!R)return;const end=R.ph==='end',L=R.mode==='listen',c=end?null:cardOf(),open=R.ph==='def'||R.ph==='show';
+ $('run').dataset.live=end||R.paused?'':R.ph==='hear'?'hear':['term','ask','def'].includes(R.ph)?'talk':'';
+ const left=Object.keys(R.dk.miss).length;
+ $('count').textContent=end?'':R.mode==='drill'?R.q.length+' left':(R.pos+1)+' of '+R.q.length;
+ const T=$('term'),A=$('ans');T.textContent=end?summary():c.t;T.className=T.textContent.length>60?'long':'';
+ A.hidden=!(open||end&&R.mode==='quiz');A.textContent=end?(left?plural(left,'card')+' to drill.':'Nothing to drill.'):open?(c.f||c.d):'';A.className=A.textContent.length>130?'long':'';
+ const V=$('verdict');V.hidden=!(R.ph==='show'&&R.verdict);V.dataset.v=R.verdict;V.textContent={got:'Got it',close:'Close',no:'Not yet'}[R.verdict]||'';
+ $('heard').hidden=!R.heard;$('heard').textContent=R.heard?'You said: '+R.heard:'';
+ $('say').textContent=R.note||(end?'':R.paused?'Paused':{term:'Listen',think:'Think of the answer',def:'Answer',ask:'Listen',wait:SR?'Tap Answer and say it out loud':'Say it out loud, then tap to check',hear:'Listening. Talk now.',show:R.verdict==='got'?'Not right? Tap Missed.':R.verdict?'Counts as missed. Were you right? Tap Got it.':'Did you know it?'}[R.ph]);
+ $('big').textContent=end?(left?'Drill misses':'Go again'):R.paused?(L?'Play':'Keep going'):L?'Pause':R.ph==='hear'?'Done':R.ph==='show'?'Next':SR?'Answer':'Check';
+ $('trio').hidden=$('duo').hidden=end;
+ $('show').textContent=L?'Skip':'Show';$('show').disabled=!L&&R.ph==='show';
+ $('pause').hidden=L;$('pause').textContent=R.paused?'Play':'Pause';$('duo').style.gridTemplateColumns=L?'1fr':'';
+}
+
+/* ---------- home screen ---------- */
+const TIPS={listen:'Hear the word, a pause, then the answer. It keeps looping.',quiz:'Hear the word. Tap and say the answer. See how you did.',drill:'Only the cards you missed. Get each one right twice to clear it.'};
+let editing=null;
+function render(){
+ const d=deck();if(d)D.cur=d.id;
+ const box=$('decks');box.replaceChildren();
+ for(const x of D.decks){const b=el('button','pill',x.name);if(x.sample)b.append(el('span','tag','Sample'));b.setAttribute('aria-pressed',x===d);b.onclick=()=>{D.cur=x.id;editing=null;save();render();$('decks').children[D.decks.indexOf(x)].focus()};box.append(b)}
+ if(!D.decks.length){const b=el('button','pill','Bring back the sample');b.onclick=()=>{D.decks.push(sampleDeck());save();render()};box.append(b)}
+ const a=el('button','pill','+ Add notes');a.onclick=()=>{$('add').scrollIntoView();$('paste').focus({preventScroll:true})};box.append(a);
+ $('dName').textContent=d?d.name:'No decks yet';
+ const m=d?Object.keys(d.miss).length:0,mode=D.set.mode;
+ $('dInfo').textContent=d?(d.sample?'Sample deck. ':'')+plural(d.cards.length,'card')+(m?', '+m+' to drill':''):'Paste some notes to make one.';
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+ const ok=d&&d.cards.length&&(mode!=='drill'||m);
+ $('modeTip').textContent=mode==='drill'&&d&&!m?'No misses yet. Do Quiz me first.':TIPS[mode];
+ $('start').disabled=!ok||!synth;if(!synth)$('modeTip').textContent='This browser cannot talk out loud. Try Chrome.';
+ $('cardBox').hidden=!d;if(d)drawCards(d);drawSet()}
+function drawSet(){const s=D.set;
+ document.querySelectorAll('[data-voice]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.voice===s.voice));
+ $('rate').value=s.rate;$('rateO').textContent=s.rate.toFixed(1)+'x';$('gap').value=s.gap;$('gapO').textContent=s.gap+' sec';$('gap').setAttribute('aria-valuetext',s.gap+' seconds');
+ $('shuf').textContent=s.shuffle?'On':'Off';$('shuf').setAttribute('aria-pressed',s.shuffle);
+ const p=VOICE(s.voice);$('vNote').hidden=!p.any||p.exact;$('vNote').textContent='Your phone does not say which voices are '+(s.voice==='guy'?'guys, so this one is made deeper.':'girls, so this one is made higher.')}
+function drawCards(d){
+ $('cardSum').textContent='See and fix cards ('+d.cards.length+')';
+ const ul=$('cards');ul.replaceChildren();
+ for(const c of d.cards){const li=el('li');
+  if(editing===c.i){
+   const t=el('input');t.type='text';t.value=c.t;t.setAttribute('aria-label','Word or question');t.placeholder='Word or question';
+   const a=el('textarea');a.value=c.d;a.setAttribute('aria-label','Answer');a.placeholder='Answer';
+   const row=el('div','row'),ok=el('button','pill main','Save'),no=el('button','pill','Cancel');
+   ok.onclick=()=>{const x=t.value.trim(),y=a.value.trim();if(!x||!y){(x?a:t).focus();toast('Fill in both boxes.');return}
+    if(x!==c.t||y!==c.d)delete c.f;c.t=x;c.d=y;editing=null;save();render();focusCard(c.i)};
+   no.onclick=()=>{editing=null;if(!c.t&&!c.d)d.cards=d.cards.filter(x=>x!==c);render();focusCard(c.i)};
+   row.append(ok,no);li.append(t,a,row)}
+  else{const row=el('div','row'),e=el('button','pill','Edit'),x=el('button','pill','Delete');
+   e.setAttribute('aria-label','Edit '+c.t);x.setAttribute('aria-label','Delete '+c.t);li.dataset.c=c.i;
+   e.onclick=()=>edit(c.i);x.onclick=()=>{dropBlank();withUndo('Card deleted.',()=>{const k=deck();k.cards=k.cards.filter(z=>z.i!==c.i);delete k.miss[c.i]})};
+   row.append(e,x);li.append(el('b','',c.t),el('p','',c.d),row)}
+  ul.append(li)}}
+const focusCard=i=>{const b=[...document.querySelectorAll('#cards li')].find(l=>l.dataset.c===i);(b?b.querySelector('button'):$('addCard')).focus()};
+const dropBlank=()=>{for(const d of D.decks)d.cards=d.cards.filter(c=>c.t&&c.d);editing=null};
+function edit(i){if(editing!==i){const keep=deck().cards.find(c=>c.i===i);dropBlank();if(!deck().cards.includes(keep))deck().cards.push(keep)}editing=i;render();const t=$('cards').querySelector('input');if(t)t.focus()}
+let toastT=0,back=null;
+function toast(msg,undo){clearTimeout(toastT);back=undo||null;$('toastT').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;$('toast').style.paddingRight=undo?'':'20px';toastT=setTimeout(()=>{$('toast').hidden=true;back=null},undo?8000:3000)}
+function withUndo(msg,fn){const old=JSON.stringify(D);fn();save();render();toast(msg,()=>{D=tidy(JSON.parse(old));save();render()})}
+$('undo').onclick=()=>{const f=back;$('toast').hidden=true;back=null;if(f)f()};
+$('addCard').onclick=()=>{const c={i:uid(),t:'',d:''};edit((dropBlank(),deck().cards.push(c),c.i));};
+$('delDeck').onclick=()=>{const id=deck().id;withUndo('Deck deleted.',()=>{D.decks=D.decks.filter(d=>d.id!==id)});$('decks').querySelector('button').focus()};
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{D.set.mode=b.dataset.mode;save();render()});
+document.querySelectorAll('[data-voice]').forEach(b=>b.onclick=()=>{D.set.voice=b.dataset.voice;save();drawSet()});
+$('rate').oninput=e=>{D.set.rate=+e.target.value;save();drawSet()};
+$('gap').oninput=e=>{D.set.gap=+e.target.value;save();drawSet()};
+$('shuf').onclick=()=>{D.set.shuffle=!D.set.shuffle;save();drawSet()};
+$('start').onclick=()=>{hideToast();dropBlank();begin(D.set.mode)};
+const hideToast=()=>{clearTimeout(toastT);$('toast').hidden=true;back=null};
+$('openSet').onclick=()=>{$('sheetIn').append($('set'));$('sheet').showModal()};
+$('sheetDone').onclick=()=>$('sheet').close();
+let shutAt=0;$('sheet').addEventListener('cancel',()=>{shutAt=Date.now()});
+$('sheet').addEventListener('close',()=>$('setHome').append($('set')));
+let P={cards:[],skipped:0,over:0};
+$('paste').oninput=()=>{const v=$('paste').value;P=parseNotes(v);
+ $('found').textContent=!v.trim()?'':P.cards.length?plural(P.cards.length,'card')+' found.'+(P.skipped?' '+plural(P.skipped,'line')+' skipped.':'')+(P.over?' Only the first '+MAXC+' fit.':''):'No cards found yet. Try: word - meaning';
+ $('save').disabled=!P.cards.length};
+$('save').onclick=()=>{if(!P.cards.length)return;dropBlank();
+ const d={id:uid(),name:$('nm').value.trim()||'Notes '+new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'}),cards:P.cards,miss:{}};
+ D.decks.push(d);D.cur=d.id;if(D.set.mode==='drill')D.set.mode='listen';save();$('paste').value='';$('nm').value='';$('paste').oninput();render();
+ toast(plural(d.cards.length,'card')+' saved.');scrollTo(0,0);$('start').focus({preventScroll:true})};
+const PROMPT='Turn the notes in my photo into study cards. Write one card per line, just like this:\nterm - definition\n\nKeep each definition short, under 20 words. Use only what is in my notes. If you cannot read a word, write [check] there. No numbers, no bullets, no bold, no headings, and nothing else before or after the list.';
+$('prompt').textContent=PROMPT;
+$('copy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(PROMPT);ok=true}catch(e){
+  const t=el('textarea');t.value=PROMPT;t.style.cssText='position:fixed;top:0;opacity:0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch(e){}t.remove()}
+ if(!ok){const r=document.createRange();r.selectNodeContents($('prompt'));const s=getSelection();s.removeAllRanges();s.addRange(r)}
+ $('copy').focus();toast(ok?'Copied. Now paste it into Claude.':'Could not copy. The text is selected, so copy it by hand.')};
+try{synth.addEventListener('voiceschanged',drawSet)}catch(e){}
+save();render();
+</script>
+</body>
+</html>

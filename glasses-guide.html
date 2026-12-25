@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07050a">
+<title>Glasses HQ</title>
+<link rel="icon" href="glasses-192.png">
+<style>
+:root{--red:#ef4036;--bg:#07050a;--dim:rgba(255,255,255,.72);--line:rgba(255,255,255,.17);--glass:rgba(255,255,255,.065)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:74px;-webkit-text-size-adjust:100%}
+body{margin:0;background:radial-gradient(900px 620px at 50% -60px,rgba(239,64,54,.26),transparent 70%) no-repeat,var(--bg);color:#fff;font:17px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:22px 16px 80px}
+h1{font-size:clamp(34px,10vw,56px);line-height:1.02;margin:14px 0 8px;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.15;margin:46px 0 12px}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 10px}.dim{color:var(--dim)}
+a{color:#ff9a92}
+nav{position:sticky;top:0;z-index:5;background:rgba(7,5,10,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;padding:10px 12px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 15px;border:1px solid var(--line);border-radius:99px;background:var(--glass);color:#fff;text-decoration:none;font-weight:600;font-size:15px;margin-right:6px}
+.card{border:1px solid var(--line);background:var(--glass);border-radius:22px;padding:16px 18px;margin:0 0 12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 22px;border-radius:99px;background:var(--red);color:#fff;text-decoration:none;font-weight:700;margin:4px 8px 4px 0}
+.btn.alt{background:var(--glass);border:1px solid var(--line)}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.steps>li{counter-increment:s;position:relative;padding:0 0 18px 50px}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;border:2px solid var(--red);display:grid;place-items:center;font-weight:700}
+.say{display:grid;gap:8px}
+.say div{display:grid;grid-template-columns:1.15fr 1fr;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.say b{font-weight:700}.say span{color:var(--dim)}
+label.chk{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer;min-height:48px}
+label.chk input{width:24px;height:24px;flex:none;accent-color:var(--red);margin:1px 0 0}
+label.chk:has(input:checked) span{opacity:.5;text-decoration:line-through}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:1px 10px;font-size:13px;color:var(--dim);margin-left:6px}
+details{border-bottom:1px solid var(--line);padding:4px 0}
+summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700}
+summary::before{content:"+";color:var(--red);font-size:22px;width:26px;flex:none}
+details[open] summary::before{content:"−"}
+details>div{padding:0 0 12px 26px;color:var(--dim)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(max-width:460px){.say div{grid-template-columns:1fr;gap:2px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav aria-label="Sections"><a href="#start">Install</a><a href="#cards">Cards</a><a href="#say">What to say</a><a href="#shoot">Shoots</a><a href="#set">Settings</a><a href="#live">Live glasses</a><a href="#fix">Fix it</a></nav>
+<main>
+<h1>Glasses HQ</h1>
+<p class="dim">Everything your glasses can do, and how to do it.</p>
+
+<h2 id="start">Install Jarvis Eyes</h2>
+<p class="dim">Do this on your phone. About 5 minutes.</p>
+<ol class="steps">
+<li><h3>Get your free Google key</h3><p class="dim">Sign in, tap Create API key, copy it. If you already made one today, use the same one. Never paste it in a chat.</p><a class="btn alt" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get the key</a></li>
+<li><h3>Download the app</h3><p class="dim">Tap the button in Chrome. If it asks, tap Download anyway.</p><a class="btn" href="https://github.com/isaaxberg2/hq-zt4k/releases/latest/download/jarvis-eyes.apk">Download Jarvis Eyes</a></li>
+<li><h3>Install it</h3><p class="dim">Open the download. If your phone blocks it, tap Settings, turn on Allow from this source for Chrome, go back and tap Install. If Auto Blocker stops you, it's in Settings, Security and privacy. Turn it back on after.</p></li>
+<li><h3>Follow the Setup screen</h3><p class="dim">Paste the key and tap Save. Tap Allow both. For photos, pick <b>Allow all</b>.</p></li>
+<li><h3>Tap Run the card test</h3><p class="dim">It should see jack and ace of spades, nine of hearts, king of diamonds, ten of clubs. If it does, you're ready.</p></li>
+</ol>
+
+<h2 id="cards">Card coach</h2>
+<div class="card"><h3>With your glasses</h3>
+<ol class="steps">
+<li>Open Jarvis Eyes, tap <b>Cards</b>, pick your game, tap <b>Start</b>.</li>
+<li>Tap the circle and tell him what he can't see: <b>“Spades are trump, hearts were led, they're winning with the queen.”</b></li>
+<li>Fan your cards out, look at them, and say <b>“Hey Meta, take a picture.”</b></li>
+<li>Tap <b>Open Meta AI</b>, then <b>Import</b>.</li>
+<li>Listen. Jarvis says the cards he sees, then your move.</li>
+</ol>
+<p class="dim">You need the Import tap because photos only move over by themselves when the glasses are in their case. The live version won't need it.</p></div>
+<div class="card"><h3>Make it smarter</h3>
+<p class="dim">Euchre and rummy moves come from the real rules built into the app, so he won't give you an illegal play. Other games are his best guess. Words that help: “I lead,” “I play last,” “my partner's winning,” “should I call it?” He remembers trump until you change games. If he reads a card wrong, tap <b>Wrong cards</b> and say what they really are.</p></div>
+<div class="card"><h3>Fastest, with no import</h3>
+<p class="dim">Say <b>“Hey Meta, start live AI,”</b> then “Be my card coach. We're playing euchre. Say my cards first, then my best move.” Uses a lot of battery.</p></div>
+<p class="dim">Only play with it when everyone's cool with it, and never for money.</p>
+
+<h2 id="say">What to say</h2>
+<p class="dim">Start each one with “Hey Meta.”</p>
+<div class="card say">
+<div><b>“Start live AI”</b><span>Talk about whatever you're looking at</span></div>
+<div><b>“Start live translation”</b><span>Arabic to English in your ear. Pick Arabic in the app first, and stay online</span></div>
+<div><b>“Translate this text into English”</b><span>Signs, menus, labels</span></div>
+<div><b>“Take a 3K video”</b><span>Your sharpest clip</span></div>
+<div><b>“Take a slo-mo video”</b><span>Up to 1 minute</span></div>
+<div><b>“Start a hyperlapse”</b><span>Setup, warmups, editing. Up to 30 minutes</span></div>
+<div><b>“Send my last picture to Mom on WhatsApp”</b><span>Gets a photo off the glasses without taking them off</span></div>
+<div><b>“Remember this”</b><span>Where you parked, a locker number</span></div>
+<div><b>“Remind me to...”</b><span>Hands-free reminders</span></div>
+<div><b>“Call Dad”</b><span>Works once contacts are connected</span></div>
+</div>
+<p class="dim">For your day, homework, scores and bets, open <a href="./?glasses=1">Jarvis glasses mode</a>. To study by listening, open <a href="ear-study.html">Ear Study</a>.</p>
+
+<h2 id="shoot">Active Threads shoots</h2>
+<p class="dim">Your R6 II takes the hero shots. The glasses get what nobody else has: your point of view.</p>
+<div class="card" id="shots"><h3>Shot list <span class="tag">saves on this phone</span></h3>
+<label class="chk"><input type="checkbox"><span>Test a 10-second clip in the gym light, 1080p60 and 3K</span></label>
+<label class="chk"><input type="checkbox"><span>Walking into the arena or gym</span></label>
+<label class="chk"><input type="checkbox"><span>Hyperlapse of warmups</span></label>
+<label class="chk"><input type="checkbox"><span>Hands on the camera, shutter sound, then cut to the photo</span></label>
+<label class="chk"><input type="checkbox"><span>Player intros or tunnel run</span></label>
+<label class="chk"><input type="checkbox"><span>Crowd reaction after a big play</span></label>
+<label class="chk"><input type="checkbox"><span>Slo-mo of a dunk, goal or celebration</span></label>
+<label class="chk"><input type="checkbox"><span>Culling and editing hyperlapse at home</span></label>
+<a class="btn alt" id="reset" href="#shots" role="button">Clear for next game</a></div>
+<div class="card"><h3>Make clips look good</h3>
+<p class="dim">Get close, the lens is wide. Keep the light behind you. Turn your head slowly. The camera sits on the left, so look a little to the right to center your subject. Post vertical and under 60 seconds.</p>
+<p class="dim">Get the OK from the school or league first, and never film in locker rooms. Leave the recording light uncovered so people know.</p></div>
+<div class="card"><h3>Shoot coach in Jarvis Eyes</h3><p class="dim">Send a picture of the scene and he'll tell you where to stand, what to change on the camera, and a caption idea.</p></div>
+
+<h2 id="set">Best settings</h2>
+<div class="card" id="sets">
+<label class="chk"><input type="checkbox"><span><b>Longer clips.</b> Raise the limit from 30 seconds to 3 minutes</span></label>
+<label class="chk"><input type="checkbox"><span><b>Action:</b> 1080p at 60 fps with stabilization on High</span></label>
+<label class="chk"><input type="checkbox"><span><b>Looks:</b> 3K at 30 fps for people and places</span></label>
+<label class="chk"><input type="checkbox"><span><b>Auto-import on.</b> After a shoot, put the glasses in the case near home Wi-Fi</span></label>
+<label class="chk"><input type="checkbox"><span><b>Dynamic Photo on.</b> Takes a few frames so you can keep the best</span></label>
+<label class="chk"><input type="checkbox"><span><b>Conversation Focus.</b> Makes the person in front of you louder</span></label>
+<label class="chk"><input type="checkbox"><span><b>Battery Saver.</b> For long days</span></label>
+</div>
+<p class="dim">About 20 minutes in the case gets you to half a charge, so dock them at halftime. Clean them with a damp cloth, never alcohol, and dry off sweat before they go in the case.</p>
+
+<h2 id="live">Turn on live glasses</h2>
+<p class="dim">This is the full Tony Stark version: tap, ask, and Jarvis looks for himself. The app already has it. It's waiting on Meta.</p>
+<ol class="steps">
+<li>Try the <a href="https://wearables.developer.meta.com/signup/landing" target="_blank" rel="noopener">Meta developer signup</a> again. It was failing on Christmas.</li>
+<li>Make your organization and finish <b>identity verification</b>. Only give your ID to Meta.</li>
+<li>Go to Team, then Members, then <b>Connect</b>, and link the Meta account your glasses use.</li>
+<li>In the Meta AI app: Settings, App Info, tap the version number 5 times, turn on <b>Developer Mode</b>.</li>
+<li>In Jarvis Eyes: Setup, <b>Connect glasses</b>, then <b>Allow camera</b>.</li>
+</ol>
+
+<h2 id="fix">Fix it</h2>
+<div class="card">
+<details><summary>Jarvis never answers my photo</summary><div>Tap Start first, then take the picture. Then import it in Meta AI. Check that photos are set to Allow all in Setup. Pictures from before you tapped Start are skipped on purpose.</div></details>
+<details><summary>There's no Import button</summary><div>Glasses on and connected, phone Wi-Fi and Bluetooth on. If it's still missing, say “Hey Meta, stop autocapture,” then restart both.</div></details>
+<details><summary>I hear him on my phone, not my glasses</summary><div>Swipe down, hold Bluetooth, tap your glasses and turn on Media audio.</div></details>
+<details><summary>He reads cards wrong</summary><div>Spread them so every corner shows, get closer, add light, and don't let a lamp glare on them. Then use Wrong cards.</div></details>
+<details><summary>“Google's free limit is used up”</summary><div>Wait a minute. If it keeps happening, you've hit the daily limit and it comes back tomorrow.</div></details>
+<details><summary>It stops when my phone is down</summary><div>Settings, Apps, Jarvis Eyes, Battery, pick Unrestricted.</div></details>
+</div>
+</main>
+<script>
+/* remembers check marks on this phone only */
+(function(){var K='glasses-hq',s={};try{s=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+var save=function(){try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}};
+['shots','sets'].forEach(function(id){[].forEach.call(document.querySelectorAll('#'+id+' input'),function(c,i){var k=id+i;c.checked=!!s[k];c.addEventListener('change',function(){s[k]=c.checked;save()})})});
+document.getElementById('reset').addEventListener('click',function(e){e.preventDefault();[].forEach.call(document.querySelectorAll('#shots input'),function(c,i){c.checked=false;s['shots'+i]=false});save()})})();
+</script>
+</body>
+</html>
