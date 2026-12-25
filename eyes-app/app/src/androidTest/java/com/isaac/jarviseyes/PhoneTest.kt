@@ -214,6 +214,19 @@ class PhoneTest {
     }
   }
 
+  /** An old "remember this" must not swallow the next card question. */
+  @Test fun newQuestionReplacesTheOldOne() {
+    home()
+    inst.runOnMainSync { brain.startSession(); brain.asked("Remember this"); brain.asked("Clubs are trump and I lead") }
+    Thread.sleep(1200)
+    dropPhoto("Meta AI")
+    ui.waitUntil(15_000) { brain.ui.value.photo != null }
+    assertEquals("Clubs are trump and I lead", brain.ui.value.heard)
+    ui.waitUntil(10_000) { brain.ui.value.status.contains("Google key") }
+    assertTrue(brain.ui.value.saved.isEmpty())
+    inst.runOnMainSync { brain.stopSession() }
+  }
+
   @Test fun questionWaitsForThePhoto() {
     home()
     inst.runOnMainSync { brain.startSession(); brain.asked("Hearts are trump, what do I lead?") }

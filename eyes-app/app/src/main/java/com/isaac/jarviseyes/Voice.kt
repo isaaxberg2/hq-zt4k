@@ -137,10 +137,10 @@ class Ears(private val context: Context) {
     )
   }
 
-  /** What he said, or null if he said nothing. */
-  suspend fun hear(onPartial: (String) -> Unit = {}): String? = suspendCancellableCoroutine { c ->
+  /** What he said, or why nothing was heard. */
+  suspend fun hear(onPartial: (String) -> Unit = {}): Pair<String?, String?> = suspendCancellableCoroutine { c ->
     c.invokeOnCancellation { stop() }
-    listen(onPartial) { text, _ -> if (c.isActive) c.resume(text) }
+    listen(onPartial) { text, err -> if (c.isActive) c.resume(text to err) }
   }
 
   fun stop() {

@@ -15,6 +15,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 enum class Phase { IDLE, LISTENING, LOOKING, THINKING }
@@ -69,6 +72,15 @@ class Brain(private val app: Context) {
   private var savePending = false
   private var photoAt = 0L
   private var photoAnswered = false
+  private var pendingAt = 0L
+  /** A glasses photo that landed while he was still talking. */
+  private var held: Uri? = null
+  private val writing = Mutex()
+
+  private fun canWatch(): Boolean {
+    val p = if (android.os.Build.VERSION.SDK_INT >= 33) android.Manifest.permission.READ_MEDIA_IMAGES else android.Manifest.permission.READ_EXTERNAL_STORAGE
+    return app.checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED
+  }
   private val jarvis = JarvisData({ GeminiApi.fetch(it) }, { java.time.ZonedDateTime.now() })
   private val dir = java.io.File(app.filesDir, "remember").apply { mkdirs() }
   private var memories = Memories()
@@ -76,9 +88,19 @@ class Brain(private val app: Context) {
   init {
     mouth.speed = store.speed
     scope.launch {
-      memories = withContext(Dispatchers.IO) { Memories.fromJson(java.io.File(dir, "list").takeIf { it.exists() }?.let { store.unseal(it.readBytes()) }?.let { String(it) }) }
+      val found = writing.withLock { withContext(Dispatchers.IO) { loadList() } }
+      memories = memories.all.fold(found) { l, m -> l.add(m) }
       ui.update { it.copy(saved = memories.all) }
     }
+  }
+
+  /** A list that can't be read is kept aside, and rebuilt from the pictures so nothing disappears. */
+  private fun loadList(): Memories {
+    val f = java.io.File(dir, "list")
+    val good = if (f.exists()) store.unseal(f.readBytes())?.let { runCatching { org.json.JSONArray(String(it)); Memories.fromJson(String(it)) }.recoverCatching { _ -> Memories.fromJson(String(it)).also { m -> check(m.all.isNotEmpty()) } }.getOrNull() } else Memories()
+    if (good != null) return good
+    f.renameTo(java.io.File(dir, "list.bad"))
+    return Memories(dir.listFiles().orEmpty().filter { Regex("m\\d+").matches(it.name) }.map { Memory(it.name, it.name.drop(1).toLong(), "", "Saved picture", it.name) })
   }
 
   fun setSpeed(v: Float) {
@@ -129,7 +151,12 @@ class Brain(private val app: Context) {
       keepAlive()
       val sec = p.delaySeconds
       ui.update { it.copy(timing = if (sec == null) "" else "Photo reached your phone in $sec s") }
-      lookAt(p.uri, glasses = true)
+      val v = ui.value
+      when {
+        v.quiz.isNotBlank() -> {} // mid quiz: a stray photo doesn't end it
+        v.phase == Phase.LISTENING -> held = p.uri
+        else -> lookAt(p.uri, glasses = true)
+      }
     }
     keepAlive()
   }
@@ -154,6 +181,7 @@ class Brain(private val app: Context) {
   // ---- asking ----
 
   fun hush() {
+    if (ui.value.quiz.isNotBlank()) did("study")
     work?.cancel()
     ears.stop()
     mouth.hush()
@@ -163,37 +191,62 @@ class Brain(private val app: Context) {
   /** The big button: listen, look, answer. */
   fun talk() {
     if (ui.value.phase != Phase.IDLE) return hush()
-    mouth.hush()
+    hush()
+    held = null
     ui.update { it.copy(phase = Phase.LISTENING, status = "Listening", heard = "") }
     ears.listen({ t -> ui.update { it.copy(heard = t) } }) { text, err ->
-      if (text == null) fail(err ?: "Tap and try again.", aloud = false) else asked(text)
+      val h = held
+      when {
+        text != null -> asked(text)
+        h != null -> { held = null; lookAt(h, glasses = true) }
+        else -> fail(err ?: "Tap and try again.", aloud = false)
+      }
     }
   }
 
   /** Sends a question to the right place: his Jarvis page, his saved snaps, or the photo. */
   fun asked(text: String) {
+    val waiting = held
+    held = null
+    hush()
+    pending = ""
+    savePending = false
     if (ui.value.session) keepAlive()
     ui.update { it.copy(heard = text) }
+    if (waiting != null) { // a photo landed while he was talking: his words are about that photo
+      pending = text
+      savePending = Memories.wantsSave(text)
+      lookAt(waiting, glasses = true)
+      return
+    }
     val fresh = jpeg != null && System.currentTimeMillis() - photoAt < 2 * 60_000L
+    val low = text.lowercase()
+    val cards = ui.value.mode == Mode.CARDS
     when {
-      Memories.wantsFind(text) -> run { tell(memories.answer(text, System.currentTimeMillis()).say, "remember") }
-      Memories.wantsSave(text) -> if (fresh) saveThis(text) else { savePending = true; needPhoto(text) }
-      jarvis.wants(text) && !(ui.value.mode == Mode.CARDS && BARE_SCORE.matches(text.lowercase().trim(' ', '?', '.'))) -> askJarvis(text)
+      Memories.wantsFind(text) -> tell(memories.answer(text, System.currentTimeMillis()).say, "find")
+      Memories.wantsSave(text) -> if (fresh) saveThis(text) else needPhoto(text, save = true)
+      jarvis.wants(text) && !(cards && BARE_SCORE.matches(low.trim(' ', '?', '.'))) -> askJarvis(text)
       store.live && glasses.connected.value -> look(text)
+      fresh && ui.value.mode == Mode.STUDY -> run { study() }
       // In cards, new facts after a move mean a new hand, unless he is clearly asking about the last one.
-      fresh && (ui.value.mode != Mode.CARDS || !photoAnswered || SAME_HAND.containsMatchIn(text.lowercase())) -> think(text)
+      fresh && (!cards || !photoAnswered || SAME_HAND.containsMatchIn(low) && !NEW_FACTS.containsMatchIn(low)) -> think(text)
       else -> needPhoto(text)
     }
   }
 
-  private fun needPhoto(text: String) {
+  private fun needPhoto(text: String, save: Boolean = false) {
     pending = text
+    savePending = save
+    pendingAt = System.currentTimeMillis()
     jpeg = null
-    ui.update { it.copy(phase = Phase.IDLE, answer = null, photo = null, status = "Got it. Now say “Hey Meta, take a picture.”") }
-    mouth.say("Got it. Now take a picture.")
+    if (!ui.value.session && canWatch()) SessionService.start(app)
+    val hint = if (canWatch()) "Got it. Now say “Hey Meta, take a picture.”" else "Got it. Use Phone camera, or pick Allow all for photos in Setup."
+    ui.update { it.copy(phase = Phase.IDLE, answer = null, photo = null, status = hint) }
+    mouth.say(if (canWatch()) "Got it. Now take a picture." else "Got it. I can't see your glasses photos yet. Pick allow all in Setup.")
   }
 
   private fun tell(say: String, what: String) {
+    pending = ""
     ui.update { it.copy(phase = Phase.IDLE, status = "", photo = null, timing = "", answer = Answer("", say)) }
     mouth.say(say)
     did(what)
@@ -246,6 +299,7 @@ class Brain(private val app: Context) {
   private suspend fun save(said: String) {
     savePending = false
     val pic = jpeg ?: return
+    photoAnswered = true
     val key = store.key() ?: throw Problem("Add your free Google key in Setup first.")
     ui.update { it.copy(phase = Phase.THINKING, status = "Saving") }
     val note = Memories.noteFrom(said)
@@ -253,16 +307,22 @@ class Brain(private val app: Context) {
     val now = System.currentTimeMillis()
     val m = Memory("m$now", now, note, a.seen, "m$now")
     memories = memories.add(m)
-    withContext(Dispatchers.IO) { java.io.File(dir, m.file).writeBytes(store.seal(pic)) }
-    writeList()
+    withContext(NonCancellable) {
+      withContext(Dispatchers.IO) { java.io.File(dir, m.file).writeBytes(store.seal(pic)) }
+      writeList()
+    }
     ui.update { it.copy(saved = memories.all) }
     done(a, "remember")
   }
 
-  private suspend fun writeList() = withContext(Dispatchers.IO) {
-    val t = java.io.File(dir, "list.new")
-    t.writeBytes(store.seal(memories.toJson().toByteArray()))
-    t.renameTo(java.io.File(dir, "list"))
+  private suspend fun writeList() = writing.withLock {
+    val now = memories
+    withContext(NonCancellable + Dispatchers.IO) {
+      val t = java.io.File(dir, "list.new")
+      t.writeBytes(store.seal(now.toJson().toByteArray()))
+      val to = java.io.File(dir, "list")
+      if (!t.renameTo(to)) { t.copyTo(to, overwrite = true); t.delete() }
+    }
   }
 
   suspend fun picture(m: Memory): Bitmap? = withContext(Dispatchers.IO) {
@@ -299,7 +359,9 @@ class Brain(private val app: Context) {
       mouth.sayAndWait(line)
       if (q.finished || quiet >= 2) break
       ui.update { it.copy(phase = Phase.LISTENING, status = "Say your answer. “Skip” and “stop” work too.") }
-      val said = ears.hear { t -> ui.update { it.copy(heard = t) } }.orEmpty()
+      val (heard, err) = ears.hear { t -> ui.update { it.copy(heard = t) } }
+      if (err != null && "hear anything" !in err) { ui.update { it.copy(quiz = "") }; throw Problem(err) }
+      val said = heard.orEmpty()
       quiet = if (said.isBlank()) quiet + 1 else 0
       if (ui.value.session) keepAlive()
       if (quiet >= 2) {
@@ -319,9 +381,13 @@ class Brain(private val app: Context) {
     ui.update { it.copy(phase = Phase.LOOKING, status = "Looking through your glasses", timing = "") }
     use(glasses.capture())
     handle(ask)
+    did("glasses")
   }
 
-  private fun question(): String = pending.ifBlank { ui.value.mode.ask }.also { pending = "" }
+  private fun question(): String {
+    if (System.currentTimeMillis() - pendingAt > 3 * 60_000L && pendingAt > 0) { pending = ""; savePending = false }
+    return pending.ifBlank { ui.value.mode.ask }.also { pending = ""; pendingAt = 0 }
+  }
 
   /** What to do with a photo depends on the mode he picked or what he just said. */
   private suspend fun handle(ask: String) {
@@ -347,10 +413,13 @@ class Brain(private val app: Context) {
   fun lookAt(b: Bitmap, ask: String) = run {
     ui.update { it.copy(phase = Phase.LOOKING, heard = ask) }
     use(b)
-    answer(ask)
-    jpeg = null // a test photo must never answer a real question later
-    turns.clear()
-    did("test")
+    val mine = jpeg
+    try {
+      answer(ask)
+    } finally { // a test photo must never answer a real question later
+      if (jpeg === mine) jpeg = null
+      turns.clear()
+    }
   }
 
   fun think(ask: String) = run { answer(ask) }
@@ -369,6 +438,7 @@ class Brain(private val app: Context) {
   private suspend fun use(b: Bitmap) {
     jpeg = withContext(Dispatchers.Default) { Pictures.jpeg(b) }
     // Keep what he told us (trump, who dealt), drop old card reads so they can't be mistaken for this hand.
+    turns.removeAll { System.currentTimeMillis() - it.at > 3 * 60_000L }
     turns.replaceAll { it.copy(answered = "(answer about an earlier photo)") }
     photoAt = System.currentTimeMillis()
     photoAnswered = false
@@ -378,8 +448,9 @@ class Brain(private val app: Context) {
   private suspend fun answer(ask: String, fix: String = "") {
     val key = store.key() ?: throw Problem("Add your free Google key in Setup first.")
     val u = ui.value
+    if (u.mode == Mode.CARDS && fix.isBlank() && NEW_FACTS.containsMatchIn(ask.lowercase())) turns.clear() // he just told me the new situation
     ui.update { it.copy(phase = Phase.THINKING, status = "Thinking") }
-    val a = GeminiApi.ask(key, Prompts.system(u.mode, u.game), Prompts.user(ask, turns, fix), jpeg, u.game.takeIf { u.mode == Mode.CARDS }).let { if (u.mode == Mode.CARDS) it.coached(u.game) else it }
+    val a = GeminiApi.ask(key, Prompts.system(u.mode, u.game), Prompts.user(ask, turns, fix), jpeg, u.game.takeIf { u.mode == Mode.CARDS }).let { if (u.mode == Mode.CAPTION) it.copy(more = Caption.hashtags(it.more)) else it }.let { if (u.mode == Mode.CARDS) it.coached(u.game) else it }
     currentCoroutineContext().ensureActive()
     turns.add(Turn(if (fix.isBlank()) ask else "Correction: $fix", (a.seen + ". " + a.say).take(400)))
     if (turns.size > Prompts.MAX_TURNS) turns.removeAt(0)
@@ -421,6 +492,7 @@ class Brain(private val app: Context) {
   private companion object {
     const val PAGE = "https://isaaxberg2.github.io/hq-zt4k/"
     val SAME_HAND = Regex("\\b(why|again|instead|what if|same|explain|that card|are you sure|actually)\\b")
+    val NEW_FACTS = Regex("\\b(trump|led|leads?|dealt|turned up|top card|i drew|i just drew|my bid|we called|they called|broken)\\b")
     val BARE_SCORE = Regex("(what'?s|what is|whats) (the|our|my) score|who'?s winning|score")
     val SCORE_TALK = Regex("\\b(score|scores|bets?|play|plays|game|win|won|lose|lost|browns|steelers|cavs|jackets|reds|ohio state|buckeyes)\\b")
   }
@@ -429,6 +501,7 @@ class Brain(private val app: Context) {
     work?.cancel()
     ears.stop()
     mouth.hush()
+    ui.update { it.copy(quiz = "") }
     work = scope.launch {
       try {
         block()

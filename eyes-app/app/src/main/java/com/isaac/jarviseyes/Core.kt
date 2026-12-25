@@ -45,7 +45,7 @@ data class Answer(
       }.trim()
 }
 
-data class Turn(val asked: String, val answered: String)
+data class Turn(val asked: String, val answered: String, val at: Long = System.currentTimeMillis())
 
 object Prompts {
   const val MAX_TURNS = 6
