@@ -37,8 +37,44 @@ data class Facts(
     val winningCard: Card? = null,
     val weCalled: Boolean = false,
     val last: Boolean = false,
-    val job: String = "", // lead, play, call, discard
+    val job: String = "", // lead, play, call, draw, discard, bid, pass, bet
+    /** Cards already played to this trick, first one first. */
+    val trick: List<Card> = emptyList(),
+    /** Spades or hearts have been broken, as far as he said. Null = he didn't say. */
+    val broken: Boolean? = null,
+    val myBid: Int? = null,
+    val myTricks: Int? = null,
+    val players: Int? = null,
+    val pot: Double? = null,
+    val toCall: Double? = null,
+    val uno: List<UnoCard> = emptyList(),
+    val unoTop: UnoCard? = null,
+    /** Color picked after a wild: R, Y, G or B. */
+    val unoColor: Char? = null,
 )
+
+/** color: R, Y, G, B, or W for wilds. face: 0-9, SKIP, REVERSE, DRAW2, WILD, WILD4. */
+data class UnoCard(val color: Char, val face: String) {
+  val name: String
+    get() = when (face) {
+      "WILD" -> "wild"
+      "WILD4" -> "wild draw four"
+      else -> "${COLORS[color]} ${mapOf("SKIP" to "skip", "REVERSE" to "reverse", "DRAW2" to "draw two")[face] ?: face}"
+    }
+
+  companion object {
+    val COLORS = mapOf('R' to "red", 'Y' to "yellow", 'G' to "green", 'B' to "blue")
+
+    /** "R5", "GSKIP", "BDRAW2", "WILD", "WILD4". Null if it isn't a real Uno card. */
+    fun of(text: String): UnoCard? {
+      val t = text.uppercase().replace(Regex("[^A-Z0-9]"), "")
+      if (t == "WILD" || t == "WILD4") return UnoCard('W', t)
+      val c = t.firstOrNull()?.takeIf { it in COLORS } ?: return null
+      val f = t.drop(1)
+      return if (f in listOf("SKIP", "REVERSE", "DRAW2") || f.length == 1 && f[0].isDigit()) UnoCard(c, f) else null
+    }
+  }
+}
 
 object Coach {
   /** The move, or null when this game or question isn't one the rules cover. */
