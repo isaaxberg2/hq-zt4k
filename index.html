@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jarvis</title>
+<script>if(/[?&]glasses\b/.test(location.search)){document.documentElement.classList.add('gl');document.title='Jarvis Glasses';document.write('<link rel="manifest" href="glasses.webmanifest"><meta name="theme-color" content="#07050a"><link rel="icon" href="glasses-192.png"><link rel="apple-touch-icon" href="glasses-192.png">')}</script>
+<script src="glasses.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@1&family=Michroma&display=swap">
 <style>
@@ -103,6 +105,8 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visi
 <div id="talkYou"></div>
 <div id="talkSay"></div>
 <a id="talkAsk" target="_blank" rel="noopener">Ask Claude instead</a>
+<div id="glPanel" role="status"></div>
+<div id="talkChips"><button type="button" data-q="Brief me">Brief me</button><button type="button" data-q="Scores">Scores</button><button type="button" data-q="What's due?">What's due</button><button type="button" data-q="How are my bets?">Bets</button><button type="button" data-q="Best game to shoot?">Shoot</button><button type="button" id="glTest">Test my glasses</button><a id="glGo" href="?glasses=1">Glasses mode</a></div>
 <form id="talkForm"><input id="talkIn" placeholder="Or type here" aria-label="Type to Jarvis" autocomplete="off"><button>Send</button></form>
 </div>
 <div id="intro" aria-hidden="true">
@@ -235,6 +239,20 @@ dialog::backdrop{background:rgba(20,5,12,.55);backdrop-filter:blur(6px)}.dlg{pad
 #talkYou{font-size:15px;color:rgba(255,255,255,.6);max-width:640px;text-align:center;min-height:20px}
 #talkSay{font-size:clamp(17px,2.4vw,21px);line-height:1.45;max-width:640px;text-align:center;min-height:30px}
 #talkAsk{display:none}
+#talkChips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:640px}
+#talkChips button,#glGo{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font-weight:600;font-size:14.5px;text-decoration:none;display:inline-flex;align-items:center}
+.gl #intro,.gl #glGo{display:none}html:not(.gl) #talkChips #glTest{display:none}
+.gl #talk{justify-content:flex-start;gap:12px;padding:76px 20px calc(16px + env(safe-area-inset-bottom));overflow-y:auto}
+.gl #talkName{display:none}
+.gl #orbBtn{width:min(46vw,24vh,220px);flex:none}
+.gl #talkSay{flex:1 0 auto;font-size:clamp(25px,7.4vw,46px);line-height:1.25;font-weight:700;max-width:900px;display:grid;place-items:center;overflow-wrap:anywhere}
+.gl #talkSay.long{font-size:clamp(21px,5.8vw,34px)}
+.gl #talkState{font-size:16px;text-align:center}
+.gl #talkForm,.gl #talkChips{flex:none}
+#glPanel{display:none;width:min(92vw,560px);flex:none;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);border-radius:20px;padding:16px;font-size:16px;line-height:1.45;text-align:left}
+#glPanel.on{display:block}#glPanel b{display:block;font-size:18px;margin-bottom:6px}
+#glPanel .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#glPanel button{min-height:46px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font-weight:600;font-size:15px}
 #talkForm{display:flex;gap:8px;width:min(92vw,520px);margin-top:6px}
 #talkForm input{flex:1;min-height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;padding:0 18px;font-size:15px}
 #talkForm button,#talkAsk{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#fff;font-weight:600;text-decoration:none;align-items:center}
@@ -392,8 +410,8 @@ const deriveKey=async pass=>{const km=await crypto.subtle.importKey('raw',new Te
 const fetchEnc=async()=>{const r=await fetch('data.enc.json?ts='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('none');return r.json()};
 const openData=async(f,key)=>JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(f.iv)},key,b64(f.ct))));
 const syncSocial=()=>{const H=ST.social.slice().sort((a,b)=>a.d.localeCompare(b.d)),c=H[H.length-1];DATA.threads=Object.assign({},SAMPLE.threads,DATA.threads,{ig:c.ig,tt:c.tt,igTrend:H.length>1?H.map(x=>x.ig):[c.ig,c.ig],goal:5000})};
-const useData=d=>{const sp=Object.assign({},SAMPLE.sports,d.sports||{});DATA=Object.assign({},SAMPLE,d,{sports:sp});if(d.week&&!d.week.some(w=>w.ev.length))DATA.week=SAMPLE.week;if(d.today&&!d.today.length)DATA.today=SAMPLE.today;META={live:d.live||[],generatedAt:d.generatedAt,connected:true};syncSocial()};
-const lockShow=on=>{$('lock').classList.toggle('gone',!on);if(on)setTimeout(()=>$('lockIn').focus(),50)};
+const useData=d=>{const sp=Object.assign({},SAMPLE.sports,d.sports||{});DATA=Object.assign({},SAMPLE,d,{sports:sp});if(d.week&&!d.week.some(w=>w.ev.length))DATA.week=SAMPLE.week;if(d.today&&!d.today.length)DATA.today=SAMPLE.today;META={live:d.live||[],generatedAt:d.generatedAt,connected:true,hero:!!d.hero,top:!!d.top};syncSocial()};
+const lockShow=on=>{$('lock').classList.toggle('gone',!on);if(!on&&document.documentElement.classList.contains('gl'))setTimeout(()=>window.dispatchEvent(new Event('jv-unlocked')),0);if(on)setTimeout(()=>$('lockIn').focus(),50)};
 let timer=0;const startRefresh=()=>{clearInterval(timer);timer=setInterval(refresh,300000)};
 const boot=async()=>{let f;try{f=await fetchEnc()}catch(e){return}
  let saved=null;try{saved=localStorage.getItem('jv-key')||sessionStorage.getItem('jv-key')}catch(e){}
@@ -459,46 +477,61 @@ const VOICE=(()=>{const JUNK=/albert|bad news|bahh|bells|boing|bubbles|cellos|go
  return {speak,pick,options,stars,stop:()=>{try{speechSynthesis.cancel()}catch(e){}}}})();
 
 /* ---------- talk mode: the J button opens the orb ---------- */
+const GL=document.documentElement.classList.contains('gl');
 const TALK={on:false,rec:null,last:''};
 const tState=(s,msg)=>{$('talk').dataset.s=s;$('talkState').textContent=msg};
 const lc=s=>(s||'').toLowerCase();
 const sirT=()=>S.sir?', sir':'';
 const listN=(a,n=3)=>a.slice(0,n).map(x=>x).join('; ');
 const openSchool=()=>DATA.school.filter(x=>!isDone(x.id));
-const brief=()=>{const t=DATA.top.filter(x=>!ST.done[x.id]);return `${greet().replace(/<[^>]*>/g,'')}. ${DATA.hero?`${DATA.hero.pre} ${DATA.hero.title}, ${DATA.hero.days===0?'today':DATA.hero.days===1?'tomorrow':'in '+DATA.hero.days+' days'}. `:''}${t.length?`Your top ${Math.min(3,t.length)}: ${t.slice(0,3).map(x=>x.t).join(', ')}.`:'Nothing urgent on your list.'}`};
+const heroNow=()=>!META.connected||META.hero?DATA.hero:null;
+const brief=()=>{const DH=heroNow(),t=(!META.connected||META.top?DATA.top:[]).filter(x=>!ST.done[x.id]);return `${greet().replace(/<[^>]*>/g,'')}. ${DH?`${DH.pre} ${DH.title}, ${DH.days===0?'today':DH.days===1?'tomorrow':'in '+DH.days+' days'}. `:''}${t.length?`Your top ${Math.min(3,t.length)}: ${t.slice(0,3).map(x=>x.t).join(', ')}.`:'Nothing urgent on your list.'}`};
+/* once unlocked, never read sample numbers out loud as if they were real */
+const liveOn=k=>!META.connected||META.live.includes(k);
+const CLS=[['psych','psych','psychology'],['stats','stats','statistics'],['Brit Lit','brit lit','british','lit','literature'],['forensics','forensic','forensics'],['theology','theology','religion'],['business law','business law'],['woodworking','woodworking','wood shop']];
+const classAsked=q=>{const c=CLS.find(c=>c.slice(1).some(w=>new RegExp('\\b'+w+'\\b').test(q)));if(!c)return null;const re=new RegExp('\\b('+c.slice(1).join('|')+')','i');return {name:c[0],hit:x=>re.test(guessCls(x)+' '+x.t+' '+(x.cls||''))}};
+const savedAgo=()=>{const m=META.generatedAt?Math.round((Date.now()-Date.parse(META.generatedAt))/60000):null;return m==null?'':m<1?'just now':m<60?`${m} minutes ago`:`${Math.round(m/60)} hours ago`};
+const smartAnswer=async raw=>{
+ if(GL&&!META.connected&&!(window.JGL&&JGL.teamsFor(raw).length))return "I can't reach your data yet. Check your internet, then open me again and unlock.";
+ if(window.JGL){
+  if(JGL.teamsFor(raw).length){try{return await JGL.askScore(raw)}catch(e){const a=/ohio state|buckeyes|osu|^scores?$/i.test(raw)&&META.connected?answer('ohio state score'):null;return a?`I can't reach ESPN. Saved ${savedAgo()}: ${a}`:"I can't reach ESPN right now. Try again in a minute."}}
+  if(JGL.wantsBets(raw)&&!/yesterday|record|season|last night/i.test(raw)&&META.connected){try{return await JGL.askBets(raw)}catch(e){}}
+ }
+ return answer(raw)};
 const answer=raw=>{const q=lc(raw).replace(/[?!.,]/g,' ').replace(/\s+/g,' ').trim();const has=(...w)=>w.some(x=>new RegExp('\\b'+x+'\\b').test(q));const fun=S.fun;
  if(!q)return "I didn't catch that. Try again?";
  let m=q.match(/^(?:add|put|remind me to|remind me|note|capture)\s+(.+?)(?:\s+(?:to|on) (?:my )?(?:list|to-?do(?: list)?|reminders))?$/);
  if(m&&!/^(?:my|the) (?:list|to-?do)/.test(m[1])){const t=m[1].replace(/^to\s+/,'');ST.capture.unshift({t:t.charAt(0).toUpperCase()+t.slice(1),when:new Date().toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),done:false});saveST();render();return `Added "${t}" to your list${sirT()}.`}
  if(has('thanks','thank you','thank'))return fun?`Anytime${sirT()}. That's literally my whole job.`:`Anytime${sirT()}.`;
  if(/^(hi|hey|hello|yo|sup|what'?s up)\b/.test(q)&&q.split(' ').length<=3)return `Hey ${S.sir?'sir':S.you||'Isaac'}. What do you need?`;
- if(has('help','what can you do','what do you do'))return "Ask me what's due, what's next, how the gym week looks, money made, emails, the Ohio State score, games tonight or the weather. Or say add, then anything, and I'll put it on your list.";
+ if(has('help','what can you do','what do you do'))return "Ask me what's due, what's next, how the gym week looks, money made, emails, the score for any of your teams, your open bets, the best game to shoot, games tonight or the weather. Or say add, then anything, and I'll put it on your list.";
+ if(has('shoot','shooting')){const G=liveOn('threads')?((DATA.threads&&DATA.threads.games)||[]):[];if(!G.length)return "I don't have any games to shoot on the board yet.";const g=G.find(x=>/top/i.test(x[3]))||G[0],n=G.find(x=>x!==g);return `Best one: ${g[1]}, ${g[0]}. ${g[2].replace(/\s*·\s*/g,', ')}.${n?` After that, ${n[1]}, ${n[0]}.`:''}`}
  if(has('brief','my day','plan','what do i have','whats on my plate','what s on my plate'))return brief();
  if(has('test','tests','quiz','quizzes','exam','exams')){const t=openSchool().filter(x=>/test|quiz|exam|assessment|check/i.test(x.t));return t.length?`${t.length} coming up: ${listN(t.map(x=>`${x.t}, ${x.due}`))}.`:`No tests or quizzes on the board${sirT()}.`}
- if(has('due','homework','assignment','assignments','school','schoology')){const all=openSchool();const day=has('today','tonight')?0:has('tomorrow')?1:null;const t=day==null?all.filter(x=>x.days<=6):all.filter(x=>x.days===day);if(!t.length)return day===0?`Nothing due today${sirT()}.`:day===1?`Nothing due tomorrow. ${fun?'Enjoy it.':''}`:`Nothing due this week${sirT()}.`;return `${t.length} ${day===0?'due today':day===1?'due tomorrow':'due this week'}: ${listN(t.map(x=>day==null?`${x.t}, ${x.due}`:x.t),4)}.`}
- if(has('gym','lift','lifting','workout','train','training')){const G=DATA.gym;if(!G)return "I don't have your gym data yet.";return `${G.today}. You're at ${G.done} of ${G.goal} lifts this week, last one ${G.last}${G.next&&!G.planToday?', next is '+G.next:''}.`}
- if(has('money','made','make','earned','earn','sales','sale','sold','venmo','etsy','gumroad','cash app')){const M=DATA.money;if(!M)return "Money isn't connected yet.";return `${money(M.month)} this month${M.week!=null?`, ${money(M.week)} this week`:''}. That's ${(M.month/M.goal*100).toFixed(1)} percent of your ${money(M.goal)} goal.${fun&&M.month>0?' Keep stacking.':''}`}
- if(has('email','emails','inbox','mail','reply','replies')){const n=DATA.inbox.filter(m=>!isDone(m.id));return n.length?`${n.length} waiting on a reply. ${listN(n.map(m=>`${m.s}, from ${m.from.split(' · ')[0]}`),2)}.`:`Inbox is clear. Nobody's waiting on you.`}
+ if(classAsked(q)||has('due','homework','assignment','assignments','school','schoology')){const all0=openSchool(),cw=classAsked(q),all=cw?all0.filter(cw.hit):all0;if(cw&&!all.length)return `Nothing on the board for ${cw.name}${sirT()}.`;const day=has('today','tonight')?0:has('tomorrow')?1:null;const t=day==null?all.filter(x=>x.days<=6):all.filter(x=>x.days===day);if(!t.length)return day===0?`Nothing due today${sirT()}.`:day===1?`Nothing due tomorrow. ${fun?'Enjoy it.':''}`:`Nothing due this week${sirT()}.`;return `${t.length} ${day===0?'due today':day===1?'due tomorrow':'due this week'}: ${listN(t.map(x=>day==null?`${x.t}, ${x.due}`:x.t),4)}.`}
+ if(has('gym','lift','lifting','workout','train','training')){const G=DATA.gym;if(!G||!liveOn('gym'))return "I don't have your gym data yet.";return `${G.today}. You're at ${G.done} of ${G.goal} lifts this week, last one ${G.last}${G.next&&!G.planToday?', next is '+G.next:''}.`}
+ if(has('money','made','make','earned','earn','sales','sale','sold','venmo','etsy','gumroad','cash app')){const M=DATA.money;if(!M||!liveOn('money'))return "Money isn't connected yet.";return `${money(M.month)} this month${M.week!=null?`, ${money(M.week)} this week`:''}. That's ${(M.month/M.goal*100).toFixed(1)} percent of your ${money(M.goal)} goal.${fun&&M.month>0?' Keep stacking.':''}`}
+ if(has('email','emails','inbox','mail','reply','replies')){if(!liveOn('inbox'))return "Your inbox isn't connected yet.";const n=DATA.inbox.filter(m=>!isDone(m.id));return n.length?`${n.length} waiting on a reply. ${listN(n.map(m=>`${m.s}, from ${m.from.split(' · ')[0]}`),2)}.`:`Inbox is clear. Nobody's waiting on you.`}
  if(has('score','ohio state','buckeyes','osu','game')&&!has('tonight','watch')){const L=DATA.sports&&DATA.sports.live;if(!L)return "No Ohio State game on the board.";if(L.state==='in'||(L.state==null&&L.us!=null))return `${L.team} ${L.us}, ${L.opp} ${L.them}, ${L.clock}${L.tv?', on '+L.tv:''}.`;if(L.state==='post')return `Final: ${L.team} ${L.us}, ${L.opp} ${L.them}.`;return `${L.team} plays ${L.opp} ${L.clock||'soon'}${L.tv?' on '+L.tv:''}.`}
  if(has('tonight','watch','games','on tv','on tonight')){const T=(DATA.sports&&DATA.sports.tonight)||[];return T.length?`Best games: ${listN(T.map(g=>`${g[1]} at ${g[0]}${g[2]?' on '+g[2]:''}`))}.`:'Nothing big on tonight.'}
- if(has('war room','war rooms','bets','bet','betting','parlay','parlays','record')){const W=DATA.war;if(!W)return 'War Rooms are not connected yet.';return `War Rooms ${W.ydayPL>=0?'up':'down'} ${money(Math.abs(W.ydayPL))} yesterday, ${W.yday}. ${W.open} open bets${W.total!=null?`, and ${W.total>=0?'up':'down'} ${money(Math.abs(W.total))} on the season across all rooms`:''}. Paper money.${W.best&&W.best[0]?` Best edge today: ${W.best[0].pick}.`:''}`}
+ if(has('war room','war rooms','bets','bet','betting','parlay','parlays','record')){const W=DATA.war;if(!W||!liveOn('war'))return 'War Rooms are not connected yet.';return `War Rooms ${W.ydayPL>=0?'up':'down'} ${money(Math.abs(W.ydayPL))} yesterday, ${W.yday}. ${W.open} open bets${W.total!=null?`, and ${W.total>=0?'up':'down'} ${money(Math.abs(W.total))} on the season across all rooms`:''}. Paper money.${W.best&&W.best[0]?` Best edge today: ${W.best[0].pick}.`:''}`}
  if(has('followers','instagram','tiktok','shoot','shooting','active threads')){const H=ST.social[ST.social.length-1],G=(DATA.threads&&DATA.threads.games)||[];return `${H.ig.toLocaleString()} on Instagram and ${H.tt.toLocaleString()} on TikTok.${G[0]?` Best game to shoot: ${G[0][1]}, ${G[0][0]}.`:''}`}
  if(has('weather','cold','rain','snow','outside','temperature','jacket')){const W=DATA.weather;return W&&W.t!=null?`${W.t} degrees and ${lc(W.txt)} in Columbus.${W.t<35?' Grab a jacket.':''}`:"I don't have the weather right now."}
- if(has('next','up next'))return DATA.hero?`${DATA.hero.title}, ${DATA.hero.days===0?'today':DATA.hero.days===1?'tomorrow':'in '+DATA.hero.days+' days'}${DATA.hero.when?', '+DATA.hero.when.replace(/^\w+, /,''):''}.`:brief();
+ if(has('next','up next')){const DH=heroNow();return DH?`${DH.title}, ${DH.days===0?'today':DH.days===1?'tomorrow':'in '+DH.days+' days'}${DH.when?', '+DH.when.replace(/^\w+, /,''):''}.`:brief();}
  if(has('time'))return `It's ${new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`;
  if(has('date','day is it','today'))return `It's ${new Date().toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})}.`;
  if(has('who are you','your name'))return `I'm ${S.name}. I run your day so you don't have to.`;
  return null};
-const talkReply=raw=>{$('talkYou').textContent=raw?`“${raw}”`:'';$('talkAsk').style.display='none';tState('think','Thinking…');let a=answer(raw);if(a==null){a=`I can't answer that one on my own yet. Tap Ask Claude and it'll pick it up.`;const ak=$('talkAsk');ak.href='https://claude.ai/new?q='+encodeURIComponent(raw);ak.style.display='inline-flex'}
- setTimeout(()=>{$('talkSay').textContent=a;tState('speak','Talking… tap the circle to cut in');const ok=VOICE.speak(a,{end:()=>{if(!TALK.on)return;if($('talkHfIn').checked&&$('talkAsk').style.display==='none')listen();else tState('idle','Tap the circle and talk')}});if(!ok)tState('idle','Voice is off on this browser. Reply is on screen.')},250)};
-const listen=()=>{VOICE.stop();const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){tState('idle','This browser can’t hear you. Use Chrome or Safari, or type below.');return}
+const talkReply=async raw=>{$('talkYou').textContent=raw?`“${raw}”`:'';$('talkAsk').style.display='none';tState('think','Thinking…');const tk=TALK.tk=(TALK.tk||0)+1;$('glPanel').classList.remove('on');let a=null;try{a=await smartAnswer(raw)}catch(e){}if(tk!==TALK.tk||!TALK.on)return;if(a==null){a=`I can't answer that one on my own yet. Tap Ask Claude and it'll pick it up.`;const ak=$('talkAsk');ak.href='https://claude.ai/new?q='+encodeURIComponent(raw);ak.style.display='inline-flex'}
+ setTimeout(()=>{if(tk!==TALK.tk||!TALK.on)return;$('talkSay').textContent=a;$('talkSay').classList.toggle('long',a.length>110);tState('speak','Talking… tap the circle to cut in');const ok=VOICE.speak(a,{end:()=>{if(!TALK.on)return;if($('talkHfIn').checked&&$('talkAsk').style.display==='none')listen();else tState('idle','Tap the circle and talk')}});if(!ok)tState('idle','Voice is off on this browser. Reply is on screen.')},250)};
+const listen=(cb)=>{TALK.tk=(TALK.tk||0)+1;VOICE.stop();const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){tState('idle','This browser can’t hear you. Use Chrome or Safari, or type below.');return}
  try{TALK.rec&&TALK.rec.abort()}catch(e){}const r=new R();TALK.rec=r;r.lang='en-US';r.interimResults=true;r.maxAlternatives=1;let final='',got=false;
  r.onresult=ev=>{let t='';for(const x of ev.results){t+=x[0].transcript;if(x.isFinal)final=t}got=true;$('talkYou').textContent=t};
  r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed')tState('idle','Mic is blocked. Allow the mic for this site, or type below.');else if(ev.error==='no-speech')tState('idle','Didn’t hear anything. Tap the circle to try again.')};
- r.onend=()=>{if(TALK.rec!==r)return;TALK.rec=null;const said=(final||$('talkYou').textContent||'').replace(/[“”]/g,'').trim();if(got&&said&&TALK.on)talkReply(said);else if($('talk').dataset.s==='listen')tState('idle','Tap the circle and talk')};
+ r.onend=()=>{if(TALK.rec!==r)return;TALK.rec=null;const said=(final||$('talkYou').textContent||'').replace(/[“”]/g,'').trim();if(typeof cb==='function')cb(got?said:'');else if(got&&said&&TALK.on)talkReply(said);else if($('talk').dataset.s==='listen')tState('idle','Tap the circle and talk')};
  tState('listen','Listening…');$('talkYou').textContent='';try{r.start()}catch(e){tState('idle','Mic is busy. Tap again.')}};
 const openTalk=()=>{TALK.on=true;$('talkName').textContent=S.name;$('talk').classList.remove('gone');$('talkSay').textContent='';$('talkYou').textContent='';$('talkAsk').style.display='none';tState('idle','Tap the circle and talk');try{LS.set('jv-hf',$('talkHfIn').checked)}catch(e){}};
-const closeTalk=()=>{TALK.on=false;VOICE.stop();try{TALK.rec&&TALK.rec.abort()}catch(e){}TALK.rec=null;$('talk').classList.add('gone')};
+const closeTalk=()=>{if(GL){location.href=location.pathname;return}TALK.on=false;VOICE.stop();try{TALK.rec&&TALK.rec.abort()}catch(e){}TALK.rec=null;$('talk').classList.add('gone')};
 $('logo').addEventListener('click',e=>{e.preventDefault();openTalk()});$('logo').setAttribute('aria-label','Talk to Jarvis');$('logo').setAttribute('data-tip','Talk');
 $('orbBtn').addEventListener('click',()=>{const s=$('talk').dataset.s;if(s==='listen'){try{TALK.rec&&TALK.rec.stop()}catch(e){}return}listen()});
 $('talkX').addEventListener('click',closeTalk);
@@ -512,9 +545,24 @@ const fillVoice=()=>{const t=draft.voiceType||'guy';document.querySelectorAll('i
 document.addEventListener('change',e=>{const t=e.target;if(t.name==='vtype'){draft.voiceType=t.value;draft.voiceName='';fillVoice()}else if(t.id==='sVoice'){draft.voiceName=t.value;fillVoice()}else if(t.id==='sRate'){draft.voiceRate=+t.value}});
 $('vTry').addEventListener('click',()=>VOICE.speak(`Hey ${draft.sir?'sir':draft.you||'Isaac'}. ${draft.name} here. You've got three things today, and the gym is waiting.`,{s:draft}));
 $('setBtn').addEventListener('click',()=>setTimeout(fillVoice,50));
-if(location.search.includes('jvtest'))window.__jv={useData,render,lockShow,openTalk,talkReply,answer};
+document.querySelectorAll('#talkChips [data-q]').forEach(b=>b.addEventListener('click',()=>{try{TALK.rec&&TALK.rec.abort()}catch(e){}TALK.rec=null;VOICE.stop();talkReply(b.dataset.q)}));
+/* glasses mode: straight to the talk screen, screen stays awake, silent until tapped */
+let WL=null;const stayOn=async()=>{try{if('wakeLock' in navigator&&document.visibilityState==='visible')WL=await navigator.wakeLock.request('screen')}catch(e){}};
+const quiet=()=>{TALK.tk=(TALK.tk||0)+1;VOICE.stop();const r=TALK.rec;TALK.rec=null;try{r&&r.abort()}catch(e){}};
+const glOpen=()=>{if(TALK.on)return;openTalk();$('talkSay').textContent=`Good ${part()}${sirT()}. Tap the circle and ask.`;stayOn()};
+if(GL){
+ addEventListener('jv-unlocked',glOpen);
+ $('talkX').setAttribute('aria-label','Leave glasses mode');
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){stayOn();refresh()}else{quiet();if(TALK.on)tState('idle','Tap the circle and talk')}});
+ const P=(html,btns=[])=>{const el=$('glPanel');el.innerHTML=html+(btns.length?'<div class="row"></div>':'');btns.forEach(([t,fn])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;el.querySelector('.row').appendChild(b)});el.classList.add('on');el.scrollIntoView({block:'nearest'})};
+ const done=()=>{$('glPanel').classList.remove('on');tState('idle','Tap the circle and talk')};
+ const sound=()=>{$('talkSay').textContent='';P('<b>1 of 2: Sound</b>Where did you hear me?',[['In my glasses',mic],['On my phone',()=>P('<b>Fix the sound</b>Swipe down on your phone, open Bluetooth, tap your glasses and turn on “Audio” or “Media”. Turn the glasses up by swiping forward on the right arm.',[['Try again',sound],['Skip to mic',mic]])],['Nowhere',()=>P('<b>Fix the sound</b>Put the glasses on, turn your phone’s media volume up, and check Bluetooth says they’re connected.',[['Try again',sound],['Skip to mic',mic]])]]);VOICE.speak(`Hey ${S.sir?'sir':S.you||'Isaac'}. If you hear this in your glasses, the sound works.`)};
+ const mic=()=>P('<b>2 of 2: Mic</b>Tap Start, put your phone down, walk about 10 feet away and say: “Jarvis, can you hear me?”',[['Start',()=>{P('<b>Listening…</b>Walk away and say: “Jarvis, can you hear me?”');listen(said=>{tState('idle','Mic test done');if(said){const b=document.createElement('b');b.textContent=`I heard: “${said}”`;P(b.outerHTML+'If that’s right from 10 feet away, you’re set. If it’s wrong, your phone is using its own mic. Keep the phone within arm’s reach when you talk. The sound still goes to your glasses.',[['Done',done],['Try again',mic]])}else P('<b>I didn’t hear anything</b>Allow the mic for this site in Chrome (tap the icon left of the address, then Permissions). Then try again closer to your phone.',[['Try again',mic],['Done',done]])})}],['Skip',done]]);
+ $('glTest').addEventListener('click',()=>{quiet();sound()});
+}
+if(location.search.includes('jvtest'))window.__jv={useData,render,lockShow,openTalk,talkReply,answer,smartAnswer};
 
-$('dClose').innerHTML=ico('close',18);setRail();apply();syncSocial();playIntro(false);render(true);boot();tick();setInterval(tick,15000);setInterval(()=>apply(),60000);
+$('dClose').innerHTML=ico('close',18);setRail();apply();syncSocial();if(GL)$('intro').classList.add('gone');else playIntro(false);render(true);if(GL)boot().then(()=>{if($('lock').classList.contains('gone'))glOpen()});else boot();tick();setInterval(tick,15000);setInterval(()=>apply(),60000);
 }
 </script>
 </body>

@@ -1,0 +1,15 @@
+{
+  "id": "./?glasses=1",
+  "name": "Jarvis Glasses",
+  "short_name": "Jarvis Glasses",
+  "start_url": "./?glasses=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07050a",
+  "theme_color": "#07050a",
+  "icons": [
+    { "src": "glasses-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "glasses-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
