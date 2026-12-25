@@ -76,8 +76,8 @@ class CoachTest {
 
   @Test fun otherGamesKeepTheAiAnswer() {
     val a = Answer("x", "Play the red one.", facts = Facts(h("JS 9H")))
-    assertEquals("Play the red one.", a.coached("Uno").say)
-    assertEquals("jack of spades, nine of hearts", a.coached("Uno").seen)
+    assertEquals("Play the red one.", a.coached("War").say)
+    assertEquals("jack of spades, nine of hearts", a.coached("War").seen)
     assertEquals("hi", Answer("", "hi").coached("Euchre").say)
   }
 }

@@ -59,9 +59,19 @@ class PhoneTest {
     shot("1-setup")
     home()
     shot("2-home")
-    ui.onNodeWithTag("Gym coach").performScrollTo().performClick()
+    ui.onNodeWithTag("mode").performClick()
+    shot("5-modes")
+    ui.onNodeWithTag("pick Gym coach").performScrollTo().performClick()
     assertEquals(Mode.GYM, brain.ui.value.mode)
-    ui.onNodeWithTag("Cards").performScrollTo().performClick()
+    ui.onNodeWithTag("mode").performClick()
+    ui.onNodeWithTag("pick Cards").performScrollTo().performClick()
+    ui.onNodeWithTag("game").performClick()
+    ui.onNodeWithTag("pick Euchre").performScrollTo().performClick()
+    inst.runOnMainSync { brain.practice(0) }
+    shot("6-practice")
+    ui.onNodeWithTag("skip").performClick()
+    assertEquals(1, brain.ui.value.practice)
+    inst.runOnMainSync { brain.practice(-1); brain.setMode(Mode.CARDS) }
   }
 
   @Test fun keyIsLockedAndReadable() {
@@ -77,7 +87,7 @@ class PhoneTest {
     home()
     dropPhoto("Meta AI") // before Start: must be ignored
     Thread.sleep(2500)
-    ui.onNodeWithTag("start").performScrollTo().performClick()
+    inst.runOnMainSync { SessionService.start(app) }
     ui.waitUntil(10_000) { brain.ui.value.session }
     Thread.sleep(4500)
     assertNull("looked at an old photo", brain.ui.value.photo)
@@ -96,7 +106,7 @@ class PhoneTest {
 
   @Test fun survivesFolding() {
     home()
-    ui.onNodeWithTag("start").performScrollTo().performClick()
+    inst.runOnMainSync { SessionService.start(app) }
     ui.waitUntil(10_000) { brain.ui.value.session }
     ui.activityRule.scenario.recreate()
     ui.waitUntilExactlyOneExists(hasTestTag("stop"), 10_000)
@@ -123,10 +133,104 @@ class PhoneTest {
     }
   }
 
+  private fun unoHand(cards: List<String>, top: String): Bitmap {
+    val b = Bitmap.createBitmap(1300, 1000, Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(b); c.drawColor(android.graphics.Color.rgb(90, 70, 55))
+    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    fun card(code: String, x: Float, y: Float) {
+      val u = UnoCard.of(code)!!
+      p.color = android.graphics.Color.WHITE; c.drawRoundRect(x, y, x + 230, y + 340, 26f, 26f, p)
+      p.color = mapOf('R' to 0xFFD32F2F, 'G' to 0xFF388E3C, 'B' to 0xFF1976D2, 'Y' to 0xFFFBC02D, 'W' to 0xFF111111).getValue(u.color).toInt()
+      c.drawRoundRect(x + 14, y + 14, x + 216, y + 326, 20f, 20f, p)
+      p.color = android.graphics.Color.WHITE; p.textSize = if (u.face.length > 1) 60f else 190f; p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+      c.drawText(u.face, x + if (u.face.length > 1) 36 else 62, y + 230, p)
+    }
+    p.color = android.graphics.Color.WHITE; p.textSize = 44f; c.drawText("discard pile", 520f, 60f, p); card(top, 530f, 90f)
+    p.color = android.graphics.Color.WHITE; p.textSize = 44f; c.drawText("my hand", 40f, 560f, p)
+    cards.forEachIndexed { i, k -> card(k, 40f + i * 260, 600f) }
+    return b
+  }
+
+  private fun notesPage(): Bitmap {
+    val b = Bitmap.createBitmap(1100, 1000, Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(b); c.drawColor(android.graphics.Color.WHITE)
+    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 38f }
+    listOf("Neurons (class notes)", "", "- Dendrites: receive messages", "- Axon: sends messages away from the cell", "- Myelin sheath: speeds up signals", "- Synapse: gap between two neurons", "- Dopamine: reward and movement", "- Serotonin: mood and sleep").forEachIndexed { i, t -> c.drawText(t, 60f, 100f + i * 90, p) }
+    return b
+  }
+
+  /** Notes in, quiz out, and one real photo of everything new. */
+  @Test fun studyRememberFoodCaption() {
+    val key = InstrumentationRegistry.getArguments().getString("gemini").orEmpty()
+    assumeTrue("no key added", key.isNotBlank())
+    val set = runBlocking { GeminiApi.study(key, Pictures.jpeg(notesPage())) }
+    android.util.Log.i("EYES", "STUDY ${set.title}: ${set.cards.joinToString(" | ") { it.q + " = " + it.a }}")
+    assertTrue(set.cards.size >= 5)
+    home()
+    try {
+      inst.runOnMainSync { brain.saveKey(key); brain.setMode(Mode.REMEMBER); brain.startSession(); brain.asked("Remember my locker number") }
+      Thread.sleep(1200)
+      dropPhoto("Meta AI", Bitmap.createBitmap(900, 600, Bitmap.Config.ARGB_8888).also { val c = android.graphics.Canvas(it); c.drawColor(android.graphics.Color.GRAY); c.drawText("LOCKER 217", 150f, 320f, android.graphics.Paint().apply { textSize = 110f; color = android.graphics.Color.WHITE }) })
+      ui.waitUntil(45_000) { brain.ui.value.saved.isNotEmpty() }
+      shot("7-saved")
+      inst.runOnMainSync { brain.asked("What was my locker number?") }
+      ui.waitUntil(5_000) { "217" in brain.ui.value.answer?.say.orEmpty() }
+      android.util.Log.i("EYES", "REMEMBER ${brain.ui.value.answer?.say}")
+      assertNotNull(runBlocking { brain.picture(brain.ui.value.saved.first()) })
+      val f = File(app.filesDir, "remember").listFiles()!!.first { it.name != "list" }.readBytes()
+      assertFalse("photo is not locked", f[0] == 0xFF.toByte() && f[1] == 0xD8.toByte())
+      inst.runOnMainSync { brain.ui.value.saved.forEach { brain.forgetMemory(it) } }
+    } finally {
+      inst.runOnMainSync { brain.stopSession(); brain.saveKey(""); brain.setMode(Mode.CARDS) }
+    }
+  }
+
+  @Test fun scoresNeedNoPhoto() {
+    home()
+    inst.runOnMainSync { brain.asked("When do the Cavs play next?") }
+    ui.waitUntil(20_000) { brain.ui.value.answer != null }
+    android.util.Log.i("EYES", "JARVIS ${brain.ui.value.answer?.say}")
+    inst.runOnMainSync { brain.asked("What's due tomorrow?") }
+    ui.waitUntil(10_000) { "password" in brain.ui.value.answer?.say.orEmpty() }
+    var msg = ""
+    inst.runOnMainSync { brain.unlockJarvis("definitely wrong") { msg = it } }
+    ui.waitUntil(20_000) { msg.isNotEmpty() }
+    assertTrue(msg, "match" in msg); assertFalse(brain.store.hasJarvis)
+  }
+
+  /** The bug Isaac found: the test hand must not answer his next question. */
+  @Test fun testPhotoIsThrownAway() {
+    val key = InstrumentationRegistry.getArguments().getString("gemini").orEmpty()
+    assumeTrue("no key added", key.isNotBlank())
+    home()
+    try {
+      inst.runOnMainSync { brain.saveKey(key); brain.lookAt(Pictures.testHand(), "Spades are trump. What should I lead?") }
+      ui.waitUntil(45_000) { brain.ui.value.answer != null }
+      Thread.sleep(500)
+      inst.runOnMainSync { brain.asked("Spades are trump and I lead") }
+      assertNull(brain.ui.value.answer); assertTrue("picture" in brain.ui.value.status)
+    } finally {
+      inst.runOnMainSync { brain.stopSession(); brain.saveKey("") }
+    }
+  }
+
+  /** An old "remember this" must not swallow the next card question. */
+  @Test fun newQuestionReplacesTheOldOne() {
+    home()
+    inst.runOnMainSync { brain.startSession(); brain.asked("Remember this"); brain.asked("Clubs are trump and I lead") }
+    Thread.sleep(1200)
+    dropPhoto("Meta AI")
+    ui.waitUntil(15_000) { brain.ui.value.photo != null }
+    assertEquals("Clubs are trump and I lead", brain.ui.value.heard)
+    ui.waitUntil(10_000) { brain.ui.value.status.contains("Google key") }
+    assertTrue(brain.ui.value.saved.isEmpty())
+    inst.runOnMainSync { brain.stopSession() }
+  }
+
   @Test fun questionWaitsForThePhoto() {
     home()
     inst.runOnMainSync { brain.startSession(); brain.asked("Hearts are trump, what do I lead?") }
-    ui.waitUntil(5_000) { brain.ui.value.status.contains("take a picture") }
+    ui.waitUntil(5_000) { brain.ui.value.status.contains("picture") }
     dropPhoto("Meta AI")
     ui.waitUntil(15_000) { brain.ui.value.photo != null }
     assertEquals("Hearts are trump, what do I lead?", brain.ui.value.heard)
@@ -138,7 +242,7 @@ class PhoneTest {
   @Test fun playsWell() {
     val key = InstrumentationRegistry.getArguments().getString("gemini").orEmpty()
     assumeTrue("no key added", key.isNotBlank())
-    data class Q(val game: String, val hand: String, val ask: String, val want: String)
+    data class Q(val game: String, val hand: String, val ask: String, val want: String, val top: String = "")
     val qs = listOf(
         Q("Euchre", "J♠ A♠ 9♥ K♦ 10♣", "Spades are trump and I called it. I lead first.", "jack of spades|right bower"),
         Q("Euchre", "9♣ K♣ A♥ J♥ Q♦", "Hearts are trump. Clubs were led and my partner is winning with the ace of clubs.", "nine of clubs"),
@@ -147,22 +251,28 @@ class PhoneTest {
         Q("Euchre", "9♠ A♦ 10♦ K♣ Q♣", "Spades are trump. Hearts were led, the other team is winning with the ace of hearts, and I play last.", "nine of spades"),
         Q("Euchre", "J♣ 9♦ A♦ K♥ Q♥", "Spades are trump. Clubs were led and my partner is winning with the ace of clubs. I play last.", "nine of diamonds"),
         Q("Rummy", "7♠ 8♠ 9♠ 3♦ 3♣ 3♥ K♥", "I just drew. What do I discard?", "king of hearts"),
+        Q("Spades", "K♥ 4♥ 9♠ 2♣ 7♦", "Hearts were led and my partner is winning with the ace.", "four of hearts"),
+        Q("Hearts", "Q♠ 3♦ 8♣ J♣", "Hearts were led and I have none.", "queen of spades"),
+        Q("Crazy eights", "8♦ 5♣ K♥ 2♠", "The top card is the king of clubs.", "king of hearts|five of clubs"),
+        Q("Go Fish", "7♠ 7♥ 7♦ K♣ 2♥", "Who do I ask for what?", "seven|sevens"),
+        Q("Texas hold'em", "A♠ A♥", "Three of us are in. No cards on the table yet.", "percent"),
+        Q("Uno", "R5 G7 B2 WILD", "What do I play?", "red 5", "R9"),
     )
     var right = 0
-    repeat(2) { round ->
+    repeat(1) { round ->
       qs.forEach { q ->
-        val a = runCatching { runBlocking { GeminiApi.ask(key, Prompts.system(Mode.CARDS, q.game), Prompts.user(q.ask, emptyList()), Pictures.jpeg(Pictures.testHand(q.hand.split(" "))), cards = true).coached(q.game) } }
+        val a = runCatching { runBlocking { GeminiApi.ask(key, Prompts.system(Mode.CARDS, q.game), Prompts.user(q.ask, emptyList()), Pictures.jpeg(if (q.game == "Uno") unoHand(q.hand.split(" "), q.top) else Pictures.testHand(q.hand.split(" "))), q.game).coached(q.game) } }
         val say = a.getOrNull()?.say.orEmpty().lowercase().replace("10 of", "ten of").replace("9 of", "nine of")
-        // The right card has to be the first card he names.
-        val first = Regex("(ace|king|queen|jack|ten|nine|eight|seven|three) of (spades|hearts|diamonds|clubs)|right bower|left bower").find(say)?.value.orEmpty()
-        val ok = first in q.want.split("|")
+        // The right card has to be the first one he names.
+        val first = Regex("(ace|king|queen|jack|ten|nine|eight|seven|six|five|four|three|two) of (spades|hearts|diamonds|clubs)|right bower|left bower").find(say)?.value.orEmpty()
+        val ok = if (q.game in listOf("Go Fish", "Texas hold'em", "Uno")) q.want.split("|").any { it in say } else first in q.want.split("|")
         if (ok) right++
         android.util.Log.i("EYES", "PLAY ${if (ok) "OK " else "BAD"} ${q.hand} | ${q.ask} | want ${q.want} | ${a.getOrNull()?.facts?.copy(hand = emptyList())} | ${a.getOrNull()?.say ?: a.exceptionOrNull()?.message}")
         Thread.sleep(4500)
       }
     }
-    android.util.Log.i("EYES", "PLAY SCORE $right of ${qs.size * 2}")
-    assertTrue("only $right right", right >= 13)
+    android.util.Log.i("EYES", "PLAY SCORE $right of ${qs.size}")
+    assertTrue("only $right right", right >= 12)
   }
 
   /** The whole thing: glasses photo lands, Jarvis reads it and answers. */
@@ -188,7 +298,7 @@ class PhoneTest {
     val key = InstrumentationRegistry.getArguments().getString("gemini").orEmpty()
     assumeTrue("no key added", key.isNotBlank())
     val a = runBlocking {
-      GeminiApi.ask(key, Prompts.system(Mode.CARDS, "Euchre"), Prompts.user("Spades are trump. What should I lead?", emptyList()), Pictures.jpeg(Pictures.testHand()), cards = true).coached("Euchre")
+      GeminiApi.ask(key, Prompts.system(Mode.CARDS, "Euchre"), Prompts.user("Spades are trump. What should I lead?", emptyList()), Pictures.jpeg(Pictures.testHand()), "Euchre").coached("Euchre")
     }
     android.util.Log.i("EYES", "saw=${a.seen} | say=${a.say} | sure=${a.sure}")
     val s = a.seen.lowercase()

@@ -105,4 +105,24 @@ class CoreTest {
     var n = 0
     assertEquals("a", race(listOf("a", "b", "a"), 5_000) { if (++n < 3) throw Problem("busy", backup = true); it })
   }
+
+  @Test fun everyGameReadsWhatItsRulesNeed() {
+    listOf("Euchre", "Rummy", "Gin rummy", "Spades", "Hearts", "Crazy eights", "Uno", "Texas hold'em", "Go Fish", "War").forEach { g ->
+      val p = Prompts.system(Mode.CARDS, g)
+      val props = Gemini.body("s", "u", null, game = g).getJSONObject("generationConfig").getJSONObject("responseSchema").getJSONObject("properties")
+      Reading.keys(g).forEach { k -> assertTrue("$g $k", k in p && props.has(k)) }
+    }
+    assertTrue(Reading.keys("Texas hold'em").contains("pot")); assertTrue(Reading.keys("Uno").contains("unoTop"))
+  }
+
+  @Test fun factsReachTheRules() {
+    val u = Gemini.parse(reply("""{"seen":"x","say":"y","more":"","sure":true,"uno":["R5","GSKIP","WILD"],"unoTop":"R9","unoColor":"none"}""")).coached("Uno")
+    assertTrue(u.say, u.say.contains("red 5")); assertEquals("red 5, green skip, wild", u.seen)
+    val h = Gemini.parse(reply("""{"seen":"x","say":"y","more":"","sure":true,"cards":["AS","AH"],"table":[],"players":3,"pot":10,"toCall":-1}"""))
+    assertEquals(3, h.facts.players); assertNull(h.facts.toCall); assertTrue(h.coached("Texas hold'em").say.contains("percent"))
+    val s = Gemini.parse(reply("""{"seen":"x","say":"y","more":"","sure":true,"cards":["9H","KH","2C","5D"],"trick":["AH"],"led":"H","broken":"no","job":"play","myBid":-1}""")).coached("Hearts")
+    assertTrue(s.say, s.say.contains("king of hearts") || s.say.contains("nine of hearts"))
+  }
+
+  @Test fun modesHavePrompts() = Mode.entries.forEach { if (it != Mode.STUDY) assertTrue(it.name, Prompts.system(it, "Euchre").contains("sure")) }
 }
