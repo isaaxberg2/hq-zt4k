@@ -115,6 +115,11 @@ class MainActivity : ComponentActivity() {
     startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
   }
 
+  fun allowAll() {
+    val list = listOf(photoPermission, Manifest.permission.RECORD_AUDIO) + if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
+    need(*list.toTypedArray()) {}
+  }
+
   fun startSession() {
     val list = buildList {
       add(photoPermission)
@@ -123,7 +128,11 @@ class MainActivity : ComponentActivity() {
     need(*list.toTypedArray()) { SessionService.start(this) }
   }
 
-  fun talk() = need(Manifest.permission.RECORD_AUDIO) { brain.talk() }
+  /** One tap does it all: listens, and starts watching for glasses photos if it isn't already. */
+  fun talk() = need(Manifest.permission.RECORD_AUDIO) {
+    if (!brain.ui.value.session && has(photoPermission)) SessionService.start(this)
+    brain.talk()
+  }
 
   fun fixCards() = need(Manifest.permission.RECORD_AUDIO) {
     brain.mouth.hush()
@@ -139,6 +148,11 @@ class MainActivity : ComponentActivity() {
   }
 
   fun pickPhoto() = picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+
+  fun copy(text: String) {
+    getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Jarvis", text))
+    toast("Copied")
+  }
 
   fun openMetaAi() {
     val i = packageManager.getLaunchIntentForPackage("com.facebook.stella")

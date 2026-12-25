@@ -23,7 +23,7 @@ class SessionService : Service() {
       brain.stopSession()
       return START_NOT_STICKY
     }
-    val n = note(this, "Take a picture with your glasses, then import it.")
+    val n = note(this, "Say “Hey Meta, take a picture.” I'll answer when it lands.")
     if (Build.VERSION.SDK_INT >= 34) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(ID, n)
     if (lock == null) {
       lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "eyes:session").apply { acquire(3 * 60 * 60_000L) }
@@ -57,6 +57,8 @@ class SessionService : Service() {
       m.createNotificationChannel(NotificationChannel(CHANNEL, "Session", NotificationManager.IMPORTANCE_LOW).apply { setSound(null, null); enableVibration(false) })
       val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
       val stop = PendingIntent.getService(c, 1, Intent(c, SessionService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
+      val meta = c.packageManager.getLaunchIntentForPackage("com.facebook.stella")
+      val imp = meta?.let { PendingIntent.getActivity(c, 2, it, PendingIntent.FLAG_IMMUTABLE) }
       return Notification.Builder(c, CHANNEL)
           .setSmallIcon(R.drawable.ic_note)
           .setContentTitle("Jarvis Eyes is on")
@@ -65,6 +67,7 @@ class SessionService : Service() {
           .setContentIntent(open)
           .setOngoing(true)
           .setOnlyAlertOnce(true)
+          .apply { if (imp != null) addAction(Notification.Action.Builder(null, "Import", imp).build()) }
           .addAction(Notification.Action.Builder(null, "Stop", stop).build())
           .build()
     }

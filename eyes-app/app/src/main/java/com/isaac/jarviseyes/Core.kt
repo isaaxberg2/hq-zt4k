@@ -11,11 +11,15 @@ import org.json.JSONObject
 
 /** Plain logic with no Android in it, so it can be unit tested. */
 enum class Mode(val label: String, val ask: String, val tip: String) {
-  CARDS("Cards", "What's my best move?", "Tap the circle and tell me what I can't see, like “spades are trump, hearts were led.” Then fan out your cards."),
-  ANYTHING("Anything", "What am I looking at?", "Look at it and ask."),
+  CARDS("Cards", "What's my best move?", "1. Tap the orb and say what I can't see, like “Spades are trump, hearts were led.”\n2. Look at your cards and say “Hey Meta, take a picture.”\n3. Listen. No other taps."),
+  ANYTHING("Anything", "What am I looking at?", "Tap the orb and ask, then look at it and say “Hey Meta, take a picture.”"),
   SHOOT("Shoot coach", "How do I make this shot better?", "Look at the scene you want to shoot."),
   GYM("Gym coach", "What is this machine and how do I use it?", "Look at the whole machine."),
   ARABIC("Arabic", "What does this say in English?", "Get close so the words are big."),
+  STUDY("Study", "Quiz me on this.", "Look at one page of notes, straight on, close enough to read. Then I'll quiz you out loud."),
+  REMEMBER("Remember", "Remember this.", "Snap a parking spot, a locker, anything. Ask me later, like “where did I park?”"),
+  FOOD("Food", "About how many calories and how much protein?", "Look straight down at the whole plate."),
+  CAPTION("Captions", "Write me a caption.", "Use a photo you'd post. Pick a photo works too."),
 }
 
 data class Answer(
@@ -27,8 +31,8 @@ data class Answer(
 ) {
   /** Swaps the AI's guess for a move from the real rules, and names exactly the cards that were read. */
   fun coached(game: String): Answer {
-    if (facts.hand.isEmpty()) return this
-    val names = facts.hand.joinToString(", ") { it.name }
+    val names = if ("uno" in game.lowercase()) facts.uno.joinToString(", ") { it.name } else facts.hand.joinToString(", ") { it.name }
+    if (names.isEmpty()) return this
     val move = Coach.move(game, facts) ?: return copy(seen = names)
     return copy(seen = names, say = move, more = "")
   }
@@ -84,20 +88,22 @@ object Prompts {
   }
 
   fun system(mode: Mode, game: String): String =
-      BASE +
+      if (mode == Mode.FOOD) Food.prompt()
+      else if (mode == Mode.CAPTION) Caption.prompt()
+      else BASE +
           " " +
           when (mode) {
             Mode.CARDS ->
                 "He is playing a friendly card game: ${game.ifBlank { "unknown, work it out if you can" }}. ${tips(game)} " +
                     "Read every card in his own hand, and any face-up cards on the table. Check each card's corner number AND its suit shape. " +
-                    "Red is hearts or diamonds, black is spades or clubs. Put his cards in 'cards' as codes like JS, 10H, 9D, AC, and table cards in 'table'. " +
+                    "Red is hearts or diamonds, black is spades or clubs. " + Reading.ask(game) + " " +
                     "Only use his own cards and face-up cards. If another player's hidden cards happen to show, leave them out and do not mention them. " +
-                    "From what he SAYS now or said earlier (newest wins), fill in: trump and led as S, H, D, C or none; winner as partner, them or none for who is winning the trick; " +
-                    "winningCard as a code or none; weCalled true if he or his partner picked trump; last true only if he says he plays last; " +
-                    "job as lead (he plays first), play (someone already led), call (deciding whether to call trump), draw (deciding whether to take the face-up card), or discard. " +
-                    "Never invent these: use none if he did not say it. " +
+                    "Use what he SAYS now or said earlier, newest wins. Never invent a fact: use none, or -1 for numbers, if he did not say it and it is not showing. " +
                     "In 'say' give the single best legal move, card first, reason in a few words. " +
                     "If any card is hard to read, set sure to false and say which one."
+            Mode.STUDY -> ""
+            Mode.REMEMBER -> "Describe what he wants to remember."
+            Mode.FOOD, Mode.CAPTION -> ""
             Mode.ANYTHING -> "Answer what he asks about what he is looking at. Put a short description in 'seen'."
             Mode.SHOOT ->
                 "He is a sports photographer with a Canon R6 Mark II and a 70-200 lens, posting for his brand Active Threads. " +
@@ -111,7 +117,7 @@ object Prompts {
                 "Translate the Arabic in the photo to natural English in 'say'. In 'seen' write the Arabic you read, in Arabic letters. " +
                     "In 'more' give how to say it in English letters. If it is medicine, a warning or a legal paper, say to double check with a person who reads Arabic."
           } +
-          " Reply only as JSON with keys seen, say, more, sure" + (if (mode == Mode.CARDS) ", cards, table, trump, led, winner, winningCard, weCalled, last, job." else ".")
+          " Reply only as JSON with keys seen, say, more, sure" + (if (mode == Mode.CARDS) ", " + Reading.keys(game).joinToString(", ") else "") + "."
 
   fun user(ask: String, turns: List<Turn>, fix: String = ""): String = buildString {
     if (turns.isNotEmpty()) {
@@ -124,6 +130,56 @@ object Prompts {
   }
 }
 
+/** What to look and listen for in each game. Only asks for what that game's rules need, which keeps it fast. */
+object Reading {
+  val JOBS = listOf("lead", "play", "call", "draw", "discard", "bid", "pass", "bet")
+
+  fun keys(game: String): List<String> {
+    val g = game.lowercase()
+    return when {
+      "euchre" in g -> listOf("cards", "table", "trump", "led", "winner", "winningCard", "weCalled", "last", "job")
+      "spade" in g -> listOf("cards", "trick", "led", "winner", "broken", "myBid", "myTricks", "last", "job")
+      "heart" in g -> listOf("cards", "trick", "led", "broken", "last", "job")
+      "eight" in g -> listOf("cards", "table", "led")
+      "uno" in g -> listOf("uno", "unoTop", "unoColor")
+      "hold" in g || "poker" in g -> listOf("cards", "table", "players", "pot", "toCall")
+      else -> listOf("cards", "table", "job")
+    }
+  }
+
+  private val WHAT = mapOf(
+      "cards" to "cards: his own cards as codes like JS, 10H, 9D, AC",
+      "table" to "table: face-up cards on the table as codes, the top or newest one last",
+      "trick" to "trick: cards already played to this trick, in the order played, as codes, from the photo or what he says",
+      "trump" to "trump: S, H, D, C or none",
+      "led" to "led: the suit that was led, or the suit named after an eight, as S, H, D, C or none",
+      "winner" to "winner: partner, them or none for who is winning the trick",
+      "winningCard" to "winningCard: that card's code or none",
+      "weCalled" to "weCalled: true if he or his partner picked trump",
+      "last" to "last: true only if he says he plays last",
+      "broken" to "broken: yes if he says that suit has been broken, no if he says it hasn't, else none",
+      "myBid" to "myBid: his own bid, nil is 0, or -1",
+      "myTricks" to "myTricks: tricks he has won so far, or -1",
+      "players" to "players: how many people are still in the hand counting him, or -1",
+      "pot" to "pot: how much is in the pot, or -1",
+      "toCall" to "toCall: how much he has to put in to stay, or -1",
+      "uno" to "uno: every Uno card in his hand as codes: color letter R, Y, G or B then 0-9, SKIP, REVERSE or DRAW2, like R5 or GSKIP, or WILD or WILD4",
+      "unoTop" to "unoTop: the top discard as a code or none",
+      "unoColor" to "unoColor: the color called after a wild as R, Y, G, B or none",
+      "job" to "job: lead (he plays first), play (someone already led), bid (deciding a bid), call (deciding whether to call trump), pass (choosing cards to pass), draw (deciding whether to take the face-up card), discard, or none",
+  )
+
+  fun ask(game: String) = "Fill in: " + keys(game).joinToString("; ") { WHAT.getValue(it) } + "."
+
+  fun type(key: String): JSONObject =
+      when (key) {
+        "cards", "table", "trick", "uno" -> JSONObject().put("type", "ARRAY").put("items", JSONObject().put("type", "STRING"))
+        "weCalled", "last" -> JSONObject().put("type", "BOOLEAN")
+        "myBid", "myTricks", "players", "pot", "toCall" -> JSONObject().put("type", "NUMBER")
+        else -> JSONObject().put("type", "STRING")
+      }
+}
+
 object Gemini {
   /** Fastest first. Tested Dec 25, 2026: the first read 22 of 22 cards right in 1 to 2 seconds; bigger ones took 10 to 45. */
   val MODELS = listOf("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-4-helium", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
@@ -131,23 +187,19 @@ object Gemini {
 
   fun url(model: String) = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
 
-  fun body(system: String, user: String, jpegBase64: String?, extras: Boolean = true, cards: Boolean = false): JSONObject {
+  fun body(system: String, user: String, jpegBase64: String?, extras: Boolean = true, game: String? = null, schema: JSONObject? = null): JSONObject {
     val parts = JSONArray()
     if (jpegBase64 != null) {
       parts.put(JSONObject().put("inline_data", JSONObject().put("mime_type", "image/jpeg").put("data", jpegBase64)))
     }
     parts.put(JSONObject().put("text", user))
     val props = JSONObject()
-    val strings = listOf("seen", "say", "more") + if (cards) listOf("trump", "led", "winner", "winningCard", "job") else emptyList()
-    strings.forEach { props.put(it, JSONObject().put("type", "STRING")) }
-    if (cards) {
-      listOf("cards", "table").forEach { props.put(it, JSONObject().put("type", "ARRAY").put("items", JSONObject().put("type", "STRING"))) }
-      listOf("weCalled", "last").forEach { props.put(it, JSONObject().put("type", "BOOLEAN")) }
-    }
+    listOf("seen", "say", "more").forEach { props.put(it, JSONObject().put("type", "STRING")) }
+    if (game != null) Reading.keys(game).forEach { props.put(it, Reading.type(it)) }
     props.put("sure", JSONObject().put("type", "BOOLEAN"))
     val gen = JSONObject().put("responseMimeType", "application/json").put("maxOutputTokens", 4096)
     if (extras) {
-      gen.put("responseSchema", JSONObject().put("type", "OBJECT").put("properties", props).put("required", JSONArray(props.keys().asSequence().toList())))
+      gen.put("responseSchema", schema ?: JSONObject().put("type", "OBJECT").put("properties", props).put("required", JSONArray(props.keys().asSequence().toList())))
       gen.put("thinkingConfig", JSONObject().put("thinkingLevel", "low"))
     }
     return JSONObject()
@@ -156,17 +208,22 @@ object Gemini {
         .put("generationConfig", gen)
   }
 
-  /** Pulls the answer out of a reply. Handles code fences, plain text and blocked replies. */
-  fun parse(reply: String): Answer {
+  /** Just the words of a reply, without the model's private thoughts. */
+  fun text(reply: String): String {
     val root = JSONObject(reply)
     val cand = root.optJSONArray("candidates")?.optJSONObject(0)
     val parts = cand?.optJSONObject("content")?.optJSONArray("parts")
-    val text = buildString {
+    return buildString {
       for (i in 0 until (parts?.length() ?: 0)) {
         val p = parts!!.getJSONObject(i)
         if (!p.optBoolean("thought")) append(p.optString("text"))
       }
     }.trim()
+  }
+
+  /** Pulls the answer out of a reply. Handles code fences, plain text and blocked replies. */
+  fun parse(reply: String): Answer {
+    val text = text(reply)
     if (text.isEmpty()) return Answer("", "I didn't get an answer for that one. Try another picture.", sure = false)
     val a = text.indexOf('{')
     val b = text.lastIndexOf('}')
@@ -187,11 +244,17 @@ object Gemini {
       val t = j.optString(k).trim().uppercase().replace('♠', 'S').replace('♥', 'H').replace('♦', 'D').replace('♣', 'C')
       return t.firstOrNull()?.takeIf { it in "SHDC" && (t.length == 1 || t in listOf("SPADES", "HEARTS", "DIAMONDS", "CLUBS")) }
     }
+    fun num(k: String) = j.optDouble(k, -1.0).takeIf { it >= 0 }
+    fun uno(k: String) = j.optJSONArray(k)?.let { a -> (0 until a.length()).mapNotNull { UnoCard.of(a.optString(it)) } } ?: emptyList()
     return Facts(
         hand = cards("cards"), table = cards("table"), trump = suit("trump"), led = suit("led"),
         winner = j.optString("winner").lowercase().takeIf { it == "partner" || it == "them" }.orEmpty(),
         winningCard = Card.of(j.optString("winningCard")), weCalled = j.optBoolean("weCalled"), last = j.optBoolean("last"),
-        job = j.optString("job").lowercase().takeIf { it in listOf("lead", "play", "call", "draw", "discard") }.orEmpty(),
+        job = j.optString("job").lowercase().takeIf { it in Reading.JOBS }.orEmpty(),
+        trick = cards("trick"), broken = mapOf("yes" to true, "no" to false)[j.optString("broken").lowercase()],
+        myBid = num("myBid")?.toInt(), myTricks = num("myTricks")?.toInt(), players = num("players")?.toInt(), pot = num("pot"), toCall = num("toCall"),
+        uno = uno("uno"), unoTop = UnoCard.of(j.optString("unoTop")),
+        unoColor = j.optString("unoColor").uppercase().firstOrNull()?.takeIf { it in "RYGB" && j.optString("unoColor").lowercase() !in listOf("none", "black") },
     )
   }
 

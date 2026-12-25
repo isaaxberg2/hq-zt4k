@@ -52,7 +52,7 @@ private val Bg = Color(0xFF07050A)
 private val Dim = Color(0xB3FFFFFF)
 private val Line = Color(0x33FFFFFF)
 private val Glass = Color(0x14FFFFFF)
-private val GAMES = listOf("Euchre", "Rummy", "Gin rummy", "War", "Spades", "Hearts", "Crazy eights", "Go Fish", "Uno", "Poker")
+private val GAMES = listOf("Euchre", "Rummy", "Gin rummy", "Spades", "Hearts", "Crazy eights", "Uno", "Texas hold'em", "Go Fish", "War")
 
 @Composable
 fun EyesApp(act: MainActivity, brain: Brain) {
@@ -75,62 +75,56 @@ private fun Home(act: MainActivity, brain: Brain, openSetup: () -> Unit) {
   val linked by brain.glasses.connected.collectAsState()
   val talking by brain.mouth.talking.collectAsState()
   var typed by rememberSaveable { mutableStateOf("") }
+  var pick by rememberSaveable { mutableStateOf("") } // "", mode or game
+  if (pick.isNotEmpty()) {
+    BackHandler { pick = "" }
+    if (pick == "mode") Picker("What do you want to do?", Mode.entries.map { it.label }, u.mode.label) { l -> brain.setMode(Mode.entries.first { it.label == l }); pick = "" }
+    else Picker("Which game?", GAMES, u.game) { brain.setGame(it); pick = "" }
+    return
+  }
   Column(
       Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 10.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-      Text("JARVIS EYES", fontWeight = FontWeight.Bold, letterSpacing = 4.sp, fontSize = 15.sp, modifier = Modifier.weight(1f))
-      Pill("Setup", tag = "setup", onClick = openSetup)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      Text("JARVIS EYES", fontWeight = FontWeight.Bold, letterSpacing = 3.sp, fontSize = 15.sp, modifier = Modifier.weight(1f))
+      if (u.session) Pill("● Watching · Stop", small = true, tag = "stop") { brain.stopSession() }
+      Pill("Setup", tag = "setup", small = true, onClick = openSetup)
     }
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      Mode.entries.forEach { m -> Pill(m.label, on = u.mode == m) { brain.setMode(m) } }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      Pill("${u.mode.label}  ▾", on = true, tag = "mode") { pick = "mode" }
+      if (u.mode == Mode.CARDS) Pill("${u.game}  ▾", tag = "game") { pick = "game" }
     }
-    if (u.mode == Mode.CARDS) {
-      Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        GAMES.forEach { g -> Pill(g, on = u.game == g, small = true) { brain.setGame(g) } }
-      }
-    }
+    if (u.practice in Practice.STEPS.indices) PracticeCard(u.practice, brain)
 
-    Orb(u.phase, talking) { if (talking) brain.mouth.hush() else act.talk() }
+    Orb(u.phase, talking) { if (talking || u.quiz.isNotBlank()) brain.hush() else act.talk() }
     val status = when {
       u.status.isNotBlank() -> u.status
       talking -> "Tap to stop"
       u.live && linked -> "Tap and ask. I'll look through your glasses."
-      else -> "Tap and ask"
+      u.session -> "Tap and talk, or say “Hey Meta, take a picture”"
+      else -> "Tap and talk"
     }
     Text(status, color = Dim, fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.testTag("status"))
+    if (u.quiz.isNotBlank()) Text("Got ${u.quiz}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
     if (u.heard.isNotBlank()) Text("“${u.heard}”", color = Dim, fontSize = 15.sp, textAlign = TextAlign.Center)
 
     u.answer?.let { a ->
       if (a.seen.isNotBlank()) Text("I see: ${a.seen}", color = if (a.sure) Dim else Color(0xFFFFC46B), fontSize = 17.sp, textAlign = TextAlign.Center)
-      Text(a.say, fontSize = if (a.say.length > 110) 24.sp else 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.testTag("answer"))
+      Text(a.say, fontSize = if (a.say.length > 110) 23.sp else 31.sp, lineHeight = if (a.say.length > 110) 30.sp else 37.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.testTag("answer"))
       if (a.more.isNotBlank()) Text(a.more, color = Dim, fontSize = 16.sp, textAlign = TextAlign.Center)
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      if (u.quiz.isBlank()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Pill("Say again") { brain.repeat() }
-        if (u.mode == Mode.CARDS) Pill("Wrong cards") { act.fixCards() }
+        if (u.mode == Mode.CARDS && a.seen.isNotBlank()) Pill("Wrong cards") { act.fixCards() }
+        if (u.mode == Mode.CAPTION || u.mode == Mode.FOOD) Pill("Copy") { act.copy(listOf(a.say, a.more).filter { it.isNotBlank() }.joinToString("\n")) }
       }
     }
     u.photo?.let { p ->
       Image(p.asImageBitmap(), "Photo Jarvis looked at", Modifier.heightIn(max = 170.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Fit)
     }
     if (u.timing.isNotBlank()) Text(u.timing, color = Dim, fontSize = 13.sp)
-
-    Card {
-      if (!u.session) {
-        Text("Glasses photo", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Text("${u.mode.tip} Say “Hey Meta, take a picture,” then tap Import in Meta AI. I answer when it lands.", color = Dim, fontSize = 15.sp)
-        Big("Start", tag = "start") { act.startSession() }
-      } else {
-        Text("Watching for your photo", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Text((if (u.mode == Mode.CARDS) "Tap the circle to tell me trump, what was led, and who's winning.\n" else "") + "1. “Hey Meta, take a picture”\n2. Tap Import in Meta AI\n3. Listen", color = Dim, fontSize = 16.sp, lineHeight = 23.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          Big("Open Meta AI", Modifier.weight(1f)) { act.openMetaAi() }
-          Pill("Stop", tag = "stop") { brain.stopSession() }
-        }
-      }
-    }
+    if (u.answer == null && u.photo == null) Card { Text(u.mode.tip, color = Dim, fontSize = 16.sp, lineHeight = 23.sp) }
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       Pill("Phone camera") { act.phoneCamera() }
@@ -139,9 +133,59 @@ private fun Home(act: MainActivity, brain: Brain, openSetup: () -> Unit) {
     Field(typed, { typed = it }, "Or type a question", ImeAction.Send) {
       if (typed.isNotBlank()) { brain.asked(typed); typed = "" }
     }
+    if (u.mode == Mode.REMEMBER) u.saved.take(30).forEach { m -> key(m.id) { Saved(m, brain) } }
     if (u.mode == Mode.CARDS) Text("For friendly games where everyone's cool with it. Not for money.", color = Color(0x80FFFFFF), fontSize = 12.sp, textAlign = TextAlign.Center)
   }
 }
+
+@Composable
+private fun PracticeCard(i: Int, brain: Brain) {
+  val s = Practice.STEPS[i]
+  Column(
+      Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0x33EF4036)).border(1.dp, Red, RoundedCornerShape(22.dp)).padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    Text("Practice ${i + 1} of ${Practice.STEPS.size}: ${s.title}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+    Text(s.text, fontSize = 17.sp, lineHeight = 24.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      Pill("Skip", tag = "skip", small = true) { brain.practice(i + 1) }
+      Pill("End practice", small = true) { brain.practice(-1) }
+    }
+  }
+}
+
+@Composable
+private fun Saved(m: Memory, brain: Brain) {
+  val pic by produceState<android.graphics.Bitmap?>(null, m.id) { value = brain.picture(m) }
+  var sure by remember { mutableStateOf(false) }
+  Card {
+    pic?.let { Image(it.asImageBitmap(), m.seen, Modifier.fillMaxWidth().heightIn(max = 180.dp).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop) }
+    Text(m.note.ifBlank { m.seen }.ifBlank { "Saved picture" }, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Text(java.text.SimpleDateFormat("EEE, MMM d, h:mm a", java.util.Locale.US).format(m.timeMillis), color = Dim, fontSize = 14.sp, modifier = Modifier.weight(1f))
+      Pill(if (sure) "Tap again to delete" else "Delete", small = true, tag = "delete") { if (sure) brain.forgetMemory(m) else sure = true }
+    }
+  }
+}
+
+/** Big buttons, two across. */
+@Composable
+private fun Picker(title: String, options: List<String>, now: String, choose: (String) -> Unit) =
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+      Text(title, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
+      options.chunked(2).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          row.forEach { o ->
+            Box(
+                Modifier.weight(1f).height(84.dp).clip(RoundedCornerShape(20.dp)).background(if (o == now) Red else Glass).border(1.dp, if (o == now) Red else Line, RoundedCornerShape(20.dp))
+                    .clickable(role = Role.Button) { choose(o) }.testTag("pick $o").padding(10.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(o, fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center) }
+          }
+          if (row.size == 1) Spacer(Modifier.weight(1f))
+        }
+      }
+    }
 
 @Composable
 private fun Orb(phase: Phase, talking: Boolean, tap: () -> Unit) {
@@ -171,6 +215,7 @@ private fun Setup(act: MainActivity, brain: Brain, done: () -> Unit) {
   val linked by brain.glasses.connected.collectAsState()
   val trouble by brain.glasses.trouble.collectAsState()
   var key by remember { mutableStateOf("") }
+  var pass by remember { mutableStateOf("") }
   var any by remember { mutableStateOf(brain.store.anyPhoto) }
   Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
     Text("Setup", fontSize = 30.sp, fontWeight = FontWeight.Bold)
@@ -190,8 +235,8 @@ private fun Setup(act: MainActivity, brain: Brain, done: () -> Unit) {
       Step("2. Mic", act.has(Manifest.permission.RECORD_AUDIO))
       Step("3. Photos", act.has(act.photoPermission))
       if (act.onlySome()) Text("You picked only some photos. Jarvis needs Allow all to see new ones.", color = Color(0xFFFFC46B), fontSize = 15.sp)
-      Text("Pick “Allow all” for photos. Jarvis only looks at new glasses photos after you tap Start.", color = Dim, fontSize = 15.sp)
-      Big("Allow both") { act.need(act.photoPermission, Manifest.permission.RECORD_AUDIO) {} }
+      Text("Pick “Allow all” for photos. Jarvis only looks at new glasses photos while it says Watching.", color = Dim, fontSize = 15.sp)
+      Big("Allow both") { act.allowAll() }
     }
 
     Card {
@@ -210,8 +255,31 @@ private fun Setup(act: MainActivity, brain: Brain, done: () -> Unit) {
     }
 
     Card {
-      Step("5. Live glasses (later)", u.live && linked)
-      Text("Works after Meta approves your developer account and you turn on Developer Mode. Then Jarvis looks through your glasses with no import.", color = Dim, fontSize = 15.sp)
+      Step("5. Your Jarvis page", u.hasJarvis)
+      Text("Adds homework, bets, gym and weather. Type your Jarvis password once. It isn't saved, only the key it makes, locked on this phone.", color = Dim, fontSize = 15.sp)
+      if (!u.hasJarvis) {
+        Field(pass, { pass = it }, "Jarvis password", ImeAction.Done, secret = true) {}
+        Big("Connect", tag = "connectjarvis") { if (pass.isNotBlank()) { act.toast("Checking"); brain.unlockJarvis(pass) { act.toast(it); if (it == "Connected") pass = "" } } }
+      } else Pill("Disconnect") { brain.lockJarvis() }
+    }
+
+    Card {
+      Text("6. Practice", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+      Text("Six quick things to try, one at a time. About 3 minutes.", color = Dim, fontSize = 15.sp)
+      Big("Start practice", tag = "practice") { brain.practice(0); done() }
+    }
+
+    Card {
+      Text("How fast he talks", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+      var sp by remember { mutableFloatStateOf(brain.store.speed) }
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("Slow" to 0.8f, "Medium" to 0.9f, "Normal" to 1f, "Fast" to 1.15f).forEach { (n, v) -> Pill(n, on = kotlin.math.abs(sp - v) < 0.01f, small = true) { sp = v; brain.setSpeed(v) } }
+      }
+    }
+
+    Card {
+      Step("7. Live glasses (later)", u.live && linked)
+      Text("Works after Meta approves your developer account and you turn on Developer Mode. Then Jarvis looks through your glasses by himself, right when you ask.", color = Dim, fontSize = 15.sp)
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Pill("Connect glasses") { act.connectGlasses() }
         Pill("Allow camera") { act.allowGlassesCamera() }

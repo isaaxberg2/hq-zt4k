@@ -83,6 +83,12 @@ object Coach {
     return when {
       "euchre" in g -> Euchre.move(f)
       "rummy" in g -> Rummy.move(f, gin = "gin" in g)
+      "spade" in g -> Spades.move(f)
+      "heart" in g -> Hearts.move(f)
+      "eight" in g -> CrazyEights.move(f)
+      "uno" in g -> Uno.move(f)
+      "hold" in g || "poker" in g -> Holdem.move(f)
+      "fish" in g -> GoFish.move(f)
       else -> null
     }
   }

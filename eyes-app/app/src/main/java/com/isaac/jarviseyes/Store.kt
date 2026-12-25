@@ -34,25 +34,59 @@ class Store(context: Context) {
     get() = p.getBoolean("welcomed", false)
     set(v) = p.edit().putBoolean("welcomed", v).apply()
 
+  var speed: Float
+    get() = p.getFloat("speed", 0.9f)
+    set(v) = p.edit().putFloat("speed", v).apply()
+
+  var practiced: Boolean
+    get() = p.getBoolean("practiced", false)
+    set(v) = p.edit().putBoolean("practiced", v).apply()
+
   val hasKey: Boolean
     get() = p.contains("k")
 
-  fun saveKey(plain: String) {
-    val t = plain.trim()
-    if (t.isEmpty()) {
-      p.edit().remove("k").remove("iv").apply()
+  fun saveKey(plain: String) = put("k", "iv", plain.trim())
+
+  fun key(): String? = get("k", "iv")
+
+  /** The Jarvis password is never kept, only the key made from it, locked to this phone. */
+  val hasJarvis: Boolean
+    get() = p.contains("jk")
+
+  fun saveJarvisKey(key: ByteArray?) = put("jk", "jiv", key?.let { b64(it) }.orEmpty())
+
+  fun jarvisKey(): ByteArray? = get("jk", "jiv")?.let { un(it) }
+
+  private fun put(name: String, iv: String, plain: String) {
+    if (plain.isEmpty()) {
+      p.edit().remove(name).remove(iv).apply()
       return
     }
     val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, secret()) }
-    p.edit().putString("k", b64(c.doFinal(t.toByteArray()))).putString("iv", b64(c.iv)).apply()
+    p.edit().putString(name, b64(c.doFinal(plain.toByteArray()))).putString(iv, b64(c.iv)).apply()
   }
 
-  fun key(): String? =
+  private fun get(name: String, iv: String): String? =
       runCatching {
-            val k = p.getString("k", null) ?: return null
+            val k = p.getString(name, null) ?: return null
             val c = Cipher.getInstance("AES/GCM/NoPadding")
-            c.init(Cipher.DECRYPT_MODE, secret(), GCMParameterSpec(128, un(p.getString("iv", "")!!)))
+            c.init(Cipher.DECRYPT_MODE, secret(), GCMParameterSpec(128, un(p.getString(iv, "")!!)))
             String(c.doFinal(un(k)))
+          }
+          .getOrNull()
+
+  /** For saved pictures: the first byte is the length of the lock's starting value. */
+  fun seal(data: ByteArray): ByteArray {
+    val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, secret()) }
+    return byteArrayOf(c.iv.size.toByte()) + c.iv + c.doFinal(data)
+  }
+
+  fun unseal(data: ByteArray): ByteArray? =
+      runCatching {
+            val n = data[0].toInt()
+            val c = Cipher.getInstance("AES/GCM/NoPadding")
+            c.init(Cipher.DECRYPT_MODE, secret(), GCMParameterSpec(128, data, 1, n))
+            c.doFinal(data, 1 + n, data.size - 1 - n)
           }
           .getOrNull()
 
